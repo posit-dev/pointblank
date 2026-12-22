@@ -319,6 +319,19 @@ class TestCheckPostalCode:
         assert check_postal_code(values, country="LI") == expected
         assert check_postal_code(values, country="LIE") == expected
 
+    @pytest.mark.parametrize(
+        "country, valid, leading_zero",
+        [
+            ("AT", "1010", "0101"),
+            ("BE", "1000", "0999"),
+            ("CH", "8001", "0800"),
+            ("HU", "1011", "0111"),
+            ("IN", "110001", "011000"),
+        ],
+    )
+    def test_postal_codes_that_never_start_with_zero(self, country, valid, leading_zero):
+        assert check_postal_code([valid, leading_zero], country=country) == [True, False]
+
     def test_canadian_postal_code_letters(self):
         # D, F, I, O, Q and U are never used, and W and Z never start a code
         values = ["K1A 0B1", "T2P1J9", "X0A 0H0", "D1A 0B1", "W1A 0B1", "K1D 0B1", "K1A 0U1"]
