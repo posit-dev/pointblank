@@ -427,6 +427,11 @@ def _is_in(column: str, values: Collection[Any], dtype: DType | None) -> nw.Expr
     values = list(values)
     non_null = [v for v in values if v is not None]
 
+    if not non_null:
+        # Nothing can match. PyArrow gives an empty (or all-`None`) set of values the `null` type,
+        # which it refuses to compare with a string column.
+        return nw.col(column).is_null() & nw.lit(False)
+
     if (
         dtype is None
         or not dtype.is_numeric()
