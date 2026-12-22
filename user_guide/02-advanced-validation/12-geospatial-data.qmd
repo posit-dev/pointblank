@@ -1440,7 +1440,8 @@ distinct points (or geometries) and check them in memory, but for those of
 
 The helpers of `pb.geo` are written in YAML as they are in Python, and a YAML configuration can use
 them (and any region but a table) without `allow_python=True`. Here are the checks of the zones,
-on the GeoParquet file:
+on the GeoParquet file (`tbl: service_zones` with `df_library: geopandas` would load the dataset in
+the same way, as a GeoDataFrame in its CRS):
 
 ```{python}
 yaml_config = """
