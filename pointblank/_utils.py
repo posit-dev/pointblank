@@ -775,7 +775,9 @@ def _value_as_text(value: Any) -> str:
     return str(value)
 
 
-def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
+def _nested_columns_as_text(
+    frame: nw.DataFrame[Any], also: tuple[type, ...] = ()
+) -> nw.DataFrame[Any]:
     """
     Write the values of struct, list, and binary columns as text.
 
@@ -785,7 +787,8 @@ def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
     extension type (such as GeoParquet's `geoarrow.wkb`) is written from its values. A null value
     stays null. A pandas `object` column is used if it has dicts, lists, or bytes in it (as PySpark
     tables have once they're converted to pandas), and so is a pandas column of a type Narwhals
-    doesn't know (such as PyArrow's `large_binary`).
+    doesn't know (such as PyArrow's `large_binary`). Columns of the dtypes in `also` are written
+    as text too.
     """
     pandas_like = frame.implementation.is_pandas_like()
     text_columns = []
@@ -794,6 +797,7 @@ def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
             dtype.is_nested()
             or isinstance(dtype, nw.Binary)
             or (isinstance(dtype, nw.Unknown) and not pandas_like)
+            or isinstance(dtype, also)
         )
         if not always and not (
             pandas_like and isinstance(dtype, (nw.Object, nw.String, nw.Unknown))
