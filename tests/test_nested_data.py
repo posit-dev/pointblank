@@ -173,6 +173,20 @@ def test_row_flags_and_sundered_data(orders):
     assert passed["id"].to_list() == [3]
 
 
+def test_row_flags_and_sundered_data_with_pyarrow_null_column():
+    pa = pytest.importorskip("pyarrow")
+    tbl = pa.table({"id": [1, None, 3], "x": pa.nulls(3)})
+
+    validation = pb.Validate(data=tbl).col_vals_not_null(columns="id").interrogate()
+
+    assert validation.get_sundered_data(type="pass").equals(tbl.take([0, 2]))
+    assert validation.get_sundered_data(type="fail").equals(tbl.take([1]))
+
+    flags = validation.get_row_flags()
+    assert flags.select(["id", "x"]).equals(tbl)
+    assert flags["pb_failed_1_"].to_pylist() == [False, True, False]
+
+
 @pytest.mark.parametrize(
     "columns_subset, n_failed, flagged",
     [

@@ -34103,12 +34103,13 @@ def _join_on_row_index(tbl_nw: Any, other: Any, index_name: str, how: str) -> An
     """
     Join `other` to a table on a row number column (`index_name`), which is unique in both.
 
-    pyarrow can't join a table that has struct or list columns, so for such a table only the row
-    numbers are joined, and the table's rows are then matched to them (the result is in the order
-    of the row numbers, as joins don't keep the order of the rows anyway).
+    pyarrow can't join a table that has struct, list, or null columns (Narwhals gives the last of
+    these the `Unknown` type), so for such a table only the row numbers are joined, and the table's
+    rows are then matched to them (the result is in the order of the row numbers, as joins don't
+    keep the order of the rows anyway).
     """
     if tbl_nw.implementation != nw.Implementation.PYARROW or not any(
-        dtype.is_nested() for dtype in tbl_nw.schema.values()
+        dtype.is_nested() or dtype == nw.Unknown for dtype in tbl_nw.schema.values()
     ):
         return tbl_nw.join(other, on=index_name, how=how)
 
