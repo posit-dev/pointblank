@@ -1035,3 +1035,34 @@ def test_vin_validation_ibis_rejects_invalid_chars(backend, na_pass):
 
     failed = validation.get_data_extracts(i=1, frame=True)
     assert set(failed["id"]) == expected_failed_ids
+
+
+@pytest.mark.parametrize("backend", ["duckdb://", "sqlite://"])
+@pytest.mark.parametrize("na_pass", [False, True])
+def test_vin_validation_ibis_numeric_check_digit(backend, na_pass):
+    """Test that Ibis VIN validation accepts valid numeric check digits on DuckDB and SQLite."""
+    con = ibis.connect(backend)
+    data = {
+        "id": [1, 2, 3, 4, 5],
+        "vin": [
+            "1HD1FS4178Y631180",  # valid check digit '7'
+            "JH4TB2H26CC000000",  # valid check digit '6'
+            "1HGBH41JXMN109186",  # valid check digit 'X'
+            "1HD1FS4188Y631180",  # wrong check digit ('8' instead of '7')
+            None,  # NULL
+        ],
+    }
+    tbl = con.create_table("vin_numeric_check_digit", data, overwrite=True)
+
+    validation = (
+        Validate(data=tbl)
+        .col_vals_within_spec(columns="vin", spec="vin", na_pass=na_pass)
+        .interrogate()
+    )
+
+    expected_failed_ids = {4} if na_pass else {4, 5}
+    assert validation.n_passed(i=1, scalar=True) == len(data["id"]) - len(expected_failed_ids)
+    assert validation.n_failed(i=1, scalar=True) == len(expected_failed_ids)
+
+    failed = validation.get_data_extracts(i=1, frame=True)
+    assert set(failed["id"]) == expected_failed_ids
