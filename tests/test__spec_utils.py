@@ -442,3 +442,113 @@ class TestCheckSwiftBic:
 
     def test_nan_returns_false(self):
         assert check_swift_bic([float("nan")]) == [False]
+
+
+# The 38 IBAN registry countries that had no entry in the pattern table. One valid IBAN
+# per country, taken from the examples in the SWIFT IBAN registry (v101); the Somali one
+# is built from that country's BBAN layout with the check digits computed for it.
+IBAN_REGISTRY_EXAMPLES = {
+    "AE": "AE070331234567890123456",
+    "AZ": "AZ21NABZ00000000137010001944",
+    "BH": "BH67BMAG00001299123456",
+    "BI": "BI4210000100010000332045181",
+    "BY": "BY13NBRB3600900000002Z00AB00",
+    "CR": "CR05015202001026284066",
+    "DJ": "DJ2100010000000154000100186",
+    "DO": "DO28BAGR00000001212453611324",
+    "EG": "EG380019000500000000263180002",
+    "FK": "FK88SC123456789012",
+    "GT": "GT82TRAJ01020000001210029690",
+    "HN": "HN88CABF00000000000250005469",
+    "IQ": "IQ98NBIQ850123456789012",
+    "JO": "JO94CBJO0010000000000131000302",
+    "KW": "KW81CBKU0000000000001234560101",
+    "KZ": "KZ86125KZT5004100100",
+    "LC": "LC55HEMM000100010012001200023015",
+    "LY": "LY83002048000020100120361",
+    "MD": "MD24AG000225100013104168",
+    "MN": "MN121234123456789123",
+    "MR": "MR1300020001010000123456753",
+    "NI": "NI45BAPR00000013000003558124",
+    "OM": "OM810180000001299123456",
+    "PK": "PK36SCBL0000001123456702",
+    "PS": "PS92PALS000000000400123456702",
+    "QA": "QA58DOHB00001234567890ABCDEFG",
+    "RU": "RU0204452560040702810412345678901",
+    "SC": "SC18SSCB11010000000000001497USD",
+    "SD": "SD2129010501234001",
+    "SO": "SO931000001234567890123",
+    "ST": "ST23000200000289355710148",
+    "SV": "SV62CENR00000000000000700025",
+    "TL": "TL380080012345678910157",
+    "UA": "UA213223130000026007233566001",
+    "VA": "VA59001123000012345678",
+    "VG": "VG96VPVG0000012345678901",
+    "XK": "XK051212012345678906",
+    "YE": "YE15CBYE0001018861234567891234",
+}
+
+# The three-letter (ISO 3166-1 alpha-3) code for each of them. Kosovo has none.
+IBAN_REGISTRY_ALPHA3 = {
+    "AE": "ARE",
+    "AZ": "AZE",
+    "BH": "BHR",
+    "BI": "BDI",
+    "BY": "BLR",
+    "CR": "CRI",
+    "DJ": "DJI",
+    "DO": "DOM",
+    "EG": "EGY",
+    "FK": "FLK",
+    "GT": "GTM",
+    "HN": "HND",
+    "IQ": "IRQ",
+    "JO": "JOR",
+    "KW": "KWT",
+    "KZ": "KAZ",
+    "LC": "LCA",
+    "LY": "LBY",
+    "MD": "MDA",
+    "MN": "MNG",
+    "MR": "MRT",
+    "NI": "NIC",
+    "OM": "OMN",
+    "PK": "PAK",
+    "PS": "PSE",
+    "QA": "QAT",
+    "RU": "RUS",
+    "SC": "SYC",
+    "SD": "SDN",
+    "SO": "SOM",
+    "ST": "STP",
+    "SV": "SLV",
+    "TL": "TLS",
+    "UA": "UKR",
+    "VA": "VAT",
+    "VG": "VGB",
+    "YE": "YEM",
+}
+
+
+class TestIbanRegistryCountries:
+    @pytest.mark.parametrize("country", sorted(IBAN_REGISTRY_EXAMPLES))
+    def test_iban_of_the_country_passes(self, country):
+        assert check_iban([IBAN_REGISTRY_EXAMPLES[country]], country=country) == [True]
+
+    @pytest.mark.parametrize("country", sorted(IBAN_REGISTRY_EXAMPLES))
+    def test_iban_of_another_country_fails(self, country):
+        # A German IBAN has valid check digits, so only the country pattern can reject it
+        assert check_iban(["DE89370400440532013000"], country=country) == [False]
+
+    @pytest.mark.parametrize("country", sorted(IBAN_REGISTRY_EXAMPLES))
+    def test_iban_of_the_wrong_length_fails(self, country):
+        iban = IBAN_REGISTRY_EXAMPLES[country]
+        pattern = regex_iban(country)
+        assert re.fullmatch(pattern, iban) is not None
+        assert re.fullmatch(pattern, iban[:-1]) is None
+
+    @pytest.mark.parametrize("country,alpha3", sorted(IBAN_REGISTRY_ALPHA3.items()))
+    def test_three_letter_code_uses_the_same_pattern(self, country, alpha3):
+        assert regex_iban(alpha3) == regex_iban(country)
+        assert check_iban([IBAN_REGISTRY_EXAMPLES[country]], country=alpha3) == [True]
+        assert check_iban(["DE89370400440532013000"], country=alpha3) == [False]
