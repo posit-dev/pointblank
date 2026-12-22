@@ -1900,7 +1900,9 @@ class LocaleGenerator:
         # If format uses pattern characters (? for letter, # for digit), generate accordingly
         if "?" in postcode_format or "#" in postcode_format:
             # Generate the full postcode from the format pattern
-            # Replace ? with random uppercase letter, # with random digit
+            # Replace ? with random uppercase letter, # with random digit; a country can limit
+            # the letters with `postcode_letters` (e.g., Canada Post skips D, F, I, O, Q and U)
+            letters = self._data.address.get("postcode_letters", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
             result = []
             prefix_idx = 0
             for char in postcode_format:
@@ -1910,7 +1912,7 @@ class LocaleGenerator:
                         result.append(prefix[prefix_idx])
                         prefix_idx += 1
                     else:
-                        result.append(self.rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+                        result.append(self.rng.choice(letters))
                 elif char == "#":
                     # Use prefix character if available, otherwise random digit
                     if prefix_idx < len(prefix) and prefix[prefix_idx].isdigit():

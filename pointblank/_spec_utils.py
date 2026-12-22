@@ -253,8 +253,9 @@ def regex_postal_code(country: str) -> str:
         "BTN": r"^[0-9]{5}$",
         "BY": r"^[0-9]{6}$",
         "BLR": r"^[0-9]{6}$",
-        "CA": r"^[A-Z][0-9][A-Z]\s?[0-9][A-Z][0-9]$",
-        "CAN": r"^[A-Z][0-9][A-Z]\s?[0-9][A-Z][0-9]$",
+        # Canada Post never uses D, F, I, O, Q or U, and W and Z never start a code
+        "CA": r"^[ABCEGHJ-NPRSTVXY][0-9][ABCEGHJ-NPRSTV-Z]\s?[0-9][ABCEGHJ-NPRSTV-Z][0-9]$",
+        "CAN": r"^[ABCEGHJ-NPRSTVXY][0-9][ABCEGHJ-NPRSTV-Z]\s?[0-9][ABCEGHJ-NPRSTV-Z][0-9]$",
         "CC": r"^6799$",
         "CCK": r"^6799$",
         "CH": r"^[0-9]{4}$",
