@@ -413,6 +413,20 @@ def test_isbn_13_validation_invalid():
     assert validation.n_failed(i=1, scalar=True) == len(ISBN_13_INVALID)
 
 
+@pytest.mark.parametrize(
+    "spec, n_passed",
+    [("isbn", 2), ("isbn-10", 1), ("isbn-13", 1), ("ISBN-13", 1)],
+)
+def test_isbn_length_specs(spec, n_passed):
+    """Test that `"isbn-10"` and `"isbn-13"` only pass ISBNs of their own length."""
+    tbl = pl.DataFrame({"isbn": ["0-306-40615-2", "978-0-306-40615-7"]})
+
+    validation = Validate(data=tbl).col_vals_within_spec(columns="isbn", spec=spec).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == n_passed
+    assert validation.n_failed(i=1, scalar=True) == 2 - n_passed
+
+
 def test_phone_validation_valid():
     """Test valid phone numbers."""
     tbl = pl.DataFrame({"phone": PHONE_VALID})
