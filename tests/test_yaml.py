@@ -1877,6 +1877,60 @@ def test_yaml_df_library_parameter():
     assert result_pandas.validation_info[0].all_passed is True
 
 
+def test_yaml_df_library_geopandas_loads_a_geo_dataset_in_its_crs():
+    gpd = pytest.importorskip("geopandas")
+    pytest.importorskip("shapely")
+
+    yaml_content = """
+    tbl: lisbon_parcels
+    df_library: geopandas
+    steps:
+    - col_vals_geo_valid:
+        columns: geometry
+        crs_area: true
+    - col_geo_crs_match:
+        columns: geometry
+        crs: EPSG:3763
+    """
+
+    result = yaml_interrogate(yaml_content)
+    assert isinstance(result.data, gpd.GeoDataFrame)
+    assert result.data.crs.to_epsg() == 3763
+
+    # With the CRS, P046 (in degrees) fails `crs_area=True` beside the two invalid parcels
+    assert result.n_failed(i=1, scalar=True) == 3
+    assert result.validation_info[1].all_passed is True
+
+    # `yaml_to_python()` loads the dataset in the same way, and needs no pandas import
+    python_code = yaml_to_python(yaml_content)
+    assert 'pb.load_dataset("lisbon_parcels", tbl_type="geopandas")' in python_code
+    assert "import pandas as pd" not in python_code
+
+
+def test_yaml_df_library_geopandas_rejects_a_dataset_with_no_geometries():
+    pytest.importorskip("geopandas")
+
+    yaml_content = """
+    tbl: small_table
+    df_library: geopandas
+    steps:
+    - col_vals_gt:
+        columns: a
+        value: 0
+    """
+
+    with pytest.raises(YAMLValidationError, match="has no geometries"):
+        yaml_interrogate(yaml_content)
+
+
+def test_yaml_df_library_geopandas_rejects_a_csv_file(tmp_path):
+    csv_path = tmp_path / "data.csv"
+    csv_path.write_text("a,b\n1,2\n")
+
+    with pytest.raises(YAMLValidationError, match="can't be read with `df_library: geopandas`"):
+        YAMLValidator()._load_csv_file(str(csv_path), "geopandas")
+
+
 def test_yaml_df_library_ignored_with_python_expression():
     # Test case 1: Python expression should ignore df_library in execution
     yaml_content_python_expr = """
