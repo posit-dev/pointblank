@@ -277,6 +277,10 @@ class TestCheckIban:
     def test_lowercase_iban(self):
         assert check_iban(["de89370400440532013000"]) == [True]
 
+    def test_trailing_newline_is_invalid(self):
+        assert check_iban(["DE89370400440532013000\n"]) == [False]
+        assert check_iban(["DE89370400440532013000\n"], country="DE") == [False]
+
     def test_none_returns_false(self):
         assert check_iban([None]) == [False]
 
