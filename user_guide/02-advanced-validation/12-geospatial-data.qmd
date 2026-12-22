@@ -816,7 +816,7 @@ Each ship crosses the antimeridian, where its longitude goes from 180 to -180 (o
 ping to the next, and the distance between those pings is the short one, across the antimeridian,
 so the crossings pass. Six pings fail. A ping of Aroha is half a degree off its track, so it fails
 with the ping after it, as a spike. Coral Star has two pings at 09:00, 2 km apart. A ping of Kaiyo
-Maru has a longitude of 180.1302 (in [0, 360) rather than [-180, 180)), which is out of range, so
+Maru has a longitude of 180.1302 (in \[0, 360) rather than \[-180, 180)), which is out of range, so
 it fails and is left off the track. Another of its pings was stamped 50 minutes late, at 17:10, so
 in the order of the times it comes after the ping of 17:00, and the ship would have gone back
 26 km in 10 minutes, then forward again to its ping of 17:20:

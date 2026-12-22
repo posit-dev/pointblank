@@ -476,7 +476,7 @@ pb.preview(pacific_tracks)
 ::::
 
 A ping of Aroha is half a degree off its track, a ping of Kaiyo Maru was stamped 50 minutes late,
-another has a longitude in [0, 360) rather than [-180, 180), and Coral Star has two pings at the
+another has a longitude in \[0, 360) rather than \[-180, 180), and Coral Star has two pings at the
 same time, 2 km apart. A ship goes well under 60 km/h, so a ping that it would need more to reach
 is a fault:
 
