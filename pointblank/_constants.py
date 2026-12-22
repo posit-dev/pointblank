@@ -92,6 +92,34 @@ DATASETS: dict[str, dict[str, Any]] = {
         "geometry": ("lon", "lat"),
         "crs": "EPSG:4326",
     },
+    "china_rail_stations": {
+        "dims": "125 rows × 6 columns",
+        "description": "China's high-speed rail stations, some misplaced",
+        "date_columns": [],
+        "geometry": ("lon", "lat"),
+        "crs": "EPSG:4326",
+    },
+    "china_rail_lines": {
+        "dims": "126 rows × 4 columns",
+        "description": "China's high-speed rail lines, not all joined",
+        "date_columns": [],
+        "geometry": "geometry",
+        "crs": "EPSG:4490",
+    },
+    "australia_roads": {
+        "dims": "433 rows × 4 columns",
+        "description": "Rural roads in Victoria that don't all meet",
+        "date_columns": [],
+        "geometry": "geometry",
+        "crs": "EPSG:7855",
+    },
+    "german_wind_turbines": {
+        "dims": "503 rows × 5 columns",
+        "description": "Wind turbines in Germany, some misplaced",
+        "date_columns": ["commissioned"],
+        "geometry": "geometry",
+        "crs": "EPSG:25832",
+    },
 }
 DATASET_NAMES = tuple(DATASETS)
 
