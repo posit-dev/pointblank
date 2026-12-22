@@ -2680,15 +2680,20 @@ class LocaleGenerator:
     }
 
     def iban(self) -> str:
-        """Generate a random IBAN with correct country-specific length."""
+        """Generate a random IBAN with correct country-specific length and check digits."""
         country = self._data.address.get("country_code", "US")
 
         # Total length includes 2-char country + 2-char check digits + BBAN
         total_len = self._IBAN_LENGTHS.get(country, 22)
         bban_len = total_len - 4  # subtract country code (2) + check digits (2)
 
-        check_digits = f"{self.rng.randint(10, 99)}"
         bban = "".join(str(self.rng.randint(0, 9)) for _ in range(bban_len))
+
+        # Calculate the ISO 7064 MOD 97-10 check digits: 98 minus the remainder of the BBAN, the
+        # country code, and "00", read as one number (each letter as two digits, `A` = 10, ...,
+        # `Z` = 35), divided by 97
+        remainder = int("".join(str(int(ch, 36)) for ch in f"{bban}{country}00")) % 97
+        check_digits = f"{98 - remainder:02d}"
 
         return f"{country}{check_digits}{bban}"
 

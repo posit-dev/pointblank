@@ -833,12 +833,29 @@ def check_iban(x: list[str], country: str | None = None) -> list[bool]:
         List of boolean values indicating validity.
     """
     pattern = regex_iban(country=country)
-    return [
-        bool(re.match(pattern, str(val).upper()))
-        if val is not None and (not isinstance(val, float) or val == val)
-        else False
-        for val in x
-    ]
+    results = []
+    for val in x:
+        if val is None or (isinstance(val, float) and val != val):
+            results.append(False)
+            continue
+
+        val_upper = str(val).upper()
+        # (`fullmatch()` since `$` also matches before a final newline)
+        results.append(bool(re.fullmatch(pattern, val_upper)) and _iban_check_digits_ok(val_upper))
+
+    return results
+
+
+def _iban_check_digits_ok(iban: str) -> bool:
+    """
+    Check an IBAN's two check digits with the ISO 7064 MOD 97-10 rule.
+
+    The first four characters are moved to the end, each letter is replaced by two digits
+    (`A` = 10, ..., `Z` = 35), and the resulting number must leave a remainder of 1 when divided
+    by 97.
+    """
+    rearranged = iban[4:] + iban[:4]
+    return int("".join(str(int(ch, 36)) for ch in rearranged)) % 97 == 1
 
 
 def check_postal_code(x: list[str], country: str) -> list[bool]:

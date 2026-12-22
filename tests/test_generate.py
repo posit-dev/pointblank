@@ -2237,6 +2237,21 @@ class TestGeneratorValidation:
 
         assert validation.all_passed()
 
+    @pytest.mark.parametrize("country", ["DE", "FR", "NO", "PL", "US"])
+    def test_ibans_with_col_vals_within_spec(self, country):
+        """Ensure generated IBANs (with their check digits) pass col_vals_within_spec validation."""
+        pytest.importorskip("polars")
+        from pointblank import Schema, Validate, generate_dataset, string_field
+
+        schema = Schema(columns=[("iban", string_field(preset="iban"))])
+        df = generate_dataset(schema, n=100, seed=23, country=country)
+
+        validation = (
+            Validate(df).col_vals_within_spec(columns="iban", spec=f"iban[{country}]").interrogate()
+        )
+
+        assert validation.all_passed()
+
     def test_credit_card_provider_returns_valid_providers(self):
         """Ensure credit_card_provider returns valid card network names."""
         pytest.importorskip("polars")

@@ -72,7 +72,7 @@ The example outputs are for `country="US"`.
 |------------------------|-----------------------------|
 | `credit_card_number`   | "5232860129040479"          |
 | `credit_card_provider` | "Mastercard"                |
-| `iban`                 | "US52947179637462169994"    |
+| `iban`                 | "US62947179637462169994"    |
 | `currency_code`        | "USD"                       |
 
 ## Text
