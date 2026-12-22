@@ -3225,6 +3225,7 @@
     ]
   },
   "postcode_format": "?#? #?#",
+  "postcode_letters": "ABCEGHJKLMNPRSTVWXYZ",
   "address_formats": [
     "{building_number} {street}, {city}, {state} {postcode}",
     "{building_number} {street}, Unit {unit}, {city}, {state} {postcode}",

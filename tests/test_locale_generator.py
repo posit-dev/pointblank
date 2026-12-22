@@ -168,6 +168,11 @@ class TestLocaleGeneratorAddress:
         assert isinstance(pc, str)
         assert len(pc) >= 3
 
+    def test_canadian_postcodes_use_only_canada_post_letters(self):
+        # Canada Post never uses D, F, I, O, Q or U in a postal code
+        postcodes = [LocaleGenerator("CA", seed=seed).postcode() for seed in range(300)]
+        assert not any(set(pc) & set("DFIOQU") for pc in postcodes)
+
     def test_street_name(self):
         gen = LocaleGenerator("US", seed=1)
         gen.new_location()
