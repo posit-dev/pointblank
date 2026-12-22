@@ -598,7 +598,7 @@ def is_isbn_13(x: str) -> bool:
     return (remainder == 0 and check == 0) or (10 - remainder == check)
 
 
-def check_isbn(x: list[str]) -> list[bool]:
+def check_isbn(x: list[str], digits: int | None = None) -> list[bool]:
     """
     Check if strings are valid ISBNs (10 or 13 digit).
 
@@ -606,6 +606,8 @@ def check_isbn(x: list[str]) -> list[bool]:
     ----------
     x
         List of strings to validate.
+    digits
+        If `10` or `13`, only ISBNs of that length are valid. The default of `None` accepts both.
 
     Returns
     -------
@@ -625,7 +627,9 @@ def check_isbn(x: list[str]) -> list[bool]:
 
         isbn_length = len(val_clean)
 
-        if isbn_length == 10:
+        if digits is not None and isbn_length != digits:
+            results.append(False)
+        elif isbn_length == 10:
             results.append(is_isbn_10(val_clean))
         elif isbn_length == 13:
             results.append(is_isbn_13(val_clean))

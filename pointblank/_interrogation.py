@@ -2178,8 +2178,12 @@ def interrogate_within_spec(
     assert isinstance(col_list, list)
 
     # Validate based on spec type (checksum-based validations)
-    if spec_lower in ("isbn", "isbn-10", "isbn-13"):
+    if spec_lower == "isbn":
         is_valid_list = check_isbn(col_list)
+    elif spec_lower == "isbn-10":
+        is_valid_list = check_isbn(col_list, digits=10)
+    elif spec_lower == "isbn-13":
+        is_valid_list = check_isbn(col_list, digits=13)
     elif spec_lower == "vin":
         is_valid_list = check_vin(col_list)
     elif spec_lower in ("credit_card", "creditcard"):

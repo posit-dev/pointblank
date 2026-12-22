@@ -208,6 +208,12 @@ class TestCheckIsbn:
         results = check_isbn(["0-306-40615-2", None, "12345"])
         assert results == [True, False, False]
 
+    def test_digits_10_rejects_isbn13(self):
+        assert check_isbn(["0-306-40615-2", "978-0-306-40615-7"], digits=10) == [True, False]
+
+    def test_digits_13_rejects_isbn10(self):
+        assert check_isbn(["0-306-40615-2", "978-0-306-40615-7"], digits=13) == [False, True]
+
 
 class TestIsVin:
     def test_valid_vin(self):
