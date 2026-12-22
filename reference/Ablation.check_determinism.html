@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Ablation.check_determinism.html">
 <title>Ablation.check_determinism() | Pointblank</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-32c0e35d41df049f.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -232,7 +232,7 @@ from a different random weight every time.</p>
 <span class="hl-function-builtin">print</span>(<span class="hl-variable">caught</span>[<span class="hl-number">0</span>].<span class="hl-property">message</span>)</code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>False
-`evaluate=` isn&#39;t deterministic: given the full table and the seed 0 twice, it returned different results (score: 1.5034514769836207 and 1.305114619829105). Use the seed for every source of randomness in training, or the ablation&#39;s comparisons will be noisier than they need to be.</code></pre>
+`evaluate=` isn&#39;t deterministic: given the full table and the seed 0 twice, it returned different results (score: 1.8308802155503088 and 1.006755358865508). Use the seed for every source of randomness in training, or the ablation&#39;s comparisons will be noisier than they need to be.</code></pre>
 </div>
 </div>
 <p>Creating the generator with <code>random.Random(seed)</code> would fix it, and the check would then

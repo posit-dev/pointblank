@@ -4,7 +4,7 @@ Generate synthetic test data from a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1370-L1661)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1371-L1662)
 
 ```python
 generate_dataset(
