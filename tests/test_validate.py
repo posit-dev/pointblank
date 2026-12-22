@@ -16424,6 +16424,35 @@ def test_missing_vals_tbl_counts_nan_as_missing(tbl_type) -> None:
     assert validation.n_failed(i=1, scalar=True) == 3
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_missing_vals_tbl_shades_by_proportion(tbl_type) -> None:
+    # Ten rows per sector: sector `i` (from 0) has `i` missing values, and the last one has ten
+    n_missing = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+    data = pl.DataFrame({"x": [None if row < n else row for n in n_missing for row in range(10)]})
+    if tbl_type == "polars":
+        tbl = data
+    elif tbl_type == "pandas":
+        tbl = data.to_pandas()
+    else:
+        tbl = ibis.memtable(data)
+
+    html = missing_vals_tbl(tbl).as_raw_html()
+    body = html[html.index("<tbody") : html.index("</tbody>")]
+    # (the last fill of a cell is the one that applies)
+    fills = [
+        re.findall(r"background-color: ([^;\"]+)", cell)[-1]
+        for cell in body.split("<td")
+        if "background-color" in cell
+    ]
+
+    # The first sector has no missing values, and the others get darker, up to black
+    assert fills[0] == "lightblue"
+    assert fills[-1] == "#000000"
+    shades = [int(fill[1:3], 16) for fill in fills[1:]]
+    assert len(shades) == 9
+    assert shades == sorted(set(shades), reverse=True)
+
+
 def test_missing_vals_tbl_lazy_and_arrow_input_header() -> None:
     # A LazyFrame and a PyArrow table are converted for the heatmap (both failed before), but the
     # header shows the type of the table that was passed in: Polars for the LazyFrame, and no
