@@ -31,7 +31,9 @@ from typing import Any, Callable
 
 import narwhals as nw
 import polars as pl
+import pyproj
 import shapely
+import shapely.ops
 
 import pointblank as pb
 from pointblank._geo_region import _boundaries
@@ -49,6 +51,9 @@ FONTS = {
     "American Typewriter": "'American Typewriter', 'Courier New', serif",
     "Avenir Next": "'Avenir Next', Avenir, 'Segoe UI', sans-serif",
     "Gill Sans": "'Gill Sans', 'Gill Sans MT', Calibri, sans-serif",
+    # (Futura for the Latin letters, and a typeface of the system for the Chinese ones)
+    "Futura and PingFang": "Futura, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', "
+    "'Noto Sans CJK SC', 'Century Gothic', sans-serif",
     "Mono": MONO,
 }
 
@@ -2197,10 +2202,15 @@ def eu_shipments_faults() -> dict[int, str]:
 
 
 @functools.cache
+def codes_in(bounds: Bounds) -> list[str]:
+    """The countries on a map of the bounds (longitude and latitude)."""
+    area = shapely.box(*bounds)
+    return [code for code, g in sorted(_boundaries().items()) if g.intersects(area)]
+
+
 def europe_codes() -> list[str]:
     """The countries on the map of Europe."""
-    area = shapely.box(*EUROPE)
-    return [code for code, g in sorted(_boundaries().items()) if g.intersects(area)]
+    return codes_in(EUROPE)
 
 
 def eu_shipments_emblem() -> str:
@@ -2300,6 +2310,744 @@ def eu_shipments_faults_card(t: dict[str, str]) -> str:
     return card(t, title, "".join(out + marks), caption, dims)
 
 
+# ── China, Australia and Germany ──────────────────────────────────────────────────────────
+
+# The ellipsoid of WGS 84, CGCS2000 and GDA2020 (as near as matters here), for distances in metres
+GEOD = pyproj.Geod(ellps="GRS80")
+
+
+def metres(a: Any, b: Any) -> float:
+    """The distance between two points of longitude and latitude, in metres."""
+    return GEOD.inv(a.x, a.y, b.x, b.y)[2]
+
+
+def key(x: float, y: float, mark: str, s: str) -> str:
+    """A line of a legend: its mark (drawn about the origin, 12 wide), and what it means."""
+    return f'<g transform="translate({n(x)},{n(y - 2.5)})">{mark}</g>' + label(
+        x + 16, y, s, cls="lab tiny bg"
+    )
+
+
+def dot_mark(cls: str) -> str:
+    return f'<circle cx="6" cy="0" r="1.8" class="{cls}"/>'
+
+
+def line_mark(cls: str, dashes: str = "") -> str:
+    dash = f' stroke-dasharray="{dashes}"' if dashes else ""
+    return f'<path d="M 0,0 L 12,0" class="{cls}"{dash}/>'
+
+
+# ── china_rail_stations ───────────────────────────────────────────────────────────────────
+
+# China, from Ürümqi to Harbin, with Korea (longitude and latitude)
+CHINA = (84.0, 20.5, 131.0, 47.0)
+
+# The cities that the portrait names
+CHINA_CITIES = [
+    "Beijing", "Shanghai", "Guangzhou", "Wuhan", "Chengdu", "Xi'an", "Lanzhou", "Ürümqi",
+    "Shenyang", "Guiyang",
+]  # fmt: skip
+
+# The year by which the first stations were on the network
+FIRST_YEAR = 2010
+
+# Where the fault card puts the labels of the stations (from each one, the leader's end)
+STATION_FAULT_FLAGS = {
+    "Beijing South": (-12, -12),
+    "Jinan West": (-12, 14),
+    "Chengdu East": (-12, 14),
+}
+
+
+@functools.cache
+def china_rail_stations_faults() -> tuple[dict[int, str], dict[int, str], dict[int, str]]:
+    """The stations outside China, the ones to too few decimals, and the ones at the place of
+    another, with the reasons."""
+    v = (
+        pb.Validate(data=dataset("china_rail_stations"))
+        .col_vals_geo_in_region(columns=POINT, region="CN")
+        .col_vals_geo_precision(columns=POINT, min_decimals=3)
+        .col_vals_geo_not_stacked(columns=POINT)
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    outside, coarse, stacked = failing_reasons(v)
+    return outside, coarse, stacked
+
+
+def china_map(f: Project) -> str:
+    """The countries around China, and China outlined."""
+    china = shapely.clip_by_rect(_boundaries()["CN"].simplify(0.1), *CHINA)
+    others = [code for code in codes_in(CHINA) if code != "CN"]
+    return land(others, CHINA, f, tolerance=0.1) + f'<path d="{path(china, f)}" class="zone"/>'
+
+
+def china_emblem(lines: bool) -> str:
+    """The emblem of the stations or of the lines: the network, on China."""
+    f = fitter((73.0, 18.0, 135.0, 54.0), box=(18, 22, 204, 150))
+    china = _boundaries()["CN"]
+    art = [
+        f'<path d="{path(china.simplify(0.25), f)}" fill="#9d0208" stroke="#ffba08" '
+        'stroke-width="1.2"/>'
+    ]
+    sections = geo_dataset("china_rail_lines")
+    for fast in (False, True):
+        d = " ".join(
+            path(g, f)
+            for g, speed in zip(sections.geometry, sections["design_speed_kmh"], strict=True)
+            if (speed >= FAST) == fast
+        )
+        width = (2.2 if fast else 1.3) if lines else 0.8
+        art.append(
+            f'<path d="{d}" fill="none" stroke="#fff" stroke-width="{width}" '
+            f'stroke-linejoin="round" opacity="{1 if lines else 0.6}"/>'
+        )
+    stations = dataset("china_rail_stations").unique(subset=["lon", "lat"], maintain_order=True)
+    for lon, lat in stations.select("lon", "lat").iter_rows():
+        if not china.contains(shapely.Point(lon, lat)):
+            continue
+        x, y = f(lon, lat)
+        art.append(
+            f'<circle cx="{n(x)}" cy="{n(y)}" r="1.6" fill="#ffba08"/>'
+            if lines
+            else f'<circle cx="{n(x)}" cy="{n(y)}" r="3.4" fill="#fff" stroke="#9d0208" '
+            'stroke-width="1.2"/>'
+        )
+    what = "lines" if lines else "stations"
+    return emblem(
+        f"高铁 {what}",
+        "CGCS2000 · EPSG:4490" if lines else "the high-speed network",
+        "#d00000",
+        "#ffffff",
+        "".join(art),
+        font="Futura and PingFang",
+        size=24,
+        alt=f"The china_rail_{what} emblem: China in dark red, with the high-speed lines on it in "
+        + ("white and the stations in yellow" if lines else "faint white and the stations as rings")
+        + ", under 高铁 (gāotiě, high-speed rail).",
+    )
+
+
+def china_rail_stations_emblem() -> str:
+    return china_emblem(lines=False)
+
+
+def china_rail_stations_portrait(t: dict[str, str]) -> str:
+    df = dataset("china_rail_stations")
+    f = fitter(CHINA)
+    out, labels, off, named = [china_map(f)], [], [], []
+    for r in df.iter_rows(named=True):
+        if not on_map(CHINA, r["lon"], r["lat"]):
+            off.append(r["station"])
+            continue
+        x, y = f(r["lon"], r["lat"])
+        cls = "dot acc" if r["opened"] <= FIRST_YEAR else "dot"
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.8" class="{cls}"/>')
+        if r["city"] in CHINA_CITIES and r["city"] not in named:
+            named.append(r["city"])
+            labels.append(label(x + 4, y - 3, r["city"], cls="lab tiny bg"))
+    first = int((df["opened"] <= FIRST_YEAR).sum())
+    labels.append(key(W - 90, H - 62, dot_mark("dot acc"), f"opened by {FIRST_YEAR}"))
+    labels.append(key(W - 90, H - 52, dot_mark("dot"), "later"))
+    dims = f"{df.height} rows · {', '.join(df.columns)} · EPSG:4326"
+    title = (
+        f"china_rail_stations: {df.height - len(off)} of its {df.height} stations of China's "
+        f"high-speed rail network, with the {first} that were on it by {FIRST_YEAR} in the accent "
+        f"color, and some of the cities named ({listing(named)}); {listing(off)} are off the map."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("china_rail_stations")', dims)
+
+
+def china_rail_stations_faults_card(t: dict[str, str]) -> str:
+    df = dataset("china_rail_stations")
+    outside, coarse, stacked = china_rail_stations_faults()
+    f = fitter(CHINA)
+    out, marks, found, off = [china_map(f)], [], [], []
+    places = list(zip(df["lon"], df["lat"], strict=True))
+    for i, r in enumerate(df.iter_rows(named=True)):
+        on = on_map(CHINA, r["lon"], r["lat"])
+        if i in outside:
+            why = outside_country(outside[i], "CN", r["lon"], r["lat"])
+        elif i in coarse:
+            why = f"to {coarse[i].removeprefix('decimals: ')} decimals"
+        elif i in stacked:
+            # (the stations at one place are flagged once, at the first of them)
+            alike = [j for j in sorted(stacked) if places[j] == places[i]]
+            if alike[0] != i:
+                continue
+            why = f"stacked with {listing([df['station'][j] for j in alike[1:]])}"
+        else:
+            if on:
+                x, y = f(r["lon"], r["lat"])
+                out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.8" class="dot dim"/>')
+            continue
+        if not on:
+            off.append(f"{r['station']}: {why}")
+            found.append(f"{r['station']} ({why}, off the map)")
+            continue
+        found.append(f"{r['station']} ({why})")
+        x, y = f(r["lon"], r["lat"])
+        dx, dy = STATION_FAULT_FLAGS.get(r["station"], (12, -12))
+        marks.append(flag(x, y, f"{r['station']}: {why}", dx, dy, "lab tiny acc bg"))
+    for k, line in enumerate(off):
+        marks.append(label(14, 24 + 10 * k, f"off the map: {line}", cls="lab tiny acc bg"))
+    dims = (
+        f"{plural(len(outside), 'station')} outside China, {len(off)} off the map · "
+        f"{len(coarse)} rounded · {len(stacked)} at one place"
+    )
+    title = (
+        "china_rail_stations, with what a validation finds: the stations outside China "
+        '(col_vals_geo_in_region(region="CN")), the ones to fewer than three decimals '
+        "(col_vals_geo_precision(min_decimals=3)), and the ones at the place of another "
+        "(col_vals_geo_not_stacked()): " + listing(found) + "."
+    )
+    caption = 'col_vals_geo_in_region(point, region="CN") · …_precision(…) · …_not_stacked()'
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
+# ── china_rail_lines ──────────────────────────────────────────────────────────────────────
+
+# The design speed of the fastest lines (in km/h)
+FAST = 350
+
+# Where the fault card puts the labels of the faults, by the station that each one is at (from
+# the fault, the leader's end)
+LINE_FAULT_FLAGS = {
+    "Xi'an North": (-12, 14),
+    "Zhengzhou East": (-12, -14),
+    "Xuzhou East": (-12, -34),
+    "Wuxi East": (-12, 16),
+    "Changchun West": (-12, -12),
+}
+
+
+@functools.cache
+def china_rail_lines_faults() -> tuple[dict[int, str], dict[int, str]]:
+    """The sections with an end that misses the others, and the ones that meet another anywhere
+    but at their ends, with the reasons."""
+    v = (
+        pb.Validate(data=geo_dataset("china_rail_lines"))
+        .col_vals_geo_not_dangling(columns="geometry", tolerance=0.01)
+        .col_vals_geo_noded(columns="geometry", at="ends")
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    dangling, unnoded = failing_reasons(v)
+    return dangling, unnoded
+
+
+def nearest_station(x: float, y: float) -> str:
+    """The station nearest to a place (longitude and latitude)."""
+    rows = dataset("china_rail_stations").iter_rows(named=True)
+    return min(rows, key=lambda r: (r["lon"] - x) ** 2 + (r["lat"] - y) ** 2)["station"]
+
+
+def sections_drawn(f: Project, dim: bool) -> list[str]:
+    """The sections, the fast ones in the accent (in one path for each kind)."""
+    sections = geo_dataset("china_rail_lines")
+    out = []
+    for fast in (False, True):
+        d = " ".join(
+            path(g, f)
+            for g, speed in zip(sections.geometry, sections["design_speed_kmh"], strict=True)
+            if (speed >= FAST) == fast
+        )
+        cls = "line thin dim" if dim else ("line acc" if fast else "line thin ink")
+        out.append(f'<path d="{d}" class="{cls}"/>')
+    return out
+
+
+def china_rail_lines_emblem() -> str:
+    return china_emblem(lines=True)
+
+
+def china_rail_lines_portrait(t: dict[str, str]) -> str:
+    sections = geo_dataset("china_rail_lines")
+    f = fitter(CHINA)
+    out = [china_map(f), *sections_drawn(f, dim=False)]
+    ends = dict.fromkeys(
+        (round(x, 3), round(y, 3))
+        for g in sections.geometry
+        for x, y in (g.coords[0], g.coords[-1])
+    )
+    for x, y in (f(*end) for end in ends):
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.2" class="dot"/>')
+    speeds = sorted(set(sections["design_speed_kmh"]), reverse=True)
+    out.append(key(W - 90, H - 62, line_mark("line acc"), f"{FAST} km/h"))
+    slower = ", ".join(str(s) for s in speeds if s < FAST)
+    out.append(key(W - 90, H - 52, line_mark("line thin ink"), f"{slower} km/h"))
+    lines = list(dict.fromkeys(sections["line"]))
+    fast = int((sections["design_speed_kmh"] >= FAST).sum())
+    dims = f"{len(sections)} rows · {', '.join(sections.columns)} · EPSG:4490"
+    title = (
+        f"china_rail_lines: its {len(sections)} sections of {len(lines)} high-speed lines in "
+        f"China ({listing(lines)}), from station to station, with the {fast} sections designed "
+        f"for {FAST} km/h in the accent color."
+    )
+    return card(t, title, "".join(out), 'pb.load_dataset("china_rail_lines")', dims)
+
+
+def china_rail_lines_faults_card(t: dict[str, str]) -> str:
+    sections = geo_dataset("china_rail_lines")
+    dangling, unnoded = china_rail_lines_faults()
+    geoms, names = list(sections.geometry), list(sections["section"])
+    f = fitter(CHINA)
+    out = [china_map(f), *sections_drawn(f, dim=True)]
+    # Each fault is at a station, and flagged once there (with what it is, and what it's called)
+    faults: dict[str, tuple[tuple[float, float], str, str]] = {}
+    for i, reason in sorted(dangling.items()):
+        end = shapely.Point(where(reason))
+        others = shapely.union_all([g for j, g in enumerate(geoms) if j != i])
+        gap = length(metres(end, shapely.ops.nearest_points(end, others)[1]))
+        station = nearest_station(end.x, end.y)
+        if station in faults:
+            faults[station] = (faults[station][0], f"two ends {gap} apart", station)
+            continue
+        # An end that crosses another line before it stops runs past it; one that doesn't, short
+        past = geoms[i].intersection(end.buffer(2 * end.distance(others))).intersects(others)
+        faults[station] = ((end.x, end.y), f"an end {gap} {'past' if past else 'short'}", station)
+    meeting: dict[tuple[float, float], list[int]] = {}
+    for i, reason in sorted(unnoded.items()):
+        meeting.setdefault(where(reason), []).append(i)
+    for at, rows in meeting.items():
+        station = nearest_station(*at)
+        if all("shares" in unnoded[i] for i in rows) and len({names[i] for i in rows}) == 1:
+            faults[station] = (at, "twice", names[rows[0]])
+            continue
+        if len(rows) > 1:
+            why = "two lines cross, with no vertex"
+        else:
+            why = f"{names[rows[0]]} runs through"
+        faults[station] = (at, why, station)
+    marks, found = [], []
+    for station, (at, why, what) in faults.items():
+        x, y = f(*at)
+        dx, dy = LINE_FAULT_FLAGS.get(station, (12, -12))
+        marks.append(flag(x, y, f"{what}: {why}", dx, dy, "lab tiny acc bg"))
+        found.append(f"{what}, {why}" if what != station else f"at {station}, {why}")
+    dims = (
+        f"{plural(len(dangling), 'section')} with an end that misses · "
+        f"{plural(len(unnoded), 'section')} that meet others not at an end"
+    )
+    title = (
+        "china_rail_lines, with what a validation finds: the sections with an end that misses "
+        "the others (col_vals_geo_not_dangling(tolerance=0.01), in degrees), and the ones that "
+        'meet another anywhere but at their ends (col_vals_geo_noded(at="ends")): '
+        + listing(found)
+        + "."
+    )
+    caption = 'col_vals_geo_not_dangling(tolerance=0.01) · col_vals_geo_noded(at="ends")'
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
+# ── australia_roads ───────────────────────────────────────────────────────────────────────
+
+# How each class of road is drawn: its class in the card, and its dashes
+ROAD_STYLES = {
+    "local road": ("line thin ink", ""),
+    "track": ("line thin ink", "1.5 1.5"),
+    "main road": ("line ink", ""),
+    "highway": ("line acc", ""),
+}
+
+# Where the portrait puts the names of the highways and the main roads, along the longest stretch
+# of each (the others are at its middle)
+ROAD_NAMES_AT = {"Calder Hwy": 0.9, "Midland Hwy": 0.12}
+
+# Where the fault card puts the labels of the faults, by road and by what each one is (from the
+# fault, the leader's end)
+ROAD_FAULT_FLAGS = {
+    ("Barkers Creek Rd", "end"): (-10, 10),
+    ("Bells Rd", "end"): (10, -12),
+    ("Church Rd", "end"): (10, 14),
+    ("Granite Rd", "end"): (10, 12),
+    ("School Rd", "end"): (10, -8),
+    ("School Rd", "no length"): (-10, 14),
+    ("Sedgwick Rd", "end"): (10, -6),
+    ("Mandurang Rd", "twice"): (-8, 14),
+    ("Myrtle Creek Rd", "Z"): (10, -10),
+}
+
+
+@functools.cache
+def australia_roads_faults() -> tuple[dict[int, str], dict[int, str], dict[int, str], set[int]]:
+    """The roads with an end that misses the others, the ones that cross another with no vertex
+    (with the bridge left out), the ones that aren't valid, with the reasons, and the ones with Z
+    values."""
+    v = (
+        pb.Validate(data=geo_dataset("australia_roads"))
+        .col_vals_geo_not_dangling(columns="geometry", tolerance=10)
+        .col_vals_geo_noded(columns="geometry", pre=at_grade)
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_type(columns="geometry", types="LineString", dims="xy")
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    dangling, unnoded, invalid, three_d = failing_reasons(v)
+    return dangling, unnoded, invalid, set(three_d)
+
+
+def australia_projection() -> Project:
+    minx, miny, maxx, maxy = (float(v) for v in geo_dataset("australia_roads").total_bounds)
+    pad = 600
+    return fitter((minx - pad, miny - pad, maxx + pad, maxy + pad), lonlat=False)
+
+
+def australia_roads_drawn(f: Project, dim: bool) -> list[str]:
+    """The roads, in one path for each class, and a bridge over the others, on a casing."""
+    roads = geo_dataset("australia_roads")
+    out = []
+    for kind, (cls, dashes) in ROAD_STYLES.items():
+        d = " ".join(
+            path(g, f)
+            for c, layer, g in zip(roads["class"], roads["layer"], roads.geometry, strict=True)
+            if c == kind and not layer
+        )
+        if dim:
+            cls = "line thin dim" if "thin" in cls else "line dim"
+        dash = f' stroke-dasharray="{dashes}"' if dashes else ""
+        out.append(f'<path d="{d}" class="{cls}"{dash}/>')
+    bridges = roads[roads["layer"] > 0]
+    for c, g in zip(bridges["class"], bridges.geometry, strict=True):
+        cls = "line dim" if dim else ROAD_STYLES[c][0]
+        out.append(f'<path d="{path(g, f)}" class="casing"/><path d="{path(g, f)}" class="{cls}"/>')
+    return out
+
+
+def australia_roads_emblem() -> str:
+    f = fitter((112.0, -44.0, 154.0, -10.0), box=(22, 26, 196, 150))
+    outline = path(_boundaries()["AU"].simplify(0.25), f)
+    art = (
+        f'<path d="{outline}" fill="#e76f51" stroke="#264653" stroke-width="1.2"/>'
+        '<path d="M -10,150 C 50,128 84,150 128,116 S 196,80 250,88" fill="none" '
+        'stroke="#3d405b" stroke-width="10" stroke-linecap="round"/>'
+        '<path d="M -10,150 C 50,128 84,150 128,116 S 196,80 250,88" fill="none" '
+        'stroke="#fefae0" stroke-width="1.4" stroke-dasharray="6 5"/>'
+        '<g transform="translate(170,58)"><rect x="-1.5" y="12" width="3" height="34" '
+        'fill="#264653"/><path d="M 0,-21 L 21,0 L 0,21 L -21,0 Z" fill="#ffd60a" '
+        'stroke="#264653" stroke-width="2.2" stroke-linejoin="round"/>'
+        '<path d="M 0,-11 V 11 M -11,0 H 11" stroke="#264653" stroke-width="3.4"/></g>'
+    )
+    return emblem(
+        "australia roads",
+        "Victoria · GDA2020",
+        "#f4a261",
+        "#264653",
+        art,
+        font="Futura",
+        size=26,
+        alt="The australia_roads emblem: Australia in red earth, a road across it, and a yellow "
+        "sign of a crossroads ahead.",
+    )
+
+
+def australia_roads_portrait(t: dict[str, str]) -> str:
+    roads = geo_dataset("australia_roads")
+    f = australia_projection()
+    out, labels = australia_roads_drawn(f, dim=False), []
+    named = [r for r, c in zip(roads["road"], roads["class"]) if c in ("highway", "main road")]
+    for road in dict.fromkeys(named):
+        merged = shapely.line_merge(shapely.union_all(list(roads.geometry[roads["road"] == road])))
+        longest = max(shapely.get_parts(merged), key=lambda g: g.length)
+        x, y = f(*longest.interpolate(ROAD_NAMES_AT.get(road, 0.5), normalized=True).coords[0])
+        labels.append(label(x + 3, y - 3, road, cls="lab tiny bg"))
+    for k, (kind, (cls, dashes)) in enumerate(reversed(ROAD_STYLES.items())):
+        labels.append(key(14, 24 + 10 * k, line_mark(cls, dashes), kind))
+    bridges = list(roads.loc[roads["layer"] > 0, "road"])
+    counts = [f"{(roads['class'] == kind).sum()} {kind}s" for kind in reversed(ROAD_STYLES)]
+    dims = f"{len(roads)} rows · {', '.join(roads.columns)} · EPSG:7855"
+    title = (
+        f"australia_roads: its {len(roads)} rural roads in Victoria, each from one junction to "
+        f"the next ({listing(counts)}), with the highways and the main roads named, and "
+        f"{listing(bridges)} on a bridge over another road (layer 1)."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("australia_roads")', dims)
+
+
+def australia_roads_faults_card(t: dict[str, str]) -> str:
+    roads = geo_dataset("australia_roads")
+    dangling, unnoded, invalid, three_d = australia_roads_faults()
+    names, geoms = list(roads["road"]), list(roads.geometry)
+    f = australia_projection()
+    out = australia_roads_drawn(f, dim=True)
+    faulty = sorted(set(dangling) | set(unnoded) | set(invalid) | three_d)
+    out.append(f'<path d="{" ".join(path(geoms[i], f) for i in faulty)}" class="line thin acc"/>')
+    marks, found = [], []
+
+    def mark(road: str, kind: str, at: tuple[float, float], why: str) -> None:
+        x, y = f(*at)
+        # (below the fault and to the left of it, if there's room for the label there)
+        default = (-10 if x - 12 - 4 * len(why) > 8 else 10, 14)
+        dx, dy = ROAD_FAULT_FLAGS.get((road, kind), default)
+        marks.append(flag(x, y, why, dx, dy, "lab tiny acc bg"))
+        found.append(f"{road} ({why})")
+
+    # The ends that miss, labelled once for each road
+    ends: dict[str, list[tuple[Any, float, bool]]] = {}
+    for i, reason in sorted(dangling.items()):
+        end = shapely.Point(where(reason))
+        others = shapely.union_all([g for j, g in enumerate(geoms) if j != i])
+        gap = end.distance(others)
+        past = geoms[i].intersection(end.buffer(2 * gap)).intersects(others)
+        ends.setdefault(names[i], []).append((end, gap, past))
+    for road, misses in ends.items():
+        if len(misses) == 1:
+            end, gap, past = misses[0]
+            why = f"{length(gap)} {'past' if past else 'short'}"
+        else:
+            gaps = sorted(gap for _, gap, _ in misses)
+            why = f"{len(misses)} ends {length(gaps[0])} to {length(gaps[-1])} off"
+        mark(road, "end", misses[0][0].coords[0], why)
+        for end, _, _ in misses[1:]:
+            x, y = f(end.x, end.y)
+            marks.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" class="ring"/>')
+    # The crossings with no vertex, each once; a road that was digitized twice crosses its copy
+    crossings = sorted({where(reason) for reason in unnoded.values()})
+    for p in crossings:
+        marks.append(cross(*f(*p)))
+    for i in sorted(unnoded):
+        twins = [j for j in sorted(unnoded) if j > i and names[j] == names[i]]
+        for j in twins:
+            meets = shapely.get_parts(geoms[i].intersection(geoms[j]))
+            if len(meets) > 2:
+                mark(names[i], "twice", meets[0].coords[0], "digitized twice")
+    for i in sorted(invalid):
+        why = "no length" if geoms[i].length == 0 else invalid[i]
+        mark(names[i], why, geoms[i].coords[0], why)
+    for road in dict.fromkeys(names[i] for i in sorted(three_d)):
+        merged = shapely.line_merge(
+            shapely.union_all([geoms[i] for i in three_d if names[i] == road])
+        )
+        # (most of the way along, as the road's middle is at an end of another that misses)
+        middle = shapely.get_parts(merged)[0].interpolate(0.8, normalized=True)
+        mark(road, "Z", (middle.x, middle.y), "Z values")
+    marks.append(label(14, 24, "○ ends that miss", cls="lab tiny acc bg"))
+    marks.append(label(14, 34, "× crossings with no vertex", cls="lab tiny acc bg"))
+    n_ends = sum(len(misses) for misses in ends.values())
+    dims = (
+        f"{plural(n_ends, 'end')} that miss · {plural(len(crossings), 'crossing')} with no vertex "
+        f"· {len(invalid)} not valid · Z on {plural(len(three_d), 'section')}"
+    )
+    title = (
+        "australia_roads, with what a validation finds: the roads with an end that misses the "
+        "others (col_vals_geo_not_dangling(tolerance=10)), the crossings with no vertex "
+        "(col_vals_geo_noded, with the bridge left out by pre=), the roads that aren't valid "
+        '(col_vals_geo_valid()) and the ones with Z values (col_vals_geo_type(dims="xy")): '
+        + listing(found)
+        + f"; {plural(len(crossings), 'crossing')} with no vertex in all, on "
+        f"{plural(len(unnoded), 'road')}."
+    )
+    caption = "col_vals_geo_not_dangling(tolerance=10) · …_noded(pre=…) · …_valid() · …_type(…)"
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
+# ── german_wind_turbines ──────────────────────────────────────────────────────────────────
+
+# The dataset's CRS, ETRS89 / UTM zone 32N
+UTM_32N = "EPSG:25832"
+
+# Germany, the countries around it and the North Sea (longitude and latitude), to be cut in UTM
+# zone 32N to the map's box
+NEAR_GERMANY = (-6.0, 44.0, 27.0, 58.0)
+
+# The turbines out at sea
+OFFSHORE = "North Sea EEZ"
+
+# The distance within which two turbines are at one place, and the one past which a turbine is
+# alone (in metres)
+STACKED_WITHIN = 5
+ALONE = 20_000
+
+# Where the fault card puts the labels of the turbines (from each one, the leader's end)
+TURBINE_FLAGS = {"WT0094": (12, 34), "WT0409": (12, -12), "WT0491": (12, 10)}
+
+
+@functools.cache
+def german_wind_turbines_faults() -> tuple[dict[int, str], dict[int, str], dict[int, str]]:
+    """The turbines out of the CRS's area of use, the ones at the place of another, and the ones
+    far from all the others, with the reasons."""
+    v = (
+        pb.Validate(data=geo_dataset("german_wind_turbines"))
+        .col_vals_geo_valid(columns="geometry", crs_area=True)
+        .col_vals_geo_not_stacked(columns="geometry", within=STACKED_WITHIN)
+        .col_vals_geo_not_isolated(columns="geometry", max_distance=ALONE)
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    outside, stacked, alone = failing_reasons(v)
+    return outside, stacked, alone
+
+
+def in_zone(g: Any) -> bool:
+    """Whether a turbine is in UTM zone 32N's range of coordinates (the others are far off)."""
+    return 0 < g.x < 1_000_000 and 5_000_000 < g.y < 7_000_000
+
+
+def to_utm(g: Any) -> Any:
+    transformer = pyproj.Transformer.from_crs("EPSG:4326", UTM_32N, always_xy=True)
+    return shapely.transform(g, transformer.transform, interleaved=False)
+
+
+@functools.cache
+def germany_bounds() -> Bounds:
+    """The map's bounds in UTM zone 32N: Germany and its turbines, as wide as the map's box."""
+    turbines = [g for g in geo_dataset("german_wind_turbines").geometry if in_zone(g)]
+    minx, miny, maxx, maxy = shapely.total_bounds([to_utm(_boundaries()["DE"]), *turbines])
+    pad = 20_000
+    _, _, w, h = MAP_BOX
+    wider = ((maxy - miny + 2 * pad) * w / h - (maxx - minx)) / 2
+    return minx - wider, miny - pad, maxx + wider, maxy + pad
+
+
+@functools.cache
+def germany_map() -> tuple[str, str]:
+    """The paths of the countries around Germany and of Germany, in UTM zone 32N."""
+    f = fitter(germany_bounds(), lonlat=False)
+    paths = {}
+    for code in codes_in(NEAR_GERMANY):
+        outline = shapely.clip_by_rect(_boundaries()[code].simplify(0.05), *NEAR_GERMANY)
+        paths[code] = path(shapely.clip_by_rect(to_utm(outline), *germany_bounds()), f)
+    germany = paths.pop("DE")
+    return " ".join(paths.values()), germany
+
+
+def germany_drawn() -> list[str]:
+    others, germany = germany_map()
+    return [f'<path d="{others}" class="land"/>', f'<path d="{germany}" class="zone"/>']
+
+
+def misread(x: float, y: float) -> str:
+    """What a turbine out of UTM zone 32N's area of use is, if it's in Germany when read another
+    way."""
+    germany = _boundaries()["DE"]
+    for crs, (a, b), why in [
+        ("EPSG:31467", (x, y), "in Gauss–Krüger zone 3"),
+        (UTM_32N, (y, x), "easting and northing swapped"),
+    ]:
+        lon, lat = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform(a, b)
+        if germany.contains(shapely.Point(lon, lat)):
+            return why
+    return "out of the area of use"
+
+
+def turbine(x: float, y: float, s: float, color: str, turn: float) -> str:
+    """A wind turbine for the emblem: a tower, a hub and three blades, turned by `turn`."""
+    blades = "".join(
+        f'<path d="M 0,0 L {n(-1.2 * s)},{n(-0.2 * s)} L 0,{n(-7 * s)} L {n(1.2 * s)},'
+        f'{n(-0.2 * s)} Z" transform="rotate({turn + a})" fill="{color}"/>'
+        for a in (0, 120, 240)
+    )
+    return (
+        f'<g transform="translate({n(x)},{n(y)})"><path d="M {n(-0.6 * s)},{n(10 * s)} L -0.3,0 '
+        f'L 0.3,0 L {n(0.6 * s)},{n(10 * s)} Z" fill="{color}"/>{blades}'
+        f'<circle r="{n(0.8 * s)}" fill="{color}"/></g>'
+    )
+
+
+def german_wind_turbines_emblem() -> str:
+    f = fitter((5.5, 47.2, 15.2, 55.1), box=(40, 22, 160, 150))
+    outline = path(_boundaries()["DE"].simplify(0.06), f)
+    art = [f'<path d="{outline}" fill="#d8f3dc" stroke="#1b4332" stroke-width="1.2"/>']
+    for lon, lat, turn in [
+        (9.4, 54.0, 0), (8.0, 53.0, 25), (13.2, 52.5, 50), (11.4, 51.6, 10), (10.6, 52.7, 70),
+        (8.0, 50.4, 30),
+    ]:  # fmt: skip
+        x, y = f(lon, lat)
+        art.append(turbine(x, y - 12, 1.7, "#1b4332", turn))
+    return emblem(
+        "windkraft",
+        "turbines · EPSG:25832",
+        "#ffffff",
+        "#1b4332",
+        "".join(art),
+        font="Futura",
+        size=30,
+        alt="The german_wind_turbines emblem: Germany in pale green, with wind turbines on it.",
+    )
+
+
+def german_wind_turbines_portrait(t: dict[str, str]) -> str:
+    turbines = geo_dataset("german_wind_turbines")
+    f = fitter(germany_bounds(), lonlat=False)
+    out, off = germany_drawn(), []
+    for name, state, g in zip(turbines["turbine"], turbines["state"], turbines.geometry):
+        if not in_zone(g):
+            off.append(name)
+            continue
+        x, y = f(g.x, g.y)
+        cls = "dot acc" if state == OFFSHORE else "dot"
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.3" class="{cls}"/>')
+    out.append(key(14, 24, dot_mark("dot"), "on land"))
+    out.append(key(14, 34, dot_mark("dot acc"), f"in the {OFFSHORE}"))
+    at_sea = int((turbines["state"] == OFFSHORE).sum())
+    dims = f"{len(turbines)} rows · {', '.join(turbines.columns)} · EPSG:25832"
+    title = (
+        f"german_wind_turbines: {len(turbines) - len(off)} of its {len(turbines)} wind turbines "
+        f"on a map in UTM zone 32N (the dataset's CRS), with the {at_sea} in the {OFFSHORE} in the "
+        f"accent color; {listing(off)} are off the map."
+    )
+    return card(t, title, "".join(out), 'pb.load_dataset("german_wind_turbines")', dims)
+
+
+def german_wind_turbines_faults_card(t: dict[str, str]) -> str:
+    turbines = geo_dataset("german_wind_turbines")
+    outside, stacked, alone = german_wind_turbines_faults()
+    names, geoms = list(turbines["turbine"]), list(turbines.geometry)
+    f = fitter(germany_bounds(), lonlat=False)
+    out, marks, found = germany_drawn(), [], []
+    faulty = set(outside) | set(stacked) | set(alone)
+    for i, g in enumerate(geoms):
+        if in_zone(g) and i not in faulty:
+            x, y = f(g.x, g.y)
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.3" class="dot dim"/>')
+
+    def mark(i: int, s: str) -> None:
+        x, y = f(geoms[i].x, geoms[i].y)
+        dx, dy = TURBINE_FLAGS.get(names[i], (12, -12))
+        marks.append(flag(x, y, s, dx, dy, "lab tiny acc bg"))
+
+    # The ones off the map, by what they are
+    off: dict[str, list[str]] = {}
+    for i in sorted(outside):
+        off.setdefault(misread(geoms[i].x, geoms[i].y), []).append(names[i])
+    for why, which in off.items():
+        found.append(f"{listing(which)} ({why}, off the map)")
+    # The ones at one place, in pairs
+    paired: set[int] = set()
+    for i in sorted(stacked):
+        if i in paired:
+            continue
+        j = min((j for j in stacked if j != i), key=lambda j: geoms[i].distance(geoms[j]))
+        paired |= {i, j}
+        apart = geoms[i].distance(geoms[j])
+        why = "at one place" if apart == 0 else f"{length(apart)} apart"
+        mark(i, f"{names[i]} and {names[j]}: {why}")
+        found.append(f"{names[i]} and {names[j]} ({why})")
+    for i in sorted(alone):
+        if in_zone(geoms[i]):
+            why = f"none within {ALONE // 1000} km"
+            mark(i, f"{names[i]}: {why}")
+            found.append(f"{names[i]} ({why})")
+    # (listed at the bottom left, over France)
+    top = MAP_BOX[1] + MAP_BOX[3] - 6 - 10 * len(off)
+    marks.append(label(14, top, "off the map:", cls="lab tiny bold acc bg"))
+    for k, (why, which) in enumerate(off.items()):
+        marks.append(
+            label(14, top + 10 * (k + 1), f"{listing(which)}: {why}", cls="lab tiny acc bg")
+        )
+    dims = (
+        f"{plural(len(outside), 'turbine')} out of the CRS's area of use · {len(stacked)} at one "
+        f"place · {len(alone)} alone"
+    )
+    title = (
+        "german_wind_turbines, with what a validation finds: the turbines out of the area of use "
+        "of their CRS (col_vals_geo_valid(crs_area=True)), the ones at the place of another "
+        f"(col_vals_geo_not_stacked(within={STACKED_WITHIN})), and the ones far from all the "
+        f"others (col_vals_geo_not_isolated(max_distance={ALONE})): " + listing(found) + "."
+    )
+    caption = (
+        f"col_vals_geo_valid(crs_area=True) · …_not_stacked(within={STACKED_WITHIN}) · "
+        "…_not_isolated(…)"
+    )
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
 # ── All of them ───────────────────────────────────────────────────────────────────────────
 
 FIGURES: dict[str, tuple[Callable[[], str], Callable[..., str], Callable[..., str]]] = {
@@ -2324,6 +3072,26 @@ FIGURES: dict[str, tuple[Callable[[], str], Callable[..., str], Callable[..., st
     "pacific_tracks": (pacific_tracks_emblem, pacific_tracks_portrait, pacific_tracks_faults_card),
     "lisbon_parcels": (lisbon_parcels_emblem, lisbon_parcels_portrait, lisbon_parcels_faults_card),
     "eu_shipments": (eu_shipments_emblem, eu_shipments_portrait, eu_shipments_faults_card),
+    "china_rail_stations": (
+        china_rail_stations_emblem,
+        china_rail_stations_portrait,
+        china_rail_stations_faults_card,
+    ),
+    "china_rail_lines": (
+        china_rail_lines_emblem,
+        china_rail_lines_portrait,
+        china_rail_lines_faults_card,
+    ),
+    "australia_roads": (
+        australia_roads_emblem,
+        australia_roads_portrait,
+        australia_roads_faults_card,
+    ),
+    "german_wind_turbines": (
+        german_wind_turbines_emblem,
+        german_wind_turbines_portrait,
+        german_wind_turbines_faults_card,
+    ),
 }
 
 

@@ -120,6 +120,10 @@ def mock_data_loading(monkeypatch):
             "pacific_tracks",
             "lisbon_parcels",
             "eu_shipments",
+            "china_rail_stations",
+            "china_rail_lines",
+            "australia_roads",
+            "german_wind_turbines",
         ]:
             return mock_data
         else:
@@ -142,6 +146,10 @@ def mock_data_loading(monkeypatch):
             "pacific_tracks",
             "lisbon_parcels",
             "eu_shipments",
+            "china_rail_stations",
+            "china_rail_lines",
+            "australia_roads",
+            "german_wind_turbines",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -167,6 +175,10 @@ def mock_data_loading(monkeypatch):
             "pacific_tracks",
             "lisbon_parcels",
             "eu_shipments",
+            "china_rail_stations",
+            "china_rail_lines",
+            "australia_roads",
+            "german_wind_turbines",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -192,6 +204,10 @@ def mock_data_loading(monkeypatch):
             "pacific_tracks",
             "lisbon_parcels",
             "eu_shipments",
+            "china_rail_stations",
+            "china_rail_lines",
+            "australia_roads",
+            "german_wind_turbines",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -1066,6 +1082,10 @@ def test_all_built_in_datasets():
         "pacific_tracks",
         "lisbon_parcels",
         "eu_shipments",
+        "china_rail_stations",
+        "china_rail_lines",
+        "australia_roads",
+        "german_wind_turbines",
     ]
 
     for dataset in datasets:
@@ -2442,6 +2462,10 @@ def test_load_data_source_edge_cases():
         "pacific_tracks",
         "lisbon_parcels",
         "eu_shipments",
+        "china_rail_stations",
+        "china_rail_lines",
+        "australia_roads",
+        "german_wind_turbines",
     ]
 
     for dataset in datasets:

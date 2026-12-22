@@ -11949,6 +11949,10 @@ def test_get_data_path_all_datasets_csv() -> None:
         "pacific_tracks",
         "lisbon_parcels",
         "eu_shipments",
+        "china_rail_stations",
+        "china_rail_lines",
+        "australia_roads",
+        "german_wind_turbines",
     ]
 
     for dataset in datasets:
