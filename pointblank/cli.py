@@ -4337,7 +4337,7 @@ def make_template(output_file: str | None, overwrite: bool) -> None:
 tbl: small_table  # Replace with your data source
                   # Can be: dataset name, CSV file, Parquet file, database connection, etc.
 
-# Optional: DataFrame library ("polars", "pandas", "duckdb")
+# Optional: DataFrame library ("polars", "pandas", "duckdb", or "geopandas" for a geo dataset)
 # df_library: polars
 
 # Optional: Table name for reporting
