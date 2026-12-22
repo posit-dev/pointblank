@@ -4,7 +4,7 @@ Validate whether column values fit within a specification.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14368-L14678)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14368-L14679)
 
 ```python
 Validate.col_vals_within_spec(
@@ -116,7 +116,8 @@ that corresponds to the type of data in the specified columns. The following key
 be used:
 
 * `"isbn"`: The International Standard Book Number (ISBN) is a unique numerical identifier
-  for books. This keyword validates both 10-digit and 13-digit ISBNs.
+  for books. This keyword validates both 10-digit and 13-digit ISBNs. Use `"isbn-10"` or
+  `"isbn-13"` to accept only one of the two lengths.
 
 * `"vin"`: A vehicle identification number (VIN) is a unique code used by the automotive
   industry to identify individual motor vehicles.
