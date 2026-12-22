@@ -82,7 +82,8 @@ def _load_data_source(data_source: str) -> Any:
         The data source which could be:
         - A pointblank dataset name (small_table, game_revenue, nycflights, global_sales,
           training_runs, depots, service_zones, toronto_roads, toronto_districts,
-          weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+          weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+          china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
         - A GitHub URL pointing to a CSV or Parquet file
         - A database connection string (e.g., "duckdb:///path/to/file.ddb::table_name")
         - A CSV file path (string or Path object with .csv extension)
@@ -1132,7 +1133,8 @@ def info(data_source: str | None) -> None:
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
     - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
       training_runs, depots, service_zones, toronto_roads, toronto_districts,
-      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+      china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
     """
     try:
         # Handle missing data_source with concise help
@@ -1218,7 +1220,8 @@ def preview(
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
     - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
       training_runs, depots, service_zones, toronto_roads, toronto_districts,
-      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+      china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
     - Piped data from pb pl command
 
     COLUMN SELECTION OPTIONS:
@@ -1467,7 +1470,8 @@ def scan(
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
     - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
       training_runs, depots, service_zones, toronto_roads, toronto_districts,
-      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+      china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
     - Piped data from pb pl command
     """
     try:
@@ -1605,7 +1609,8 @@ def missing(data_source: str | None, output_html: str | None) -> None:
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
     - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
       training_runs, depots, service_zones, toronto_roads, toronto_districts,
-      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+      china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
     - Piped data from pb pl command
     """
     try:
@@ -1792,7 +1797,8 @@ def validate(
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
     - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
       training_runs, depots, service_zones, toronto_roads, toronto_districts,
-      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+      china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
 
     AVAILABLE CHECK_TYPES:
 
@@ -4629,7 +4635,8 @@ def run(
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
     - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
       training_runs, depots, service_zones, toronto_roads, toronto_districts,
-      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+      weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+      china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
 
     Examples:
 
