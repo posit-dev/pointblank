@@ -1137,6 +1137,20 @@ def test_is_in_aligns_numeric_values(case, backend):
     assert result["x"].to_list() == expected
 
 
+@pytest.mark.parametrize("values", [[], [None]], ids=["empty", "only_none"])
+@pytest.mark.parametrize("column_values", [["a", None], [1, None]], ids=["string", "integer"])
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+def test_is_in_without_values_matches_nothing(values, column_values, backend):
+    tbl = pl.DataFrame({"x": column_values})
+    if backend != "polars":
+        tbl = tbl.to_pandas() if backend == "pandas" else tbl.to_arrow()
+
+    nw_tbl = nw.from_native(tbl)
+    result = nw_tbl.select(_is_in("x", values, nw_tbl.collect_schema()["x"]).fill_null(False))
+
+    assert result["x"].to_list() == [False, False]
+
+
 def test_is_in_unknown_dtype_passes_values_through():
     tbl = nw.from_native(pl.DataFrame({"x": ["a", "b"]}))
 
