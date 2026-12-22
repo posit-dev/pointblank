@@ -269,6 +269,14 @@ class TestCheckIban:
     def test_invalid_iban(self):
         assert check_iban(["NOTANIBAN"]) == [False]
 
+    def test_wrong_check_digits(self):
+        # Same as a valid IBAN with one digit changed, and with the impossible check digits "00"
+        assert check_iban(["DE89370400440532013001", "DE00370400440532013000"]) == [False, False]
+        assert check_iban(["DE89370400440532013001"], country="DE") == [False]
+
+    def test_lowercase_iban(self):
+        assert check_iban(["de89370400440532013000"]) == [True]
+
     def test_none_returns_false(self):
         assert check_iban([None]) == [False]
 
