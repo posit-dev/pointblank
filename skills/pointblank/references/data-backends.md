@@ -86,7 +86,37 @@ df = pb.load_dataset("global_sales", tbl_type="polars")
 Available datasets: `small_table`, `game_revenue`, `nycflights`,
 `global_sales`, `training_runs`.
 
-Available types: `"polars"` (default), `"pandas"`, `"duckdb"`.
+Geospatial datasets, with planted faults for the `col_vals_geo_*()` methods:
+
+| Dataset | Geometries | CRS |
+|---------|------------|-----|
+| `depots` | points (`lon`, `lat`) | EPSG:4326 |
+| `service_zones` | polygons | EPSG:4326 |
+| `toronto_roads` | lines (with a `layer`) | EPSG:32617 |
+| `toronto_districts` | polygons | EPSG:32617 |
+| `weather_stations` | points (`lon`, `lat`) | EPSG:4326 |
+| `pacific_tracks` | points (`lon`, `lat`), with `vessel` and `time` | EPSG:4326 |
+| `lisbon_parcels` | polygons | EPSG:3763 |
+| `eu_shipments` | points (`lon`, `lat`) | EPSG:4326 |
+| `china_rail_stations` | points (`lon`, `lat`) | EPSG:4326 |
+| `china_rail_lines` | lines | EPSG:4490 |
+| `australia_roads` | lines (with a `layer`) | EPSG:7855 |
+| `german_wind_turbines` | points | EPSG:25832 |
+
+Available types: `"polars"` (default), `"pandas"`, `"duckdb"`, and, for a
+geospatial dataset, `"geopandas"`.
+
+A point dataset has `lon` and `lat` columns (use `pb.geo.point(lon="lon",
+lat="lat")`); the others have a `geometry` column of WKT (use `format="wkt"`
+in Polars or pandas; it's a `GEOMETRY` column in DuckDB). Only
+`tbl_type="geopandas"` keeps the CRS, which `crs_area=True` and
+`col_geo_crs_match()` need (without one, the area of use isn't checked):
+
+```python
+zones = pb.load_dataset("service_zones", tbl_type="geopandas")
+roads = pb.load_dataset("toronto_roads")  # Polars, WKT
+pb.Validate(roads).col_vals_geo_not_dangling(columns="geometry", tolerance=1, format="wkt")
+```
 
 ## Listing database tables
 
