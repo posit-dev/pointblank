@@ -14,6 +14,7 @@ import random
 import itertools
 import tempfile
 import shutil
+import subprocess
 from pathlib import Path
 from functools import partial
 import contextlib
@@ -98,7 +99,6 @@ if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() not in ("true", "1", "yes"):
         import pyspark.sql.functions as F
 
         # Verify Spark can actually start (catches Netty/Java runtime errors)
-        import subprocess
         import sys
 
         _check = subprocess.run(
