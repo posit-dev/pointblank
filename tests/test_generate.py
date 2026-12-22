@@ -3797,3 +3797,22 @@ class TestLocaleDataFiles:
             duplicates = [x for x in company_names if company_names.count(x) > 1]
 
             assert not duplicates
+
+
+def test_generated_ibans_are_valid_for_every_supported_country():
+    """Every generated IBAN must pass the library's own country-specific check."""
+    from pointblank._spec_utils import check_iban
+    from pointblank.countries import COUNTRIES_WITH_FULL_DATA, LocaleGenerator
+
+    rejected = []
+    for country in COUNTRIES_WITH_FULL_DATA:
+        try:
+            generator = LocaleGenerator(country, seed=0)
+        except ValueError:
+            # The generator has no locale data for this country.
+            continue
+        iban = generator.iban()
+        if check_iban([iban], country=country) != [True]:
+            rejected.append((country, iban))
+
+    assert rejected == []
