@@ -1,5 +1,6 @@
 import math
 import re
+import time
 
 import pytest
 
@@ -372,6 +373,13 @@ class TestCheckPhone:
 
     def test_nan_returns_false(self):
         assert check_phone([float("nan")]) == [False]
+
+    def test_long_digit_run_fails_quickly(self):
+        # A long run of digits that doesn't match at the end used to make the regex
+        # backtrack for an exponential time (about 30 seconds for this value)
+        start = time.perf_counter()
+        assert check_phone(["1" * 30 + "x"]) == [False]
+        assert time.perf_counter() - start < 1
 
 
 class TestCheckMac:
