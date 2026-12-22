@@ -4,7 +4,7 @@ Validate whether the length of text in tokens is within bounds.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22497-L22655)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22539-L22697)
 
 ```python
 Validate.col_vals_token_len(

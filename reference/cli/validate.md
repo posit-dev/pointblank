@@ -17,7 +17,8 @@ DATA\_SOURCE can be:
 * Database connection string (e.g., duckdb:///path/to/db.ddb::table\_name)
 * Dataset name from pointblank (small\_table, game\_revenue, nycflights, global\_sales,
 * training\_runs, depots, service\_zones, toronto\_roads, toronto\_districts,
-* weather\_stations, pacific\_tracks, lisbon\_parcels, eu\_shipments)
+* weather\_stations, pacific\_tracks, lisbon\_parcels, eu\_shipments,
+* china\_rail\_stations, china\_rail\_lines, australia\_roads, german\_wind\_turbines)
 
 AVAILABLE CHECK\_TYPES:
 
@@ -61,7 +62,8 @@ Usage: pb validate [OPTIONS] [DATA_SOURCE]
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
   - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
     training_runs, depots, service_zones, toronto_roads, toronto_districts,
-    weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
+    weather_stations, pacific_tracks, lisbon_parcels, eu_shipments,
+    china_rail_stations, china_rail_lines, australia_roads, german_wind_turbines)
 
   AVAILABLE CHECK_TYPES:
 

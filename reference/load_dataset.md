@@ -4,7 +4,7 @@ Load a dataset hosted in the library as specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1097)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1126)
 
 ```python
 load_dataset(
@@ -23,11 +23,12 @@ for experimenting with the library and trying out different validation scenarios
 
 ::: {.definition-list}
 
-* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts",     "weather_stations",     "pacific_tracks",     "lisbon_parcels",     "eu_shipments", ] = "small_table"`
+* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts",     "weather_stations",     "pacific_tracks",     "lisbon_parcels",     "eu_shipments",     "china_rail_stations",     "china_rail_lines",     "australia_roads",     "german_wind_turbines", ] = "small_table"`
   - The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
     `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`, `"service_zones"`,
     `"toronto_roads"`, `"toronto_districts"`, `"weather_stations"`, `"pacific_tracks"`,
-    `"lisbon_parcels"`, and `"eu_shipments"`.
+    `"lisbon_parcels"`, `"eu_shipments"`, `"china_rail_stations"`, `"china_rail_lines"`,
+    `"australia_roads"`, and `"german_wind_turbines"`.
 * `tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars"`
   - The type of table to generate from the dataset. The named options are `"polars"`,
     `"pandas"`, `"duckdb"`, and `"geopandas"` (for a dataset with geometries).
@@ -63,7 +64,7 @@ These are the included datasets that can be loaded using the [load\_dataset()](l
   three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step
   1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
 
-Eight datasets have geometries, so that they can be loaded with `tbl_type="geopandas"` and
+Twelve datasets have geometries, so that they can be loaded with `tbl_type="geopandas"` and
 checked with the `col_vals_geo_*()` methods. The places in them are real, but their faults were
 planted, so each one fails a particular check:
 
@@ -103,6 +104,30 @@ planted, so each one fails a particular check:
   country of its address. Four were geocoded to a town of the same name in another country, one
   lost the minus sign of its longitude, three have the EU's code for Greece (`EL`) rather than
   ISO's (`GR`), and one has no country code.
+* `"china_rail_stations"`: A dataset with 125 rows and 6 columns. Stations of China's high-speed
+  rail network, each one at its place (`lat` and `lon`, in WGS 84), with its city, its province,
+  and the year that a high-speed line first reached it (both are approximate). One has its
+  latitude and longitude swapped, one lost the minus sign of its longitude, one is at the centre
+  of its city (to two decimals) rather than at the station, one was geocoded to a county of the
+  same name in South Korea, and one is there twice, under two names.
+* `"china_rail_lines"`: A dataset with 126 rows and 4 columns. The sections of 13 high-speed
+  lines between those stations, drawn as lines (WKT, in CGCS2000), with the design speed of each.
+  They meet at their stations. One starts 600 m short of its station, two cross with no vertex
+  where both pass a station, one runs through a station where another line starts, one was loaded
+  twice, and one is in WGS 84, which is about 0.8 m from CGCS2000 there, so it misses the next
+  section.
+* `"australia_roads"`: A dataset with 433 rows and 4 columns. Rural roads between Castlemaine
+  and Bendigo, in Victoria, drawn as lines (WKT, in GDA2020 / MGA zone 55), each from one
+  junction to the next, with the class and the level of each. Two stop 4 m short of a junction,
+  two run 3 m past one, two crossroads and a bridge cross with no vertex, one road was digitized
+  twice, one has no length, one road's coordinates have Z values, and four sections of a road
+  are in GDA94, 1.57 m from where they should be.
+* `"german_wind_turbines"`: A dataset with 503 rows and 5 columns. Wind turbines in Germany
+  and in its part of the North Sea, drawn as points in farms at real places (WKT, in ETRS89 /
+  UTM zone 32N), with the state, the hub height, and the date of commissioning of each. One was
+  registered twice, one has a second record 2 m away, three have coordinates in Gauss--Krüger
+  zone 3, one has its easting and northing swapped, and one is far past the exclusive economic
+  zone.
 
 ## Supported Dataframe Types
 

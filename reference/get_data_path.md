@@ -4,7 +4,7 @@ Get the file path to a dataset included with the Pointblank package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2170-L2368)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2199-L2410)
 
 ```python
 get_data_path(
@@ -27,11 +27,12 @@ when the Python session ends, so copy a file elsewhere if you need to keep it.
 
 ::: {.definition-list}
 
-* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts",     "weather_stations",     "pacific_tracks",     "lisbon_parcels",     "eu_shipments", ] = "small_table"`
+* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts",     "weather_stations",     "pacific_tracks",     "lisbon_parcels",     "eu_shipments",     "china_rail_stations",     "china_rail_lines",     "australia_roads",     "german_wind_turbines", ] = "small_table"`
   - The name of the dataset to get the path for. Current options are `"small_table"`,
     `"game_revenue"`, `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`,
     `"service_zones"`, `"toronto_roads"`, `"toronto_districts"`, `"weather_stations"`,
-    `"pacific_tracks"`, `"lisbon_parcels"`, and `"eu_shipments"`.
+    `"pacific_tracks"`, `"lisbon_parcels"`, `"eu_shipments"`, `"china_rail_stations"`,
+    `"china_rail_lines"`, `"australia_roads"`, and `"german_wind_turbines"`.
 * `file_type: Literal["csv", "parquet", "duckdb"] = "csv"`
   - The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
 
@@ -73,6 +74,14 @@ The available datasets are the same as those in [`load_dataset()`](load_dataset.
   some malformed and some not meeting their neighbours.
 * `"eu_shipments"`: A dataset with 300 rows and 5 columns. Shipments to European towns, as
   points (`lon` and `lat`), some misaddressed.
+* `"china_rail_stations"`: A dataset with 125 rows and 6 columns. China's high-speed rail
+  stations, as points (`lon` and `lat`), some misplaced.
+* `"china_rail_lines"`: A dataset with 126 rows and 4 columns. China's high-speed rail lines,
+  as lines in CGCS2000, not all joined at their stations.
+* `"australia_roads"`: A dataset with 433 rows and 4 columns. Rural roads in Victoria, as lines
+  in GDA2020, which don't all meet.
+* `"german_wind_turbines"`: A dataset with 503 rows and 5 columns. Wind turbines in Germany, as
+  points in a `geometry` column in UTM zone 32N, some misplaced.
 
 ## File Types
 

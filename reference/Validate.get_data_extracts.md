@@ -4,7 +4,7 @@ Get the rows that failed for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L29343-L29492)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L29385-L29534)
 
 ```python
 Validate.get_data_extracts(
