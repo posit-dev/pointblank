@@ -833,7 +833,8 @@ def check_iban(x: list[str], country: str | None = None) -> list[bool]:
             continue
 
         val_upper = str(val).upper()
-        results.append(bool(re.match(pattern, val_upper)) and _iban_check_digits_ok(val_upper))
+        # (`fullmatch()` since `$` also matches before a final newline)
+        results.append(bool(re.fullmatch(pattern, val_upper)) and _iban_check_digits_ok(val_upper))
 
     return results
 
