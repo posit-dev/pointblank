@@ -16,7 +16,7 @@ plan. Unknown top-level keys raise a `YAMLValidationError`.
 | `version`        | `str`               | no       | `null`     | Plan version                       |
 | `lang`           | `str`               | no       | `null`     | Report language code               |
 | `locale`         | `str`               | no       | `null`     | Locale for value formatting        |
-| `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, or `duckdb`    |
+| `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, `duckdb`, or `geopandas` (geospatial datasets only) |
 | `brief`          | `bool \| str`       | no       | `null`     | Global brief setting               |
 | `reference`      | `str \| python:`    | no       | `null`     | Reference table (same forms as `tbl`) |
 | `history`        | `str \| list[str]`  | no       | `null`     | Earlier runs for `pb.baseline()` and `pb.anomaly()`: a directory, glob, or paths of results files |
