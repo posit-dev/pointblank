@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-
+import base64
 import pathlib
 import warnings
 import pprint
@@ -26593,3 +26593,20 @@ def test_agg_autobrief_and_failure_text():
 
     failing = Validate(tbl, thresholds=(1,)).col_sum_gt("a", 100).interrogate()
     assert failing.validation_info[0].failure_text == "SUM(`a`) should have been > `100`."
+
+
+@pytest.mark.parametrize(
+    "values, text",
+    [
+        ([datetime.timedelta(minutes=5), None], b"0:05:00"),
+        (pl.Series([1 + 2j, None], dtype=pl.Object), b"(1+2j)"),
+    ],
+)
+def test_report_extract_csv_of_columns_polars_cannot_write(values, text):
+    tbl = pl.DataFrame({"x": [1, 2], "y": values})
+
+    validation = Validate(tbl).col_vals_gt("x", 2).interrogate()
+    html = validation.get_tabular_report().as_raw_html()
+
+    csv = base64.b64decode(re.search(r"data:text/csv;base64,([^\"]+)", html).group(1))
+    assert csv == b"_row_num_,x,y\n1,1," + text + b"\n2,2,\n"
