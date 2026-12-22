@@ -4,7 +4,7 @@ Are column data increasing by row?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11722-L11975)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11762-L12015)
 
 ```python
 Validate.col_vals_increasing(

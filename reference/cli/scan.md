@@ -20,7 +20,8 @@ DATA\_SOURCE can be:
 * GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
 * Database connection string (e.g., duckdb:///path/to/db.ddb::table\_name)
 * Dataset name from pointblank (small\_table, game\_revenue, nycflights, global\_sales,
-* training\_runs, depots, service\_zones, toronto\_roads, toronto\_districts)
+* training\_runs, depots, service\_zones, toronto\_roads, toronto\_districts,
+* weather\_stations, pacific\_tracks, lisbon\_parcels, eu\_shipments)
 * Piped data from pb pl command
 
 ```
@@ -42,7 +43,8 @@ Usage: pb scan [OPTIONS] [DATA_SOURCE]
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
   - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
-    training_runs, depots, service_zones, toronto_roads, toronto_districts)
+    training_runs, depots, service_zones, toronto_roads, toronto_districts,
+    weather_stations, pacific_tracks, lisbon_parcels, eu_shipments)
   - Piped data from pb pl command
 
 Options:

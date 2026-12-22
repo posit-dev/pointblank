@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1070" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1097" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">load_dataset</span>(</span>
@@ -178,11 +178,12 @@ for experimenting with the library and trying out different validation scenarios
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">dataset</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<br>    <span class="st">&quot;small_table&quot;</span>,<br>    <span class="st">&quot;game_revenue&quot;</span>,<br>    <span class="st">&quot;nycflights&quot;</span>,<br>    <span class="st">&quot;global_sales&quot;</span>,<br>    <span class="st">&quot;training_runs&quot;</span>,<br>    <span class="st">&quot;depots&quot;</span>,<br>    <span class="st">&quot;service_zones&quot;</span>,<br>    <span class="st">&quot;toronto_roads&quot;</span>,<br>    <span class="st">&quot;toronto_districts&quot;</span>,<br>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;small_table&quot;</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">dataset</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<br>    <span class="st">&quot;small_table&quot;</span>,<br>    <span class="st">&quot;game_revenue&quot;</span>,<br>    <span class="st">&quot;nycflights&quot;</span>,<br>    <span class="st">&quot;global_sales&quot;</span>,<br>    <span class="st">&quot;training_runs&quot;</span>,<br>    <span class="st">&quot;depots&quot;</span>,<br>    <span class="st">&quot;service_zones&quot;</span>,<br>    <span class="st">&quot;toronto_roads&quot;</span>,<br>    <span class="st">&quot;toronto_districts&quot;</span>,<br>    <span class="st">&quot;weather_stations&quot;</span>,<br>    <span class="st">&quot;pacific_tracks&quot;</span>,<br>    <span class="st">&quot;lisbon_parcels&quot;</span>,<br>    <span class="st">&quot;eu_shipments&quot;</span>,<br>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;small_table&quot;</span></span></code></dt>
 <dd>
 The name of the dataset to load. Current options are <code>&quot;small_table&quot;</code>, <code>&quot;game_revenue&quot;</code>,
 <code>&quot;nycflights&quot;</code>, <code>&quot;global_sales&quot;</code>, <code>&quot;training_runs&quot;</code>, <code>&quot;depots&quot;</code>, <code>&quot;service_zones&quot;</code>,
-<code>&quot;toronto_roads&quot;</code>, and <code>&quot;toronto_districts&quot;</code>.
+<code>&quot;toronto_roads&quot;</code>, <code>&quot;toronto_districts&quot;</code>, <code>&quot;weather_stations&quot;</code>, <code>&quot;pacific_tracks&quot;</code>,
+<code>&quot;lisbon_parcels&quot;</code>, and <code>&quot;eu_shipments&quot;</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">tbl_type</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;polars&quot;</span>, <span class="st">&quot;pandas&quot;</span>, <span class="st">&quot;duckdb&quot;</span>, <span class="st">&quot;geopandas&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;polars&quot;</span></span></code></dt>
 <dd>
@@ -223,7 +224,7 @@ gradient norm, the throughput in tokens per second, and the memory in use in GB.
 three runs are alike, and <code>run_4</code> went wrong in a few ways: its gradient norm spikes at step
 1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it’s about 8% slower.</li>
 </ul>
-<p>Four datasets have geometries, so that they can be loaded with <code>tbl_type=&quot;geopandas&quot;</code> and
+<p>Eight datasets have geometries, so that they can be loaded with <code>tbl_type=&quot;geopandas&quot;</code> and
 checked with the <code>col_vals_geo_*()</code> methods. The places in them are real, but their faults were
 planted, so each one fails a particular check:</p>
 <ul>
@@ -241,6 +242,28 @@ should join, one runs 20 cm past it, and some cross or meet with no vertex where
 <li><code>&quot;toronto_districts&quot;</code>: A dataset with 8 rows and 2 columns. The delivery districts of
 Toronto, drawn as polygons (WKT, in UTM zone 17N), which should tile the city. Two overlap,
 two others overlap in a sliver, one was loaded twice, and one leaves a gap of 30 cm.</li>
+<li><code>&quot;weather_stations&quot;</code>: A dataset with 298 rows and 6 columns. Weather stations on every
+continent and on islands, each one at its town (<code>lat</code> and <code>lon</code>, in WGS 84), with its country
+(an ISO 3166-1 alpha-2 code) and its elevation. One has its latitude and longitude swapped, one
+lost the minus sign of its latitude, one is at (0, 0), one has a latitude past the pole, one is
+at sea, two share their coordinates, and one’s were rounded to a decimal. One has no country
+code, one has <code>UK</code> (which isn’t an ISO code), and the one in Atlanta has <code>GE</code> (the code of the
+country of Georgia, not the US state). Rapa Nui is far from any other station, as it really is.</li>
+<li><code>&quot;pacific_tracks&quot;</code>: A dataset with 2,302 rows and 4 columns. The GPS pings of three ships
+crossing the Pacific (<code>lat</code> and <code>lon</code>, in WGS 84), every 20 minutes, with the <code>time</code> of each
+(in UTC). Each ship crosses the antimeridian. One ping is 0.5° off its track, one was
+time-stamped 50 minutes late, one has its longitude in [0, 360) rather than [-180, 180), and
+two pings of a ship have the same time and are 2 km apart.</li>
+<li><code>&quot;lisbon_parcels&quot;</code>: A dataset with 85 rows and 3 columns. The land parcels of six blocks of
+Lisbon, drawn as polygons (WKT, in the Portuguese TM06), with the parish of each one. Their
+vertices don’t match from strip to strip, as they were digitized apart. One stops 30 cm short of
+its neighbours, one runs 1.5 m into them, one is a sliver 40 cm wide, one has a spike into the
+street, one crosses itself, one has a hole outside its shell, and one is in degrees.</li>
+<li><code>&quot;eu_shipments&quot;</code>: A dataset with 300 rows and 5 columns. Shipments to towns across the EU, the
+UK and Norway, each one at the centre of its town (<code>lat</code> and <code>lon</code>, in WGS 84), with the
+country of its address. Four were geocoded to a town of the same name in another country, one
+lost the minus sign of its longitude, three have the EU’s code for Greece (<code>EL</code>) rather than
+ISO’s (<code>GR</code>), and one has no country code.</li>
 </ul>
 </section>
 <section id="supported-dataframe-types" class="section level2 doc-supported-dataframe-types">
@@ -517,7 +540,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-dark="../assets/dataset-figures/small-table.portrait.dark.svg" data-gd-lightbox-id="gd-lb-1" data-gd-lightbox-caption="small_table, all 13 rows as a table" data-gd-lightbox="true"><img src="../assets/dataset-figures/small-table.portrait.light.svg" alt="small_table, all 13 rows as a table" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="small_table, all 13 rows as a table" data-gd-lightbox-id="gd-lb-1" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/small-table.portrait.dark.svg"><img src="../assets/dataset-figures/small-table.portrait.light.svg" alt="small_table, all 13 rows as a table" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>Note that the <code>&quot;small_table&quot;</code> dataset is a Polars DataFrame and using the
 <a href="preview.html#pointblank.preview" class="gdls-link"><code>preview()</code></a> function will display the table in an HTML viewing
 environment.</p>
@@ -811,7 +834,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-dark="../assets/dataset-figures/game-revenue.portrait.dark.svg" data-gd-lightbox-id="gd-lb-2" data-gd-lightbox-caption="game_revenue, each purchase at its time and its player, sized by its revenue" data-gd-lightbox="true"><img src="../assets/dataset-figures/game-revenue.portrait.light.svg" alt="game_revenue, each purchase at its time and its player, sized by its revenue" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="game_revenue, each purchase at its time and its player, sized by its revenue" data-gd-lightbox-id="gd-lb-2" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/game-revenue.portrait.dark.svg"><img src="../assets/dataset-figures/game-revenue.portrait.light.svg" alt="game_revenue, each purchase at its time and its player, sized by its revenue" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>&quot;game_revenue&quot;</code> dataset is a more real-world dataset with a mix of data types, and it’s
 significantly larger than the <code>small_table</code> dataset at 2000 rows and 11 columns.</p>
 <p>The <code>&quot;nycflights&quot;</code> dataset can be loaded as a DuckDB table by specifying the dataset name and
@@ -1188,7 +1211,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-dark="../assets/dataset-figures/nycflights.portrait.dark.svg" data-gd-lightbox-id="gd-lb-3" data-gd-lightbox-caption="nycflights, a clock of the hour the flights were due to leave, by airport" data-gd-lightbox="true"><img src="../assets/dataset-figures/nycflights.portrait.light.svg" alt="nycflights, a clock of the hour the flights were due to leave, by airport" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="nycflights, a clock of the hour the flights were due to leave, by airport" data-gd-lightbox-id="gd-lb-3" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/nycflights.portrait.dark.svg"><img src="../assets/dataset-figures/nycflights.portrait.light.svg" alt="nycflights, a clock of the hour the flights were due to leave, by airport" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>&quot;nycflights&quot;</code> dataset is a large dataset with 336,776 rows and 18 columns. This dataset is
 truly a real-world dataset and provides information about flights originating from New York City
 airports in 2013.</p>
@@ -1590,7 +1613,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-dark="../assets/dataset-figures/global-sales.portrait.dark.svg" data-gd-lightbox-id="gd-lb-4" data-gd-lightbox-caption="global_sales, the revenue by region and country, as a treemap" data-gd-lightbox="true"><img src="../assets/dataset-figures/global-sales.portrait.light.svg" alt="global_sales, the revenue by region and country, as a treemap" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="global_sales, the revenue by region and country, as a treemap" data-gd-lightbox-id="gd-lb-4" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/global-sales.portrait.dark.svg"><img src="../assets/dataset-figures/global-sales.portrait.light.svg" alt="global_sales, the revenue by region and country, as a treemap" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>&quot;global_sales&quot;</code> dataset is a large dataset with 50,000 rows and 20 columns. Each record
 describes the sales of a particular product to a customer located in one of three global
 regions: North America, Europe, or Asia.</p>
@@ -1824,7 +1847,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-dark="../assets/dataset-figures/training-runs.portrait.dark.svg" data-gd-lightbox-id="gd-lb-5" data-gd-lightbox-caption="training_runs, the loss and gradient norm of the four runs, one lane each" data-gd-lightbox="true"><img src="../assets/dataset-figures/training-runs.portrait.light.svg" alt="training_runs, the loss and gradient norm of the four runs, one lane each" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="training_runs, the loss and gradient norm of the four runs, one lane each" data-gd-lightbox-id="gd-lb-5" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/training-runs.portrait.dark.svg"><img src="../assets/dataset-figures/training-runs.portrait.light.svg" alt="training_runs, the loss and gradient norm of the four runs, one lane each" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The first three runs are alike and can serve as reference runs for the fourth, which has a few
 faults to find. The examples of
 <a href="Validate.col_vals_within_runs.html#pointblank.Validate.col_vals_within_runs" class="gdls-link"><code>col_vals_within_runs()</code></a> and

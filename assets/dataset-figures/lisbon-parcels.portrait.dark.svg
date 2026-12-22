@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-label="lisbon_parcels: 84 of its 85 land parcels, in six blocks of Lisbon, colored by parish: Campo de Ourique (56) and Estrela (29); P046, in degrees, is off the map, which leaves a hole in its block.">
+<title>lisbon_parcels: 84 of its 85 land parcels, in six blocks of Lisbon, colored by parish: Campo de Ourique (56) and Estrela (29); P046, in degrees, is off the map, which leaves a hole in its block.</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.frame { fill: #0d1117; stroke: #30363d; }
+.rule { stroke: #30363d; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #e6edf3; }
+.dims { font-size: 8.5px; fill: #9198a1; }
+.lab { font-size: 9.5px; fill: #e6edf3; }
+.lab.tiny { font-size: 7.5px; }
+.lab.bold { font-weight: 650; }
+.lab.dim { fill: #9198a1; }
+.lab.acc { fill: #fb923c; }
+.lab.blu { fill: #60a5fa; }
+.lab.bg { paint-order: stroke; stroke: #0d1117; stroke-width: 3px; }
+.lab.on { fill: #0d1117; }
+.cell { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 8px; fill: #e6edf3; }
+.cell.dim { fill: #7d8590; }
+.cell.acc { fill: #fb923c; font-weight: 700; }
+.tint { fill: #3b2417; }
+.grid { stroke: #30363d; stroke-width: .6; fill: none; }
+.dot { fill: #e6edf3; fill-opacity: .85; }
+.dot.dim { fill: #7d8590; fill-opacity: .5; }
+.dot.acc { fill: #fb923c; fill-opacity: 1; }
+.ring { fill: none; stroke: #fb923c; stroke-width: 1.4; }
+.lead { stroke: #fb923c; stroke-width: .9; fill: none; }
+.lead.dash { stroke-dasharray: 3 3; }
+.line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.line.thin { stroke-width: 1; }
+.line.ink { stroke: #e6edf3; }
+.line.acc { stroke: #fb923c; }
+.line.dim { stroke: #7d8590; stroke-opacity: .6; }
+.bar { stroke: #30363d; stroke-width: 1.1; }
+.bar.ink { stroke: #7d8590; }
+.bar.acc { stroke: #fb923c; stroke-width: 1.6; }
+.tick { stroke: #7d8590; stroke-width: .35; }
+.tick.acc { stroke: #fb923c; }
+.strip { fill: #161b22; }
+.fill.ink { fill: #e6edf3; }
+.fill.acc { fill: #fb923c; }
+.fill.blu { fill: #60a5fa; }
+.heat { fill: #fb923c; }
+.heat.none { fill: #30363d; }
+.lead.thick { stroke-width: 1.6; }
+.land { fill: #161b22; stroke: #30363d; stroke-width: .5; }
+.zone { fill: rgba(230,237,243,.05); stroke: #e6edf3; stroke-width: .7; }
+.zone.dim { stroke: #7d8590; }
+.zone.acc { fill: #3b2417; stroke: #fb923c; stroke-width: 1.1; fill-opacity: .85; }
+.road { fill: none; stroke: #e6edf3; stroke-width: 1.3; stroke-linecap: round; }
+.road.dim { stroke: #7d8590; }
+.road.hw { stroke-width: 2.6; }
+.casing { fill: none; stroke: #0d1117; stroke-width: 6; }
+.patch { stroke: #0d1117; stroke-width: 1.2; fill-opacity: .55; }
+.c1 { fill: #c7d2fe; } .c2 { fill: #fde68a; } .c3 { fill: #bbf7d0; } .c4 { fill: #fecaca; }
+.c5 { fill: #e9d5ff; } .c6 { fill: #bae6fd; } .c7 { fill: #fed7aa; }
+</style>
+<rect x="0.5" y="0.5" width="359" height="239" rx="6" class="frame"/>
+<path d="M31.1,167.6 L44.4,167.6 L44.4,145.3 L31.1,145.3 L31.1,167.6 Z" class="patch c1"/><path d="M31.1,145.3 L44.4,145.3 L44.4,114.2 L31.1,114.2 L31.1,145.3 Z" class="patch c1"/><path d="M44.4,167.6 L54.1,167.6 L54.1,137.6 L44.4,137.6 L44.4,167.6 Z" class="patch c1"/><path d="M44.4,137.6 L54.4,137.6 L54.4,114.2 L44.4,114.2 L44.4,137.6 Z" class="patch c1"/><path d="M54.4,167.6 L71.1,167.6 L71.1,139.8 L54.4,139.8 L54.4,167.6 Z" class="patch c1"/><path d="M54.4,139.8 L71.1,139.8 L71.1,114.2 L54.4,114.2 L54.4,139.8 Z" class="patch c1"/><path d="M71.1,167.6 L83.3,167.6 L83.3,142 L71.1,142 L71.1,167.6 Z" class="patch c1"/><path d="M71.1,142 L83.3,142 L83.3,114.2 L71.1,114.2 L71.1,142 Z" class="patch c1"/><path d="M83.3,167.6 L92.2,167.6 L92.2,144.2 L83.3,144.2 L83.3,167.6 Z" class="patch c1"/><path d="M83.3,144.2 L92.2,144.2 L92.2,114.2 L83.3,114.2 L83.3,144.2 Z" class="patch c1"/><path d="M92.2,167.6 L107.8,167.6 L107.8,136.4 L92.2,136.4 L92.2,167.6 Z" class="patch c1"/><path d="M92.2,136.4 L107.8,136.4 L107.8,114.2 L92.2,114.2 L92.2,136.4 Z" class="patch c1"/><path d="M107.8,167.6 L120,167.6 L120,138.7 L107.8,138.7 L107.8,167.6 Z" class="patch c1"/><path d="M107.8,138.7 L120,138.7 L120,114.2 L107.8,114.2 L107.8,138.7 Z" class="patch c1"/><path d="M135.6,167.6 L147.8,167.6 L147.8,139.8 L135.6,139.8 L135.6,167.6 Z" class="patch c1"/><path d="M135.6,139.8 L147.8,139.8 L147.8,114.2 L135.6,114.2 L135.6,139.8 Z" class="patch c1"/><path d="M147.8,167.6 L156.7,167.6 L156.7,142 L147.8,142 L147.8,167.6 Z" class="patch c1"/><path d="M147.8,142 L156.7,142 L156.7,114.2 L147.8,114.2 L147.8,142 Z" class="patch c1"/><path d="M156.7,167.6 L164.4,167.6 L165.6,168.7 L164.4,168.7 L165.6,167.6 L172.2,167.6 L172.2,144.2 L156.7,144.2 L156.7,167.6 Z" class="patch c1"/><path d="M156.7,144.2 L172.2,144.2 L172.2,114.2 L156.7,114.2 L156.7,144.2 Z" class="patch c1"/><path d="M172.2,167.6 L183.3,167.6 L183.3,136.4 L172.2,136.4 L172.2,167.6 Z" class="patch c1"/><path d="M172.2,136.4 L183.3,136.4 L183.3,114.2 L172.2,114.2 L172.2,136.4 Z" class="patch c1"/><path d="M183.3,167.6 L197.8,167.6 L197.8,138.7 L183.3,138.7 L183.3,167.6 Z" class="patch c1"/><path d="M183.3,138.7 L197.8,138.7 L197.8,114.2 L183.3,114.2 L183.3,138.7 Z" class="patch c1"/><path d="M197.8,167.6 L205.6,167.6 L205.6,140.9 L197.8,140.9 L197.8,167.6 Z" class="patch c1"/><path d="M197.8,140.9 L205.6,140.9 L205.6,114.2 L197.8,114.2 L197.8,140.9 Z" class="patch c1"/><path d="M205.6,167.6 L224.4,167.6 L224.4,143.1 L205.6,143.1 L205.6,167.6 Z" class="patch c1"/><path d="M205.6,143.1 L224.4,143.1 L224.4,114.2 L205.6,114.2 L205.6,143.1 Z" class="patch c1"/><path d="M240,167.6 L250.7,167.6 L250.7,144.2 L240,144.2 L240,167.6 Z" class="patch c3"/><path d="M251.1,167.6 L251.1,114.2 L250.7,114.2 L250.7,167.6 L251.1,167.6 Z" class="patch c3"/><path d="M240,144.2 L250.7,144.2 L250.7,114.2 L240,114.2 L240,144.2 Z" class="patch c3"/><path d="M251.1,167.6 L265.6,167.6 L265.6,136.4 L251.1,136.4 L251.1,167.6 Z" class="patch c3"/><path d="M251.1,136.4 L265.6,136.4 L265.6,114.2 L251.1,114.2 L251.1,136.4 Z" class="patch c3"/><path d="M265.6,167.6 L273.3,167.6 L273.3,138.7 L265.6,138.7 L265.6,167.6 Z" class="patch c3"/><path d="M265.6,138.7 L273.3,138.7 L273.3,114.2 L265.6,114.2 L265.6,138.7 Z" class="patch c3"/><path d="M273.3,167.6 L291.1,167.6 L291.1,140.9 L273.3,140.9 L273.3,167.6 Z" class="patch c3"/><path d="M273.3,140.9 L291.1,140.9 L291.1,114.2 L273.3,114.2 L273.3,140.9 Z" class="patch c3"/><path d="M291.1,167.6 L304.4,167.6 L304.4,143.1 L291.1,143.1 L291.1,167.6 Z" class="patch c3"/><path d="M291.1,143.1 L304.4,143.1 L304.4,114.2 L291.1,114.2 L291.1,143.1 Z" class="patch c3"/><path d="M304.4,167.6 L314.4,167.6 L314.4,145.3 L304.4,145.3 L304.4,167.6 Z" class="patch c3"/><path d="M304.4,145.3 L314.4,145.3 L314.4,114.2 L304.4,114.2 L304.4,145.3 Z" class="patch c3"/><path d="M314.4,167.6 L328.9,167.6 L328.9,137.6 L314.4,137.6 L314.4,167.6 Z" class="patch c3"/><path d="M314.4,137.6 L328.9,137.6 L328.9,114.2 L314.4,114.2 L314.4,137.6 Z" class="patch c3"/><path d="M31.1,98.7 L48.9,98.7 L48.9,69.8 L31.1,69.8 L31.1,98.7 Z" class="patch c1"/><path d="M31.1,69.8 L48.9,69.8 L48.9,45.3 L31.1,45.3 L31.1,69.8 Z" class="patch c1"/><path d="M48.9,72 L62.2,72 L62.2,45.3 L48.9,45.3 L48.9,72 Z" class="patch c1"/><path d="M62.2,98.7 L72.2,98.7 L72.2,74.2 L62.2,74.2 L62.2,98.7 Z" class="patch c1"/><path d="M62.2,74.2 L72.2,74.2 L72.2,45.3 L62.2,45.3 L62.2,74.2 Z" class="patch c1"/><path d="M72.2,98.7 L88.9,98.7 L88.9,76.4 L72.2,76.4 L72.2,98.7 Z" class="patch c1"/><path d="M72.2,76.4 L88.9,76.4 L88.9,45.3 L72.2,45.3 L72.2,76.4 Z" class="patch c1"/><path d="M88.9,98.7 L101.1,98.7 L101.1,68.7 L88.9,68.7 L88.9,98.7 Z" class="patch c1"/><path d="M88.9,68.7 L101.1,68.7 L101.1,45.3 L88.9,45.3 L88.9,68.7 Z" class="patch c1"/><path d="M101.1,98.7 L110,98.7 L110,70.9 L101.1,70.9 L101.1,98.7 Z" class="patch c1"/><path d="M101.1,70.9 L110,70.9 L110,45.3 L101.1,45.3 L101.1,70.9 Z" class="patch c1"/><path d="M110,98.7 L120,98.7 L120,73.1 L110,73.1 L110,98.7 Z" class="patch c1"/><path d="M110,73.1 L120,73.1 L120,45.3 L110,45.3 L110,73.1 Z" class="patch c1"/><path d="M135.6,98.7 L152.2,98.7 L152.2,74.2 L135.6,74.2 L135.6,98.7 Z" class="patch c1"/><path d="M135.6,74.2 L152.2,74.2 L152.2,45.3 L135.6,45.3 L135.6,74.2 Z" class="patch c1"/><path d="M152.2,98.7 L164.4,98.7 L164.4,76.4 L152.2,76.4 L152.2,98.7 Z" class="patch c1"/><path d="M152.2,76.4 L166.1,76.4 L166.1,45.3 L152.2,45.3 L152.2,76.4 Z" class="patch c1"/><path d="M164.4,98.7 L173.3,98.7 L173.3,68.7 L164.4,68.7 L164.4,98.7 Z" class="patch c1"/><path d="M164.4,68.7 L173.3,68.7 L173.3,45.3 L164.4,45.3 L164.4,68.7 Z" class="patch c1"/><path d="M173.3,98.7 L188.9,98.7 L188.9,70.9 L173.3,70.9 L173.3,98.7 Z" class="patch c1"/><path d="M173.3,70.9 L188.9,70.9 L188.9,45.3 L173.3,45.3 L173.3,70.9 Z" class="patch c1"/><path d="M188.9,98.7 L200,98.7 L200,73.1 L188.9,73.1 L188.9,98.7 Z" class="patch c1"/><path d="M188.9,73.1 L200,73.1 L200,45.3 L188.9,45.3 L188.9,73.1 Z" class="patch c1"/><path d="M200,98.7 L214.4,98.7 L214.4,75.3 L200,75.3 L200,98.7 Z" class="patch c1"/><path d="M200,75.3 L214.4,75.3 L214.4,45.3 L200,45.3 L200,75.3 Z" class="patch c1"/><path d="M214.4,98.7 L224.4,98.7 L224.4,67.6 L214.4,67.6 L214.4,98.7 Z" class="patch c1"/><path d="M214.4,67.6 L224.4,67.6 L224.4,45.3 L214.4,45.3 L214.4,67.6 Z" class="patch c1"/><path d="M240,98.7 L247.7,98.7 L247.8,102 L247.9,98.7 L255.6,98.7 L255.6,68.7 L240,68.7 L240,98.7 Z" class="patch c3"/><path d="M240,68.7 L255.6,68.7 L255.6,45.3 L240,45.3 L240,68.7 Z" class="patch c3"/><path d="M255.6,98.7 L266.7,98.7 L266.7,70.9 L255.6,70.9 L255.6,98.7 Z" class="patch c3"/><path d="M255.6,70.9 L266.7,70.9 L266.7,45.3 L255.6,45.3 L255.6,70.9 Z" class="patch c3"/><path d="M266.7,98.7 L281.1,98.7 L281.1,73.1 L266.7,73.1 L266.7,98.7 Z" class="patch c3"/><path d="M266.7,73.1 L281.1,73.1 L281.1,45.3 L266.7,45.3 L266.7,73.1 Z M268.9,42 L268.9,39.8 L271.1,39.8 L271.1,42 L268.9,42 Z" class="patch c3"/><path d="M281.1,98.7 L288.9,98.7 L288.9,75.3 L281.1,75.3 L281.1,98.7 Z" class="patch c3"/><path d="M281.1,75.3 L288.9,75.3 L288.9,45.3 L281.1,45.3 L281.1,75.3 Z" class="patch c3"/><path d="M288.9,98.7 L306.7,98.7 L306.7,67.6 L288.9,67.6 L288.9,98.7 Z" class="patch c3"/><path d="M288.9,67.6 L306.7,67.6 L306.7,45.3 L288.9,45.3 L288.9,67.6 Z" class="patch c3"/><path d="M306.7,98.7 L320,98.7 L320,69.8 L306.7,69.8 L306.7,98.7 Z" class="patch c3"/><path d="M306.7,69.8 L320,69.8 L320,45.3 L306.7,45.3 L306.7,69.8 Z" class="patch c3"/><path d="M320,98.7 L328.9,98.7 L328.9,72 L320,72 L320,98.7 Z" class="patch c3"/><path d="M320,72 L328.9,72 L328.9,45.3 L320,45.3 L320,72 Z" class="patch c3"/><text x="127.8" y="39.3" class="lab bg" text-anchor="middle">Campo de Ourique</text><text x="284.4" y="39.3" class="lab bg" text-anchor="middle">Estrela</text>
+<line x1="12" y1="206" x2="348" y2="206" class="rule"/>
+<text x="12" y="220" class="mono" font-size="9.8">pb.load_dataset(&quot;lisbon_parcels&quot;)</text>
+<text x="12" y="232" class="dims">85 rows · parcel, parish, geometry · EPSG:3763</text>
+</svg>

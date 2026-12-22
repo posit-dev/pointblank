@@ -4,7 +4,7 @@ Does the column average satisfy a greater than comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1639-L1682)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1647-L1690)
 
 ```python
 Validate.col_avg_gt(

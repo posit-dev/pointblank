@@ -4,7 +4,7 @@ Get the file path to a dataset included with the Pointblank package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2143-L2328)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2170-L2368)
 
 ```python
 get_data_path(
@@ -27,10 +27,11 @@ when the Python session ends, so copy a file elsewhere if you need to keep it.
 
 ::: {.definition-list}
 
-* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts", ] = "small_table"`
+* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts",     "weather_stations",     "pacific_tracks",     "lisbon_parcels",     "eu_shipments", ] = "small_table"`
   - The name of the dataset to get the path for. Current options are `"small_table"`,
     `"game_revenue"`, `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`,
-    `"service_zones"`, `"toronto_roads"`, and `"toronto_districts"`.
+    `"service_zones"`, `"toronto_roads"`, `"toronto_districts"`, `"weather_stations"`,
+    `"pacific_tracks"`, `"lisbon_parcels"`, and `"eu_shipments"`.
 * `file_type: Literal["csv", "parquet", "duckdb"] = "csv"`
   - The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
 
@@ -64,6 +65,14 @@ The available datasets are the same as those in [`load_dataset()`](load_dataset.
   which don't all meet.
 * `"toronto_districts"`: A dataset with 8 rows and 2 columns. Delivery districts of Toronto, as
   polygons, which don't tile the city.
+* `"weather_stations"`: A dataset with 298 rows and 6 columns. Weather stations around the
+  world, as points (`lon` and `lat`), some misplaced or with a bad country code.
+* `"pacific_tracks"`: A dataset with 2,302 rows and 4 columns. GPS pings of three ships crossing
+  the Pacific, as points (`lon` and `lat`), a few of them faulty.
+* `"lisbon_parcels"`: A dataset with 85 rows and 3 columns. Land parcels in Lisbon, as polygons,
+  some malformed and some not meeting their neighbours.
+* `"eu_shipments"`: A dataset with 300 rows and 5 columns. Shipments to European towns, as
+  points (`lon` and `lat`), some misaddressed.
 
 ## File Types
 
