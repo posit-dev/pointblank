@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import string
 import unicodedata
 from dataclasses import dataclass, field
 from importlib.resources import files
@@ -2625,71 +2626,147 @@ class LocaleGenerator:
             total += d
         return (10 - (total % 10)) % 10
 
-    # IBAN total lengths (ISO 13616) by country code
+    # BBAN layout per country, from the SWIFT IBAN registry: "n" is a digit, "a" a
+    # letter and "c" either. The country code and the check digits are added around it,
+    # so a country's total length is 4 + the sum of the counts.
+    _IBAN_BBAN: dict[str, str] = {
+        "AD": "4!n4!n12!c",
+        "AE": "3!n16!n",
+        "AL": "8!n16!c",
+        "AT": "5!n11!n",
+        "AZ": "4!a20!c",
+        "BA": "3!n3!n8!n2!n",
+        "BE": "3!n7!n2!n",
+        "BG": "4!a4!n2!n8!c",
+        "BH": "4!a14!c",
+        "BI": "5!n5!n11!n2!n",
+        "BR": "8!n5!n10!n1!a1!c",
+        "BY": "4!c4!n16!c",
+        "CH": "5!n12!c",
+        "CR": "4!n14!n",
+        "CY": "3!n5!n16!c",
+        "CZ": "4!n16!n",
+        "DE": "8!n10!n",
+        "DJ": "5!n5!n11!n2!n",
+        "DK": "4!n9!n1!n",
+        "DO": "4!c20!n",
+        "EE": "2!n14!n",
+        "EG": "4!n4!n17!n",
+        "ES": "4!n4!n1!n1!n10!n",
+        "FI": "3!n11!n",
+        "FK": "2!a12!n",
+        "FO": "4!n9!n1!n",
+        "FR": "5!n5!n11!c2!n",
+        "GB": "4!a6!n8!n",
+        "GE": "2!a16!n",
+        "GI": "4!a15!c",
+        "GL": "4!n9!n1!n",
+        "GR": "3!n4!n16!c",
+        "GT": "4!c20!c",
+        "HN": "4!a20!n",
+        "HR": "7!n10!n",
+        "HU": "3!n4!n1!n15!n1!n",
+        "IE": "4!a6!n8!n",
+        "IL": "3!n3!n13!n",
+        "IQ": "4!a3!n12!n",
+        "IS": "4!n2!n6!n10!n",
+        "IT": "1!a5!n5!n12!c",
+        "JO": "4!a4!n18!c",
+        "KW": "4!a22!c",
+        "KZ": "3!n13!c",
+        "LB": "4!n20!c",
+        "LC": "4!a24!c",
+        "LI": "5!n12!c",
+        "LT": "5!n11!n",
+        "LU": "3!n13!c",
+        "LV": "4!a13!c",
+        "LY": "3!n3!n15!n",
+        "MC": "5!n5!n11!c2!n",
+        "MD": "2!c18!c",
+        "ME": "3!n13!n2!n",
+        "MK": "3!n10!c2!n",
+        "MN": "4!n12!n",
+        "MR": "5!n5!n11!n2!n",
+        "MT": "4!a5!n18!c",
+        "MU": "4!a2!n2!n12!n3!n3!a",
+        "NI": "4!a20!n",
+        "NL": "4!a10!n",
+        "NO": "4!n6!n1!n",
+        "OM": "3!n16!c",
+        "PK": "4!a16!c",
+        "PL": "8!n16!n",
+        "PS": "4!a21!c",
+        "PT": "4!n4!n11!n2!n",
+        "QA": "4!a21!c",
+        "RO": "4!a16!c",
+        "RS": "3!n13!n2!n",
+        "RU": "9!n5!n15!c",
+        "SA": "2!n18!c",
+        "SC": "4!a2!n2!n16!n3!a",
+        "SD": "2!n12!n",
+        "SE": "3!n16!n1!n",
+        "SI": "5!n8!n2!n",
+        "SK": "4!n6!n10!n",
+        "SM": "1!a5!n5!n12!c",
+        "SO": "4!n3!n12!n",
+        "ST": "4!n4!n11!n2!n",
+        "SV": "4!a20!n",
+        "TL": "3!n14!n2!n",
+        "TN": "2!n3!n13!n2!n",
+        "TR": "5!n1!n16!c",
+        "UA": "6!n19!c",
+        "VA": "3!n15!n",
+        "VG": "4!a16!n",
+        "XK": "4!n10!n2!n",
+        "YE": "4!a4!n18!c",
+    }
+
+    # Countries that do not use IBANs keep the plain 22-character account number,
+    # which the generic "iban" spec accepts.
     _IBAN_LENGTHS: dict[str, int] = {
-        "AE": 23,
-        "AT": 20,
         "AU": 22,
-        "BE": 16,
-        "BG": 22,
-        "BR": 29,
         "CA": 22,
-        "CH": 21,
         "CL": 22,
         "CN": 22,
         "CO": 22,
-        "CY": 28,
-        "CZ": 24,
-        "DE": 22,
-        "DK": 18,
-        "EE": 20,
-        "ES": 24,
-        "FI": 18,
-        "FR": 27,
-        "GB": 22,
-        "GR": 27,
         "HK": 22,
-        "HR": 21,
-        "HU": 28,
         "ID": 22,
-        "IE": 22,
         "IN": 22,
-        "IS": 26,
-        "IT": 27,
         "JP": 22,
         "KR": 22,
-        "LT": 20,
-        "LU": 20,
-        "LV": 21,
-        "MT": 31,
         "MX": 22,
-        "NL": 18,
-        "NO": 15,
         "NZ": 22,
         "PH": 22,
-        "PL": 28,
-        "PT": 25,
-        "RO": 24,
-        "RU": 33,
-        "SE": 24,
         "SG": 22,
-        "SI": 19,
-        "SK": 24,
-        "TR": 26,
         "TW": 22,
         "US": 22,
         "ZA": 22,
     }
 
+    def _iban_bban(self, structure: str) -> str:
+        """Build a BBAN from a SWIFT registry layout such as ``4!a6!n8!n``."""
+        parts = []
+        for count, kind in re.findall(r"(\d+)!([nac])", structure):
+            if kind == "a":
+                parts.append(
+                    "".join(self.rng.choice(string.ascii_uppercase) for _ in range(int(count)))
+                )
+            else:
+                parts.append("".join(str(self.rng.randint(0, 9)) for _ in range(int(count))))
+        return "".join(parts)
+
     def iban(self) -> str:
         """Generate a random IBAN with correct country-specific length and check digits."""
         country = self._data.address.get("country_code", "US")
 
-        # Total length includes 2-char country + 2-char check digits + BBAN
-        total_len = self._IBAN_LENGTHS.get(country, 22)
-        bban_len = total_len - 4  # subtract country code (2) + check digits (2)
-
-        bban = "".join(str(self.rng.randint(0, 9)) for _ in range(bban_len))
+        structure = self._IBAN_BBAN.get(country)
+        if structure is not None:
+            bban = self._iban_bban(structure)
+        else:
+            # Total length includes 2-char country + 2-char check digits + BBAN
+            total_len = self._IBAN_LENGTHS.get(country, 22)
+            bban_len = total_len - 4  # subtract country code (2) + check digits (2)
+            bban = "".join(str(self.rng.randint(0, 9)) for _ in range(bban_len))
 
         # Calculate the ISO 7064 MOD 97-10 check digits: 98 minus the remainder of the BBAN, the
         # country code, and "00", read as one number (each letter as two digits, `A` = 10, ...,
