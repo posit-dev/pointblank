@@ -746,7 +746,7 @@ class YAMLValidator:
     def _load_data_source(
         self,
         tbl_spec: str,
-        df_library: Literal["polars", "pandas", "duckdb"],
+        df_library: Literal["polars", "pandas", "duckdb", "geopandas"],
         python_mode: _PythonMode = "deny",
     ) -> Any:
         """Load data source based on table specification.
@@ -758,7 +758,8 @@ class YAMLValidator:
             path (relative or absolute), (3) a Parquet file path (relative or absolute), or (4) a
             Python code snippet to be executed for dynamic data loading.
         df_library
-            DataFrame library to use for loading datasets and CSV files. Options: "polars", "pandas", "duckdb".
+            DataFrame library to use for loading datasets and CSV files. Options: "polars", "pandas",
+            "duckdb", and "geopandas" (for a geospatial dataset, but not a CSV file).
         python_mode
             How to handle Python code in the specification (see `_eval_python_code()`).
 
@@ -848,6 +849,14 @@ class YAMLValidator:
                 from pointblank.validate import _process_data  # pragma: no cover
 
                 return _process_data(file_path)  # pragma: no cover
+
+            elif df_library == "geopandas":
+                # `geopandas` is for the geospatial datasets, whose geometries and CRS are known
+                raise YAMLValidationError(
+                    "A CSV file has no geometries or CRS, so it can't be read with `df_library: "
+                    "geopandas` (which is for the geospatial datasets). Use 'polars', 'pandas', or "
+                    "'duckdb', or give a GeoParquet file, which keeps its geometries and CRS"
+                )
 
             else:
                 raise YAMLValidationError(
@@ -1099,7 +1108,7 @@ class YAMLValidator:
         bundle: str,
         parameters: dict,
         entry: int,
-        df_library: Literal["polars", "pandas", "duckdb"] = "polars",
+        df_library: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars",
         python_mode: _PythonMode = "deny",
     ) -> Any:
         """Make the `Steps` collection of a step bundle from its parsed arguments.
@@ -2562,7 +2571,8 @@ def validate_yaml(yaml: Union[str, Path]) -> None:
     - `steps`: list of validation steps (required)
     - `tbl_name`: human-readable table name
     - `label`: validation description
-    - `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`)
+    - `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`, or `"geopandas"` for a
+      geospatial dataset)
     - `lang`: language code
     - `locale`: locale setting
     - `brief`: global brief template
@@ -2848,8 +2858,8 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     needs_polars_import = False
     needs_pandas_import = False
 
-    # Check for polars/pandas patterns in the raw YAML content
-    if "pd." in yaml_content or "pandas" in yaml_content:
+    # Check for polars/pandas patterns in the raw YAML content (`geopandas` isn't pandas)
+    if "pd." in yaml_content or re.search(r"(?<!geo)pandas", yaml_content):
         needs_pandas_import = True
     if "pl." in yaml_content or "polars" in yaml_content:
         needs_polars_import = True

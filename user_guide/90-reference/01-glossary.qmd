@@ -1030,9 +1030,11 @@ Test data generation
 
 Test dataset
 : One of the sample tables that comes with Pointblank, loaded with `load_dataset()`. The choices
-  are `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and
-  `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, or `"duckdb"`).
-  They're used in examples throughout the documentation. [Learn more](../getting-started/quickstart.qmd).
+  are `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and twelve
+  geospatial datasets of points, lines, or polygons (such as `depots` and `service_zones`), and
+  `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, `"duckdb"`, or,
+  for a geospatial dataset, `"geopandas"`). They're used in examples throughout the documentation.
+  [Learn more](../getting-started/datasets.qmd).
 
 Test unit
 : A single thing that passes or fails in a **validation step**. When a step checks the values in a

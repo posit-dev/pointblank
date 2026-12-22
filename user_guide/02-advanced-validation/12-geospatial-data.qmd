@@ -65,110 +65,35 @@ and regions other than bounding boxes, need shapely, which comes with pyproj in 
 
 ## The Data
 
-Let's make the data of a delivery company with depots in Ontario and Québec. The `depots` table has
-the latitude and longitude of each depot, as two numeric columns. A few of them have problems:
-two depots have their latitude and longitude swapped (Kingston and Sherbrooke), one has lost the
-minus sign of its longitude (London), one is at (0, 0) (Rouyn-Noranda, whose location was missing),
-one has a latitude of 91 (North Bay), and one was placed in Burlington, Vermont, rather than
-Burlington, Ontario.
+Most of the examples use the data of a delivery company with depots in Ontario and Québec, which
+comes with Pointblank as the `depots` and `service_zones` datasets. The `depots` table has the
+latitude and longitude of each depot, as two numeric columns, and the zone that the depot serves.
+A few of the depots have problems: two have their latitude and longitude swapped (Kingston and
+Sherbrooke), one has lost the minus sign of its longitude (London), one is at (0, 0)
+(Rouyn-Noranda, whose location was missing), one has a latitude of 91 (North Bay), and one was
+placed in Burlington, Vermont, rather than Burlington, Ontario.
 
 ```{python}
 import pointblank as pb
 import polars as pl
 
-depots = pl.DataFrame(
-    [
-        ("D01", "Toronto", 43.653, -79.383),
-        ("D02", "Mississauga", 43.589, -79.644),
-        ("D03", "Brampton", 43.731, -79.762),
-        ("D04", "Markham", 43.857, -79.337),
-        ("D05", "Vaughan", 43.837, -79.508),
-        ("D06", "Oshawa", 43.897, -78.866),
-        ("D07", "Hamilton", 43.256, -79.869),
-        ("D08", "Burlington", 44.476, -73.212),
-        ("D09", "St. Catharines", 43.159, -79.247),
-        ("D10", "Kitchener", 43.452, -80.493),
-        ("D11", "Waterloo", 43.465, -80.522),
-        ("D12", "Guelph", 43.545, -80.248),
-        ("D13", "London", 42.984, 81.246),
-        ("D14", "Sarnia", 42.975, -82.404),
-        ("D15", "Windsor", 42.317, -83.036),
-        ("D16", "Barrie", 44.389, -79.690),
-        ("D17", "Peterborough", 44.304, -78.320),
-        ("D18", "Kingston", -76.486, 44.231),
-        ("D19", "Belleville", 44.162, -77.383),
-        ("D20", "Ottawa", 45.421, -75.697),
-        ("D21", "Oakville", 43.467, -79.687),
-        ("D22", "North Bay", 91.309, -79.461),
-        ("D23", "Cambridge", 43.360, -80.312),
-        ("D24", "Ajax", 43.851, -79.020),
-        ("D25", "Montréal", 45.502, -73.567),
-        ("D26", "Laval", 45.606, -73.712),
-        ("D27", "Longueuil", 45.531, -73.518),
-        ("D28", "Terrebonne", 45.700, -73.647),
-        ("D29", "Saint-Jérôme", 45.780, -74.003),
-        ("D30", "Saint-Jean-sur-Richelieu", 45.307, -73.262),
-        ("D31", "Gatineau", 45.477, -75.701),
-        ("D32", "Québec", 46.813, -71.208),
-        ("D33", "Lévis", 46.803, -71.178),
-        ("D34", "Trois-Rivières", 46.343, -72.543),
-        ("D35", "Drummondville", 45.884, -72.484),
-        ("D36", "Sherbrooke", -71.893, 45.404),
-        ("D37", "Granby", 45.400, -72.733),
-        ("D38", "Saguenay", 48.428, -71.068),
-        ("D39", "Brossard", 45.458, -73.466),
-        ("D40", "Rouyn-Noranda", 0.0, 0.0),
-    ],
-    schema=["depot", "city", "lat", "lon"],
-    orient="row",
-)
+depots = pb.load_dataset("depots")
 
 pb.preview(depots)
 ```
 
-The `zones` table has the company's service areas, as a GeoPandas `GeoDataFrame` whose geometries
-are in WGS 84 (longitude and latitude, in degrees). Most of the areas are drawn around a city, and
-four of them have problems: the outline of the Kingston zone crosses itself (it's a bow tie), the
-Mauricie zone is empty, the Estrie zone is a `GeometryCollection` of a polygon and a stray line,
-and the Saguenay zone was only roughed in as a triangle.
+The `zones` table has the company's service areas. With `tbl_type="geopandas"`, it's a GeoPandas
+`GeoDataFrame` whose geometries are in WGS 84 (longitude and latitude, in degrees). Most of the
+areas are drawn around a city, and four of them have problems: the outline of the Kingston zone
+crosses itself (it's a bow tie), the Mauricie zone is empty, the Estrie zone is a
+`GeometryCollection` of a polygon and a stray line, and the Saguenay zone was only roughed in as a
+triangle.
 
 ```{python}
 import geopandas as gpd
 import shapely
 
-
-def area_around(lon, lat, radius):
-    # A polygon of 16 sides around a point
-    return shapely.Point(lon, lat).buffer(radius, quad_segs=4)
-
-
-zones = gpd.GeoDataFrame(
-    {
-        "zone": [
-            "Toronto", "Hamilton-Niagara", "Waterloo", "Southwest", "Central", "Kingston",
-            "Ottawa", "Montréal", "Mauricie", "Québec", "Estrie", "Saguenay",
-        ],
-        "geometry": [
-            area_around(-79.45, 43.75, 0.6),
-            area_around(-79.55, 43.2, 0.4),
-            area_around(-80.4, 43.5, 0.3),
-            shapely.Polygon(
-                [(-83.3, 42.1), (-81.0, 42.6), (-81.0, 43.2), (-82.6, 43.2), (-83.3, 42.5)]
-            ),
-            area_around(-79.0, 44.35, 0.8),
-            shapely.Polygon([(-77.6, 44.0), (-76.3, 44.4), (-76.3, 44.0), (-77.6, 44.4)]),
-            area_around(-75.4, 45.3, 0.7),
-            area_around(-73.6, 45.6, 0.5),
-            shapely.Polygon(),
-            area_around(-71.2, 46.8, 0.3),
-            shapely.GeometryCollection(
-                [area_around(-72.3, 45.5, 0.6), shapely.LineString([(-72.3, 45.5), (-71.5, 45.3)])]
-            ),
-            shapely.Polygon([(-71.4, 48.2), (-70.7, 48.2), (-71.05, 48.7)]),
-        ],
-    },
-    crs="EPSG:4326",
-)
+zones = pb.load_dataset("service_zones", tbl_type="geopandas")
 
 pb.preview(zones)
 ```
@@ -180,6 +105,34 @@ their CRS:
 ```{python}
 zones.to_parquet("zones.parquet")
 ```
+
+### The Geospatial Datasets
+
+The depots and the zones are two of the twelve geospatial datasets that come with Pointblank. The
+places in them are real, but their faults were planted, and each one is checked in a section of
+this page. The [Datasets](../getting-started/datasets.qmd#geospatial-datasets) page has a map of
+each one, and of what a validation finds in it.
+
+| Dataset | Rows | Geometries | CRS | Checked in |
+|---------|-----:|------------|-----|------------|
+| `depots` | 40 | points | EPSG:4326 | [Checking Coordinates](#checking-coordinates) |
+| `service_zones` | 12 | polygons | EPSG:4326 | [Checking Geometries](#checking-geometries) |
+| `eu_shipments` | 300 | points | EPSG:4326 | [A Region in Each Row](#a-region-in-each-row) |
+| `weather_stations` | 298 | points | EPSG:4326 | [On Land](#on-land) |
+| `china_rail_stations` | 125 | points | EPSG:4326 | [Precision and Stacked Locations](#precision-and-stacked-locations) |
+| `pacific_tracks` | 2,302 | points | EPSG:4326 | [Speeds Along a Track](#speeds-along-a-track) |
+| `toronto_districts` | 8 | polygons | EPSG:32617 | [Overlapping Polygons](#overlapping-polygons) |
+| `lisbon_parcels` | 85 | polygons | EPSG:3763 | [Gaps Between Parcels](#gaps-between-parcels) |
+| `toronto_roads` | 9 | lines | EPSG:32617 | [Lines That Should Meet](#lines-that-should-meet) |
+| `australia_roads` | 433 | lines | EPSG:7855 | [Larger Networks](#larger-networks) |
+| `china_rail_lines` | 126 | lines | EPSG:4490 | [Larger Networks](#larger-networks) |
+| `german_wind_turbines` | 503 | points | EPSG:25832 | [Isolated Points](#isolated-points) |
+
+The datasets of places, such as the depots, have their points as `lon` and `lat` columns. The
+others have a `geometry` column of WKT, which is checked with `format="wkt"` in a Polars or pandas
+table, and is a `GEOMETRY` column in a DuckDB table. With `tbl_type="geopandas"`, every dataset is
+a GeoDataFrame whose geometry column has the dataset's CRS, which the other table types don't
+keep.
 
 ## Checking Coordinates
 
@@ -260,7 +213,9 @@ The Kingston zone's outline crosses itself at (-76.95, 44.2), and the Mauricie z
 the second step, the Estrie zone fails as a `GeometryCollection`, and the empty Mauricie zone fails
 too: an empty geometry has no type, so it's treated as missing (it would pass with
 `na_pass=True`). In the third step, the Saguenay triangle has four points (the point that closes a
-ring is counted), and the empty zone has none.
+ring is counted), and the empty zone has none. These are the faults of the `service_zones` dataset:
+
+![service_zones, with the four zones that the three steps fail](/assets/dataset-figures/service-zones.faults.light.svg){.lightbox}
 
 [`geo.n_points()`](`pointblank.geo.n_points`) is one of the measures in `pb.geo`, which are given
 to `columns=` of a comparison method (e.g., [`Validate.col_vals_ge()`](`Validate.col_vals_ge`) or
@@ -546,12 +501,17 @@ geometries must be in the CRS of the region. Country codes and points are in WGS
 ### A Region in Each Row
 
 The service areas above are one region for the whole table, but each depot is meant to serve one
-zone, and a depot outside its own zone is a fault even when it's inside another. Let's redraw the
-three zones that were left out, and give each depot the zone that it serves. Two of the zones are
-wrong: Gatineau was put in the Montréal zone with the rest of Québec's depots, though it's across
-the river from Ottawa, and Rouyn-Noranda's zone, Abitibi, hasn't been drawn yet:
+zone, and a depot outside its own zone is a fault even when it's inside another. The `zone` column
+of the depots has the zone that each one serves, and two of those are wrong: Gatineau was put in
+the Montréal zone with the rest of Québec's depots, though it's across the river from Ottawa, and
+Rouyn-Noranda's zone, Abitibi, hasn't been drawn yet. Let's redraw the three zones that were left
+out, as polygons of 16 sides around a point:
 
 ```{python}
+def area_around(lon, lat, radius):
+    return shapely.Point(lon, lat).buffer(radius, quad_segs=4)
+
+
 zones_fixed = zones.copy()
 redrawn = {
     "Kingston": area_around(-76.9, 44.2, 0.6),
@@ -561,29 +521,8 @@ redrawn = {
 for zone, geometry in redrawn.items():
     zones_fixed.loc[zones_fixed["zone"] == zone, "geometry"] = geometry
 
-served_by = {
-    "Toronto": ["Toronto", "Mississauga", "Brampton", "Markham", "Vaughan", "Oakville"],
-    "Hamilton-Niagara": ["Hamilton", "Burlington", "St. Catharines"],
-    "Waterloo": ["Kitchener", "Waterloo", "Guelph", "Cambridge"],
-    "Southwest": ["London", "Sarnia", "Windsor"],
-    "Central": ["Oshawa", "Barrie", "Peterborough", "North Bay", "Ajax"],
-    "Kingston": ["Kingston", "Belleville"],
-    "Ottawa": ["Ottawa"],
-    "Montréal": [
-        "Montréal", "Laval", "Longueuil", "Terrebonne", "Saint-Jérôme",
-        "Saint-Jean-sur-Richelieu", "Gatineau", "Brossard",
-    ],
-    "Mauricie": ["Trois-Rivières"],
-    "Québec": ["Québec", "Lévis"],
-    "Estrie": ["Drummondville", "Sherbrooke", "Granby"],
-    "Saguenay": ["Saguenay"],
-    "Abitibi": ["Rouyn-Noranda"],
-}
-zone_of = {city: zone for zone, cities in served_by.items() for city in cities}
-depots_zoned = depots.with_columns(zone=pl.col("city").replace_strict(zone_of))
-
 validation = (
-    pb.Validate(data=depots_zoned, tbl_name="depots")
+    pb.Validate(data=depots, tbl_name="depots")
     .col_vals_geo_in_region(columns=point, region=zones_fixed)
     .col_vals_geo_in_region(
         columns=point, region=pb.col("zone"), ref_table=zones_fixed, ref_column="zone"
@@ -609,33 +548,23 @@ fails in [`Validate.col_vals_in_table()`](`Validate.col_vals_in_table`). The pol
 joined into one, so a zone drawn in two parts is one region. The swapped coordinates and the lost
 sign are counted in the note, as for a single region.
 
+The faults of the `depots` dataset are those of the second step of
+[Checking Coordinates](#checking-coordinates) and of this one, but with the zones as they are in
+`service_zones`, so the depots in the three zones that can't be used are outside their own zones
+too:
+
+![depots, with the depots outside Canada, and those outside their own zones](/assets/dataset-figures/depots.faults.light.svg){.lightbox}
+
 With no `ref_table=`, the values of the column are country codes, and each row is checked against
-the bundled boundary of its own country. The company also ships parcels abroad, and its `shipments`
-table has the city of each address, the country that the customer gave, and the location that a
-geocoder found for the address:
+the bundled boundary of its own country. The `eu_shipments` dataset has 300 shipments to towns
+across the EU, the UK, and Norway, with the country of each address and the location that a
+geocoder found for it:
 
 ```{python}
-shipments = pl.DataFrame(
-    [
-        ("S01", "Toronto", "CA", 43.653, -79.383),
-        ("S02", "Chicago", "US", 41.878, -87.630),
-        ("S03", "Paris", "FRA", 48.857, 2.352),
-        ("S04", "Paris", "FR", 33.661, -95.556),
-        ("S05", "London", "GB", 42.984, -81.246),
-        ("S06", "Berlin", "de", 52.520, 13.405),
-        ("S07", "Sydney", "AU", 33.869, 151.209),
-        ("S08", "Tokyo", "JP", 35.690, 139.692),
-        ("S09", "Manchester", "UK", 53.481, -2.243),
-        ("S10", "Cayenne", "GF", 4.938, -52.335),
-        ("S11", "Lyon", None, 45.764, 4.836),
-        ("S12", "São Paulo", "BR", -46.633, -23.551),
-    ],
-    schema=["shipment", "city", "country", "lat", "lon"],
-    orient="row",
-)
+shipments = pb.load_dataset("eu_shipments")
 
 validation = (
-    pb.Validate(data=shipments, tbl_name="shipments")
+    pb.Validate(data=shipments, tbl_name="eu_shipments")
     .col_vals_geo_in_region(columns=point, region=pb.col("country"))
     .interrogate()
 )
@@ -643,40 +572,61 @@ validation = (
 validation.get_step_report(i=1)
 ```
 
-Two addresses were matched to a town of the same name in another country: the Paris in France to
-Paris, Texas, and the London in England to London, Ontario. Each is a valid point, on land, and in
-a country that the table has, so only the row's own country finds the fault. For the rows outside
-their country, the note gives the country that was given and the one that the point is in
-(`1 given FR is in US and 1 given GB is in CA`). The Sydney address lost the minus sign of its
-latitude, and São Paulo's coordinates are swapped, which the note counts too.
+Four addresses were matched to a town of the same name in another country: the Valencia and the
+Córdoba in Spain to the cities in Venezuela and Argentina, the Bergen in the Netherlands to Bergen,
+Norway, and the Hamburg in Germany to Hamburg, New York. Each is a valid point, and on land, and
+Bergen, Norway, is even in a country that the table has, so only the row's own country finds the
+fault. For the rows outside their country, the note gives the country that was given and the one
+that the point is in (`1 given DE is in US, 1 given ES is in AR`, and so on). The Porto address
+lost the minus sign of its longitude, which the note counts too.
 
-A code can be alpha-2 or alpha-3 (`FRA`), in any case (`de`), and a territory that the bundled
+A code can be alpha-2 or alpha-3 (`ITA`), in any case (`de`), and a territory that the bundled
 boundaries draw as part of another country, such as French Guiana (`GF`), is checked against that
-country's boundary. A code with no boundary fails its row: `UK` isn't an ISO code (Britain's is
-`GB`), so Manchester fails with the reason `region: no boundary for 'UK'`, and the note lists such
-codes. A missing code is a missing value, so Lyon fails (or passes with `na_pass=True`).
+country's boundary. A code with no boundary fails its row: `EL` is the EU's code for Greece, but
+it isn't an ISO code (Greece's is `GR`), so the three shipments to Greece with that code fail with
+the reason `region: no boundary for 'EL'`, and the note lists such codes. A missing code is a
+missing value, so the shipment to Ghent fails (or passes with `na_pass=True`). These are the faults
+of the dataset:
+
+![eu_shipments, with the shipments that aren't in the country of their address](/assets/dataset-figures/eu-shipments.faults.light.svg){.lightbox}
 
 ### On Land
 
 When a table has no column of countries, `region="land"` checks that each location is on land: in
 any country, with the same margin of about 5 km along the coasts. It's for locations that can't be
-at sea, such as addresses, stores, and weather stations:
+at sea, such as addresses, stores, and weather stations. The `weather_stations` dataset has 298
+stations on every continent and on many islands, with the country code of each, so let's check them
+both ways:
 
 ```{python}
-(
-    pb.Validate(data=shipments, tbl_name="shipments")
+stations = pb.load_dataset("weather_stations")
+
+validation = (
+    pb.Validate(data=stations, tbl_name="weather_stations")
+    .col_vals_geo_in_region(columns=point, region=pb.col("country"))
     .col_vals_geo_in_region(columns=point, region="land")
     .interrogate()
 )
+
+validation
 ```
 
-Only Sydney and São Paulo fail, both of them at sea, and the note says that one would be on land
-with its coordinates swapped and the other with the sign of a coordinate changed. Paris, Texas, and
-London, Ontario, are on land, so a check of land finds lost signs and swapped coordinates, which
-often put a point at sea, and not a point in the wrong country. Lakes are land, since the
+Against each station's own country, eight stations fail: Kiruna has no country code, Aberdeen has
+`UK`, Atlanta has `GE` (the code of the country of Georgia, not the US state), Ouagadougou's
+coordinates are swapped, Lima's latitude lost its minus sign, Accra is at (0, 0), Hobart was put in
+the sea off Tasmania, and Alert has a latitude past the pole:
+
+![weather_stations, with the stations that aren't in the country that their code names](/assets/dataset-figures/weather-stations.faults.light.svg){.lightbox}
+
+Only four of them fail the check of land, the four that are at sea or out of range. Ouagadougou's
+swapped coordinates put it in Gabon, which is on land, and Atlanta is on land wherever its code says
+it is. So a check of land finds lost signs and swapped coordinates when they put a point at sea,
+which they often do, but not a point in the wrong country. The note's count of swapped coordinates
+is only a hint here: Lima's coordinates, swapped, are in Antarctica, which is land, though it's the
+sign of the latitude that was lost, as the check of the country finds. Lakes are land, since the
 countries' boundaries cover them (a point in Lake Superior passes), but an inland sea that no
-country covers, such as the Caspian Sea, isn't. The land is built once in a session, the first
-time it's used.
+country covers, such as the Caspian Sea, isn't. The land is built once in a session, the first time
+it's used.
 
 ## Precision and Stacked Locations
 
@@ -765,6 +715,30 @@ so that one cluster isn't listed many times over. Two geometries are near each o
 point of each is within `within=` of the other (the Hausdorff distance between them is no more than
 `within=`), so a polygon isn't near a much larger one around it, though they overlap.
 
+The `china_rail_stations` dataset has 125 stations of China's high-speed rail network. One of them
+was geocoded to the centre of its city, to two decimals, rather than to the station, and one is in
+the table twice, under its English name and its name in pinyin (Beijing South and Beijingnan).
+Three more are outside China, which the check of the country finds:
+
+```{python}
+rail_stations = pb.load_dataset("china_rail_stations")
+
+(
+    pb.Validate(data=rail_stations, tbl_name="china_rail_stations")
+    .col_vals_geo_in_region(columns=point, region="CN")
+    .col_vals_geo_precision(columns=point, min_decimals=3)
+    .col_vals_geo_not_stacked(columns=point)
+    .interrogate()
+)
+```
+
+Jinan West was geocoded to a county of the same name in South Korea, Kunming South has its latitude
+and longitude swapped, and the sign of Harbin West's longitude was changed, which puts it in the
+Pacific off Oregon. Chengdu East fails the check of precision, and the two names of Beijing South
+fail the check of stacked locations:
+
+![china_rail_stations, with the stations outside China, to fewer than three decimals, or at the place of another](/assets/dataset-figures/china-rail-stations.faults.light.svg){.lightbox}
+
 ## Speeds Along a Track
 
 The delivery vans send their location once a minute. A GPS receiver gets a bad fix now and then
@@ -822,6 +796,33 @@ Between points in a projected CRS, it's a straight line in the CRS's unit (feet,
 survey feet). A missing point, time, or van fails (or passes with `na_pass=True`) and is left off
 its track, so the next row's speed is from the row before it.
 
+The `pacific_tracks` dataset has 2,302 pings of three ships crossing the Pacific, one every 20
+minutes. A ship goes well under 60 km/h (about 32 knots), so a ping that it would need more to
+reach is a fault:
+
+```{python}
+tracks = pb.load_dataset("pacific_tracks")
+
+validation = (
+    pb.Validate(data=tracks, tbl_name="pacific_tracks")
+    .col_vals_geo_speed(columns=point, max_speed=60, order_by="time", by="vessel")
+    .interrogate()
+)
+
+validation.get_step_report(i=1)
+```
+
+Each ship crosses the antimeridian, where its longitude goes from 180 to -180 (or back) from one
+ping to the next, and the distance between those pings is the short one, across the antimeridian,
+so the crossings pass. Six pings fail. A ping of Aroha is half a degree off its track, so it fails
+with the ping after it, as a spike. Coral Star has two pings at 09:00, 2 km apart. A ping of Kaiyo
+Maru has a longitude of 180.1302 (in [0, 360) rather than [-180, 180)), which is out of range, so
+it fails and is left off the track. Another of its pings was stamped 50 minutes late, at 17:10, so
+in the order of the times it comes after the ping of 17:00, and the ship would have gone back
+26 km in 10 minutes, then forward again to its ping of 17:20:
+
+![pacific_tracks, with the pings that are too fast from the ping before them](/assets/dataset-figures/pacific-tracks.faults.light.svg){.lightbox}
+
 ## Checks Across Rows
 
 The checks so far look at one row at a time. Some faults are only seen between rows: two polygons
@@ -840,31 +841,18 @@ apart.
 ### Overlapping Polygons
 
 The service areas overlap one another, which they're allowed to do, but the delivery districts
-that the company plans its routes by should tile the city, with each street in one district. Here
-are the districts, in UTM zone 17N (EPSG:32617), whose coordinates are in metres. Three things went
-wrong with them: the Centre district was redrawn 200 m into the East district, the boundary
-between the North and North-East districts was digitized twice and is 2 cm off, and the North-West
-district was loaded twice:
+that the company plans its routes by should tile the city, with each street in one district. The
+`toronto_districts` dataset has the districts, in UTM zone 17N (EPSG:32617), whose coordinates are
+in metres. Four things went wrong with them: the Centre district was redrawn 200 m into the East
+district, the boundary between the North and North-East districts was digitized twice and is 2 cm
+off, the North-West district was loaded twice, and the Waterfront district stops 30 cm short of
+the West district:
 
 ```{python}
-districts = gpd.GeoDataFrame(
-    {
-        "district": ["West", "Centre", "East", "North-West", "North", "North-East", "North-West"],
-        "geometry": [
-            shapely.box(620_000, 4_830_000, 625_000, 4_835_000),
-            shapely.box(625_000, 4_830_000, 630_200, 4_835_000),
-            shapely.box(630_000, 4_830_000, 635_000, 4_835_000),
-            shapely.box(620_000, 4_835_000, 625_000, 4_840_000),
-            shapely.box(625_000, 4_835_000, 630_000, 4_840_000),
-            shapely.box(629_999.98, 4_835_000, 635_000, 4_840_000),
-            shapely.box(620_000, 4_835_000, 625_000, 4_840_000),
-        ],
-    },
-    crs="EPSG:32617",
-)
+districts = pb.load_dataset("toronto_districts", tbl_type="geopandas")
 
 validation = (
-    pb.Validate(data=districts, tbl_name="districts")
+    pb.Validate(data=districts, tbl_name="toronto_districts")
     .col_vals_geo_not_overlapping(columns="geometry")
     .interrogate()
 )
@@ -872,11 +860,12 @@ validation = (
 validation
 ```
 
-Every district fails but West, which only touches its neighbours: two polygons overlap when their
-interiors meet, so a shared edge or corner is fine. The step report gives the number of other
-districts that each failing one overlaps and the area of its largest overlap, and the note lists
-the largest overlaps of two different polygons, each with a point inside it, and counts the rows
-that are copies of another:
+Every district fails but West, which only touches its neighbours, and Waterfront, which doesn't
+touch any: two polygons overlap when their interiors meet, so a shared edge or corner is fine (and
+so is a gap, which [Polygons That Tile an Area](#polygons-that-tile-an-area) finds). The step report
+gives the number of other districts that each failing one overlaps and the area of its largest
+overlap, and the note lists the largest overlaps of two different polygons, each with a point inside
+it, and counts the rows that are copies of another:
 
 ```{python}
 validation.get_step_report(i=1)
@@ -889,7 +878,7 @@ to 1,000 m² pass:
 
 ```{python}
 (
-    pb.Validate(data=districts, tbl_name="districts")
+    pb.Validate(data=districts, tbl_name="toronto_districts")
     .col_vals_geo_not_overlapping(columns="geometry", max_overlap=1000)
     .interrogate()
 )
@@ -969,6 +958,25 @@ A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built wit
 checked in the database. On an earlier version, or on another database, the distinct polygons are
 collected and checked with shapely.
 
+Back in the `toronto_districts` dataset, with its overlaps and its copy, the gap between West and
+Waterfront is found in the same way:
+
+```{python}
+(
+    pb.Validate(data=districts, tbl_name="toronto_districts")
+    .col_vals_geo_not_overlapping(columns="geometry")
+    .col_vals_geo_coverage(columns="geometry", gap_width=1)
+    .interrogate()
+)
+```
+
+The first step fails the same six districts as in
+[Overlapping Polygons](#overlapping-polygons). The second fails all eight: the six that overlap,
+whose edges can't be valid in a coverage, and West and Waterfront, along the 30 cm gap between
+them:
+
+![toronto_districts, with the districts that overlap, and the gap between West and Waterfront](/assets/dataset-figures/toronto-districts.faults.light.svg){.lightbox}
+
 ### Gaps Between Parcels
 
 Parcels from different surveys meet along edges whose vertices rarely match, since one parcel has
@@ -1026,22 +1034,50 @@ validation.get_step_report(i=2)
 ```
 
 4 Oak St and 6 Oak St also border the end of the gap, but their overlap is what the reason gives,
-being the larger fault. The gaps are
-found by closing the union of the parcels: the union is grown by half of `gap_width=` and shrunk
-back, which fills every gap narrower than `gap_width=`, and what was filled is a gap. So a gap is
-found whether or not parcels enclose it (this one opens onto the street), `gap_width=` can be of
-any size, and a larger `gap_width=` never finds fewer gaps. Overlaps and gaps narrower than the
-snapping distance (the diameter of the column's extent over 10<sup>8</sup>, about a micrometre
-here) are ignored, so an edge digitized twice, with float noise between the two, passes.
+being the larger fault. The gaps are found by closing the union of the parcels: the union is grown
+by half of `gap_width=` and shrunk back, which fills every gap narrower than `gap_width=`, and what
+was filled is a gap. So a gap is found whether or not parcels enclose it (this one opens onto the
+street), `gap_width=` can be of any size, and a larger `gap_width=` never finds fewer gaps. Overlaps
+and gaps narrower than the snapping distance (the diameter of the column's extent over
+10<sup>8</sup>, about a micrometre here) are ignored, so an edge digitized twice, with float noise
+between the two, passes.
 
 Use the default, `match_vertices=True`, for polygons that GEOS's coverage operations will use, and
 `match_vertices=False` for polygons digitized apart. Where only overlaps matter, and some can be
 allowed, [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) has
 a tolerance of an area (`max_overlap=`).
 
+The `lisbon_parcels` dataset has 85 parcels in six blocks of Lisbon, in the Portuguese TM06
+(EPSG:3763), whose coordinates are in metres. They were digitized apart, so their vertices don't
+match from one strip of parcels to the next, and the default coverage check fails 84 of them. With
+`match_vertices=False`, and with the checks of validity, of the area of use, and of slivers and
+spikes (see [Dimensions, Slivers, and Spikes](#dimensions-slivers-and-spikes)), these steps find
+each of their faults:
+
+```{python}
+lisbon = pb.load_dataset("lisbon_parcels", tbl_type="geopandas")
+
+(
+    pb.Validate(data=lisbon, tbl_name="lisbon_parcels")
+    .col_vals_geo_valid(columns="geometry", crs_area=True)
+    .col_vals_ge(columns=pb.geo.inscribed_radius("geometry"), value=1)
+    .col_vals_ge(columns=pb.geo.clearance("geometry"), value=0.5)
+    .col_vals_geo_coverage(columns="geometry", match_vertices=False, gap_width=1)
+    .interrogate()
+)
+```
+
+P019 crosses itself and P077 has a hole outside its shell, so neither is valid, and P046 fails with
+the reason `degrees`, since its coordinates were left in longitude and latitude. P030 is a sliver 40
+cm wide, and P072 has a spike into the street (P046, a speck in degrees, fails both measures too).
+The coverage step fails the four parcels around a gap 30 cm wide, and the three that overlap by up
+to 1.5 m:
+
+![lisbon_parcels, with the parcels that aren't valid, are too thin or spiky, or leave gaps or overlaps](/assets/dataset-figures/lisbon-parcels.faults.light.svg){.lightbox}
+
 ### Near Copies
 
-The copy of North-West in the first districts table was exact, so it was easy to find. A layer
+The copy of North-West in the `toronto_districts` dataset was exact, so it was easy to find. A layer
 that's loaded a second time through another CRS (say, saved in WGS 84 and projected back) has
 coordinates that differ in their last digits, so it's a *near copy*:
 
@@ -1074,29 +1110,17 @@ faults.
 Lines that should form a network, such as roads, rivers, or pipes, are often digitized one at a
 time, with their ends placed by eye. A road that stops just short of the one that it should join
 (an *undershoot*), or runs just past it (an *overshoot*), looks connected on a map, but a route
-along the network can't pass through the gap. Here are some of the city's roads, in the same CRS:
-Bay St meets King St at a T-junction, King St E carries on from the end of King St, and Sherbourne
-St meets King St E. Church St was digitized to stop 30 cm short of King St, and Jarvis St runs
-20 cm past King St E:
+along the network can't pass through the gap. The `toronto_roads` dataset has some of the city's
+roads, in the same CRS: Bay St, Church St, and Jarvis St meet King St and King St E at
+T-junctions, King St E carries on from the end of King St, Queen St crosses Bay St, Yonge St, and
+Church St, and Gardiner Expy crosses Sherbourne St on a bridge. Yonge St was digitized to stop 30 cm
+short of King St, and Sherbourne St runs 20 cm past King St E:
 
 ```{python}
-roads = gpd.GeoDataFrame(
-    {
-        "road": ["King St", "Bay St", "Church St", "King St E", "Jarvis St", "Sherbourne St"],
-        "geometry": [
-            shapely.LineString([(625_000, 4_832_000), (630_000, 4_832_000)]),
-            shapely.LineString([(627_000, 4_832_000), (627_000, 4_834_000)]),
-            shapely.LineString([(628_500, 4_832_000.3), (628_500, 4_834_000)]),
-            shapely.LineString([(630_000, 4_832_000), (633_000, 4_832_000)]),
-            shapely.LineString([(631_500, 4_834_000), (631_500, 4_831_999.8)]),
-            shapely.LineString([(632_500, 4_832_000), (632_500, 4_830_500)]),
-        ],
-    },
-    crs="EPSG:32617",
-)
+roads = pb.load_dataset("toronto_roads", tbl_type="geopandas")
 
 validation = (
-    pb.Validate(data=roads, tbl_name="roads")
+    pb.Validate(data=roads, tbl_name="toronto_roads")
     .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
     .interrogate()
 )
@@ -1105,9 +1129,9 @@ validation
 ```
 
 An end of a line *dangles* when it doesn't touch any other line but is within `tolerance=` of one
-(here, 1 m). An end that touches another line, at its end or anywhere along it, is connected, and
-an end that's further than the tolerance from every line is a real dead end (the far ends of Bay
-St and Sherbourne St), so only Church St and Jarvis St fail. The step report gives where each
+(here, 1 m). An end that touches another line, at its end or anywhere along it, is connected, and an
+end that's further than the tolerance from every line is a real dead end (such as the north ends of
+the roads that run north), so only Yonge St and Sherbourne St fail. The step report gives where each
 dangling end is, and how far it is from the nearest line:
 
 ```{python}
@@ -1127,37 +1151,17 @@ add the end to that line as a vertex), or extend or trim its line to meet it.
 A road network is joined where its lines meet: a route can turn from one road onto another only at
 a vertex that's on both. Two roads digitized one at a time can cross with no vertex where they
 cross, and a road can end on another that has no vertex there. No end dangles, and each line is
-valid on its own, but a route can't turn at either junction. Here are the roads again, with the
-dangles fixed and Queen St added. King St now has vertices where Bay St and Church St meet it, but
-Queen St was digitized with a vertex where it crosses Bay St and none where it crosses Church St,
-and King St E has no vertex where Jarvis St ends on it:
+valid on its own, but a route can't turn at either junction. In the Toronto roads, King St has
+vertices where Bay St and Church St meet it, but Queen St was digitized with vertices where it
+crosses Bay St and Yonge St and none where it crosses Church St, and King St E has no vertex where
+Jarvis St ends on it. Gardiner Expy is on a bridge, so the `layer` of its row is 1, where the
+others' is 0:
 
 ```{python}
-streets = gpd.GeoDataFrame(
-    {
-        "road": ["King St", "Bay St", "Church St", "King St E", "Jarvis St", "Queen St"],
-        "geometry": [
-            shapely.LineString(
-                [
-                    (625_000, 4_832_000),
-                    (627_000, 4_832_000),
-                    (628_500, 4_832_000),
-                    (630_000, 4_832_000),
-                ]
-            ),
-            shapely.LineString([(627_000, 4_832_000), (627_000, 4_834_000)]),
-            shapely.LineString([(628_500, 4_832_000), (628_500, 4_834_000)]),
-            shapely.LineString([(630_000, 4_832_000), (633_000, 4_832_000)]),
-            shapely.LineString([(631_500, 4_834_000), (631_500, 4_832_000)]),
-            shapely.LineString([(626_000, 4_833_000), (627_000, 4_833_000), (630_000, 4_833_000)]),
-        ],
-    },
-    crs="EPSG:32617",
-)
-
 validation = (
-    pb.Validate(data=streets, tbl_name="streets")
+    pb.Validate(data=roads, tbl_name="toronto_roads")
     .col_vals_geo_noded(columns="geometry")
+    .col_vals_geo_noded(columns="geometry", pre=lambda df: df[df["layer"] == 0])
     .interrogate()
 )
 
@@ -1165,37 +1169,100 @@ validation
 ```
 
 [`Validate.col_vals_geo_noded()`](`Validate.col_vals_geo_noded`) checks each line against its own
-vertices, so a row fails when another line meets it at a point that isn't one of them. Church St and
-Queen St cross with no vertex on either, so both fail. Queen St has a vertex where it crosses Bay
-St, but Bay St has none, so Bay St fails too. Jarvis St ends on King St E, which fails, while Jarvis
-St passes, since it meets King St E at its own end. The step report gives where each failing line
-meets another:
+vertices, so a row fails when another line meets it at a point that isn't one of them. A road on a
+bridge and the road under it cross without meeting, but they fail since their lines cross, so
+Gardiner Expy and Sherbourne St fail the first step. The second step leaves the bridge out with
+`pre=`, and the step report gives where each failing line meets another:
 
 ```{python}
-validation.get_step_report(i=1)
+validation.get_step_report(i=2)
 ```
+
+Church St and Queen St cross with no vertex on either, so both fail. Queen St has a vertex where it
+crosses Bay St, but Bay St has none, so Bay St fails too, while Queen St and Yonge St each have a
+vertex where they cross, so Yonge St passes. Jarvis St ends on King St E, which fails, while Jarvis
+St passes, since it meets King St E at its own end. These are the faults of the `toronto_roads`
+dataset, with those of the check of dangling ends:
+
+![toronto_roads, with the ends that stop short or run past, and the crossings with no vertex](/assets/dataset-figures/toronto-roads.faults.light.svg){.lightbox}
 
 Two lines that share a stretch fail too, whatever their vertices, and so do the copies of a line.
 The points where lines meet are compared exactly. To fix a crossing, add a vertex where the lines
 meet, or split the lines there: shapely's `node()`, and `ST_Node()` in DuckDB (from 1.5) and
-PostGIS, node a set of lines. A road on a bridge and the road under it cross without meeting, but
-fail since their lines cross, so leave the bridges and tunnels out with `pre=` (e.g., on a column
-that gives the level of each road, `pre=lambda df: df[df["layer"] == 0]`).
+PostGIS, node a set of lines.
 
 For a routing graph, whose edges join only at their nodes, `at="ends"` checks that the lines meet
 only at their ends:
 
 ```{python}
 (
-    pb.Validate(data=streets, tbl_name="streets")
+    pb.Validate(data=roads, tbl_name="toronto_roads")
+    .col_vals_geo_noded(columns="geometry", at="ends", pre=lambda df: df[df["layer"] == 0])
+    .interrogate()
+)
+```
+
+King St, Yonge St, and Sherbourne St fail as well now. Bay St and Church St meet King St at its
+vertices, but in the middle of it, so it isn't split where they meet; Queen St isn't split where it
+crosses Bay St and Yonge St, nor Yonge St where Queen St crosses it; and King St E meets Sherbourne
+St at a vertex short of its end, since Sherbourne St runs past it. Jarvis St still passes, since it
+meets King St E at one of its ends.
+
+### Larger Networks
+
+The `australia_roads` dataset has 433 rural roads between Castlemaine and Bendigo, in Victoria, in
+GDA2020 / MGA zone 55 (EPSG:7855), each from one junction to the next. Midland Hwy crosses another
+road on a bridge (its `layer` is 1). With the checks of
+[Checking Geometries](#checking-geometries) and
+[Dimensions, Slivers, and Spikes](#dimensions-slivers-and-spikes), these steps find its faults:
+
+```{python}
+rural_roads = pb.load_dataset("australia_roads", tbl_type="geopandas")
+
+(
+    pb.Validate(data=rural_roads, tbl_name="australia_roads")
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=10)
+    .col_vals_geo_noded(columns="geometry", pre=lambda df: df[df["layer"] == 0])
+    .col_vals_geo_valid(columns="geometry")
+    .col_vals_geo_type(columns="geometry", types="LineString", dims="xy")
+    .interrogate()
+)
+```
+
+Seven ends dangle. Two roads stop 4 m short of a junction, and two run 3 m past one. The other
+three are at four sections of School Rd that are in GDA94 rather than GDA2020, 1.57 m from where
+they should be: the two ends of those sections, and the end of Sedgwick Rd, which met School Rd
+before it moved. The other roads that met those sections now cross them with no vertex, which
+makes four of the seven crossings that the second step finds. The others are two crossroads with
+no vertex, and Mandurang Rd, which was digitized twice, so that its two copies cross. One section
+of School Rd has no length, which isn't a valid line, and the nine sections of Myrtle Creek Rd have
+Z values:
+
+![australia_roads, with the dangling ends, the crossings with no vertex, the road with no length, and the road with Z values](/assets/dataset-figures/australia-roads.faults.light.svg){.lightbox}
+
+The `china_rail_lines` dataset has the 126 sections of 13 high-speed lines in China, in CGCS2000
+(EPSG:4490), from station to station. The sections of a line should meet only at their ends, and
+those of two lines at a station that they share:
+
+```{python}
+rail_lines = pb.load_dataset("china_rail_lines", tbl_type="geopandas")
+
+(
+    pb.Validate(data=rail_lines, tbl_name="china_rail_lines")
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=0.01)
     .col_vals_geo_noded(columns="geometry", at="ends")
     .interrogate()
 )
 ```
 
-King St and Queen St fail as well now. Bay St and Church St meet King St at its vertices, but in the
-middle of it, so it isn't split where they meet, and Queen St isn't split where it crosses Bay St.
-Jarvis St still passes, since it meets King St E at one of its ends.
+The coordinates are in degrees, so `tolerance=0.01` is about 1 km. Three ends dangle: a section that
+starts 466 m short of Xi'an North, and the two sections that meet at Changchun West, 80 cm apart,
+since one of them is in WGS 84, which is about 0.8 m from CGCS2000 there. Five sections meet another
+away from their ends: Zaozhuang–Suzhou East runs through Xuzhou East, where another line starts;
+Changzhou North–Wuxi East was loaded twice, so its two copies share their whole length; and two
+lines cross at Zhengzhou East with no vertex there:
+
+![china_rail_lines, with the ends that miss, and the sections that meet another away from their ends](/assets/dataset-figures/china-rail-lines.faults.light.svg){.lightbox}
 
 ### Isolated Points
 
@@ -1251,6 +1318,33 @@ than comparing each pair, so the step takes about as long as a group-by of the t
 millions of rows. A [`geo.point()`](`pointblank.geo.point`) needs nothing installed and is checked
 on every backend. A geometry that isn't a point is treated as missing.
 
+The `german_wind_turbines` dataset has 503 wind turbines in Germany and in its part of the North
+Sea, in ETRS89 / UTM zone 32N (EPSG:25832), whose coordinates are in metres. So the distances are
+in metres too: a turbine with no other within 20 km is one to look at, and two within 5 m of each
+other are likely the same turbine:
+
+```{python}
+turbines = pb.load_dataset("german_wind_turbines", tbl_type="geopandas")
+
+(
+    pb.Validate(data=turbines, tbl_name="german_wind_turbines")
+    .col_vals_geo_valid(columns="geometry", crs_area=True)
+    .col_vals_geo_not_stacked(columns="geometry", within=5)
+    .col_vals_geo_not_isolated(columns="geometry", max_distance=20_000)
+    .interrogate()
+)
+```
+
+Four turbines are outside the area of use of the CRS, with the reason `crs_area` since their
+coordinates aren't in degrees: WT0141, whose easting and northing are swapped, and WT0218 to WT0220,
+whose coordinates are in Gauss–Krüger zone 3, another CRS in metres. One turbine was registered
+twice, and another has a second record 2 m away, so the second step fails both rows of each. Only
+two turbines are isolated: WT0141, and WT0491, which is far out in the North Sea, past Germany's
+exclusive economic zone. The three turbines in Gauss–Krüger coordinates are near one another, so
+they pass, which is why a check of isolated points goes well with a check of the area of use:
+
+![german_wind_turbines, with the turbines out of the area of use, at the place of another, or far from all the others](/assets/dataset-figures/german-wind-turbines.faults.light.svg){.lightbox}
+
 ## In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -1305,7 +1399,9 @@ zones_db = con.table("zones")
 
 DuckDB reads the geometry column of a GeoParquet file with its CRS in its type (as
 `GEOMETRY('EPSG:4326')`, say), which Ibis can't read at present. The view casts the column to a
-plain `GEOMETRY`, which Ibis reads. Then the steps are the same as before:
+plain `GEOMETRY`, which Ibis reads. (The same table comes from
+`pb.load_dataset("service_zones", tbl_type="duckdb")`, whose `GEOMETRY` column has no CRS either.)
+Then the steps are the same as before:
 
 ```{python}
 (
@@ -1344,7 +1440,8 @@ distinct points (or geometries) and check them in memory, but for those of
 
 The helpers of `pb.geo` are written in YAML as they are in Python, and a YAML configuration can use
 them (and any region but a table) without `allow_python=True`. Here are the checks of the zones,
-on the GeoParquet file:
+on the GeoParquet file (`tbl: service_zones` with `df_library: geopandas` would load the dataset in
+the same way, as a GeoDataFrame in its CRS):
 
 ```{python}
 yaml_config = """

@@ -6222,7 +6222,8 @@ col_vals_within_spec(self, columns: 'str | list[str] | Column | ListColumn | Col
         be used:
 
         - `"isbn"`: The International Standard Book Number (ISBN) is a unique numerical identifier
-          for books. This keyword validates both 10-digit and 13-digit ISBNs.
+          for books. This keyword validates both 10-digit and 13-digit ISBNs. Use `"isbn-10"` or
+          `"isbn-13"` to accept only one of the two lengths.
 
         - `"vin"`: A vehicle identification number (VIN) is a unique code used by the automotive
           industry to identify individual motor vehicles.
@@ -26046,9 +26047,10 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
 
     The Pointblank library includes several datasets that can be loaded using the `load_dataset()`
     function. The datasets can be loaded as a Polars DataFrame, a Pandas DataFrame, or as a DuckDB
-    table (which uses the Ibis library backend). These datasets are used throughout the
-    documentation's examples to demonstrate the functionality of the library. They're also useful
-    for experimenting with the library and trying out different validation scenarios.
+    table (which uses the Ibis library backend), and the geospatial ones as a GeoPandas
+    GeoDataFrame as well. These datasets are used throughout the documentation's examples to
+    demonstrate the functionality of the library. They're also useful for experimenting with the
+    library and trying out different validation scenarios.
 
     Parameters
     ----------
@@ -26130,15 +26132,15 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     - `"china_rail_stations"`: A dataset with 125 rows and 6 columns. Stations of China's high-speed
     rail network, each one at its place (`lat` and `lon`, in WGS 84), with its city, its province,
     and the year that a high-speed line first reached it (both are approximate). One has its
-    latitude and longitude swapped, one lost the minus sign of its longitude, one is at the centre
+    latitude and longitude swapped, one has the sign of its longitude changed, one is at the centre
     of its city (to two decimals) rather than at the station, one was geocoded to a county of the
     same name in South Korea, and one is there twice, under two names.
     - `"china_rail_lines"`: A dataset with 126 rows and 4 columns. The sections of 13 high-speed
     lines between those stations, drawn as lines (WKT, in CGCS2000), with the design speed of each.
-    They meet at their stations. One starts 600 m short of its station, two cross with no vertex
-    where both pass a station, one runs through a station where another line starts, one was loaded
-    twice, and one is in WGS 84, which is about 0.8 m from CGCS2000 there, so it misses the next
-    section.
+    They meet at their stations. One ends 466 m short of the lines at its station, two cross with
+    no vertex where both pass a station, one runs through a station where another line starts, one
+    was loaded twice, and one is in WGS 84, which is about 0.8 m from CGCS2000 there, so it misses
+    the next section.
     - `"australia_roads"`: A dataset with 433 rows and 4 columns. Rural roads between Castlemaine
     and Bendigo, in Victoria, drawn as lines (WKT, in GDA2020 / MGA zone 55), each from one
     junction to the next, with the class and the level of each. Two stop 4 m short of a junction,
@@ -26238,6 +26240,58 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     faults to find. The examples of
     [`col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`) and
     [`col_vals_not_outlier()`](`pointblank.Validate.col_vals_not_outlier`) use it.
+
+    The twelve geospatial datasets load in the same way. A dataset of places, such as `"depots"`,
+    has its points as `lon` and `lat` columns:
+
+    ```python
+    depots = pb.load_dataset(dataset="depots")
+
+    pb.preview(depots)
+    ```
+
+    ![depots, on a map of Ontario and Québec, over the service zones](../assets/dataset-figures/depots.portrait.light.svg){.lightbox}
+
+    The others have a `geometry` column, which is WKT text in a Polars or pandas table. With
+    `tbl_type="geopandas"`, the dataset is a GeoPandas GeoDataFrame whose geometry column has the
+    dataset's CRS (WGS 84, for the `"service_zones"` dataset):
+
+    ```python
+    service_zones = pb.load_dataset(dataset="service_zones", tbl_type="geopandas")
+
+    pb.preview(service_zones)
+    ```
+
+    ![service_zones, on a map of Ontario and Québec, each with its name](../assets/dataset-figures/service-zones.portrait.light.svg){.lightbox}
+
+    The other ten have roads and districts of Toronto, weather stations around the world, the
+    tracks of three ships across the Pacific, land parcels in Lisbon, shipments across Europe,
+    stations and lines of China's high-speed rail network, rural roads in Victoria, and wind
+    turbines in Germany:
+
+    ![toronto_roads, the roads of downtown Toronto, each with its name](../assets/dataset-figures/toronto-roads.portrait.light.svg){.lightbox}
+
+    ![toronto_districts, each district a patch of color with its name](../assets/dataset-figures/toronto-districts.portrait.light.svg){.lightbox}
+
+    ![weather_stations, on a map of the world, with some of the islands named](../assets/dataset-figures/weather-stations.portrait.light.svg){.lightbox}
+
+    ![pacific_tracks, the tracks of the three ships across the Pacific](../assets/dataset-figures/pacific-tracks.portrait.light.svg){.lightbox}
+
+    ![lisbon_parcels, the parcels of six blocks of Lisbon, colored by parish](../assets/dataset-figures/lisbon-parcels.portrait.light.svg){.lightbox}
+
+    ![eu_shipments, on a map of Europe, at the places that they go to](../assets/dataset-figures/eu-shipments.portrait.light.svg){.lightbox}
+
+    ![china_rail_stations, on a map of China, with the stations that were on the network by 2010](../assets/dataset-figures/china-rail-stations.portrait.light.svg){.lightbox}
+
+    ![china_rail_lines, the 13 lines from station to station, with the sections designed for 350 km/h](../assets/dataset-figures/china-rail-lines.portrait.light.svg){.lightbox}
+
+    ![australia_roads, the rural roads between Castlemaine and Bendigo, with the highways and main roads named](../assets/dataset-figures/australia-roads.portrait.light.svg){.lightbox}
+
+    ![german_wind_turbines, on a map of Germany, with the turbines in the North Sea](../assets/dataset-figures/german-wind-turbines.portrait.light.svg){.lightbox}
+
+    The faults of each dataset are listed in the Included Datasets section above, and each one is
+    found by the `col_vals_geo_*()` steps that suit it. The Datasets page of the User Guide shows
+    what a validation finds in each of them, and the steps that find it.
     
 
 get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts', 'weather_stations', 'pacific_tracks', 'lisbon_parcels', 'eu_shipments', 'china_rail_stations', 'china_rail_lines', 'australia_roads', 'german_wind_turbines']" = 'small_table', file_type: "Literal['csv', 'parquet', 'duckdb']" = 'csv') -> 'str'
@@ -28923,7 +28977,8 @@ Validate YAML configuration against the expected structure.
     - `steps`: list of validation steps (required)
     - `tbl_name`: human-readable table name
     - `label`: validation description
-    - `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`)
+    - `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`, or `"geopandas"` for a
+      geospatial dataset)
     - `lang`: language code
     - `locale`: locale setting
     - `brief`: global brief template
