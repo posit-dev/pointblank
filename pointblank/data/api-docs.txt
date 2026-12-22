@@ -28977,7 +28977,8 @@ Validate YAML configuration against the expected structure.
     - `steps`: list of validation steps (required)
     - `tbl_name`: human-readable table name
     - `label`: validation description
-    - `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`)
+    - `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`, or `"geopandas"` for a
+      geospatial dataset)
     - `lang`: language code
     - `locale`: locale setting
     - `brief`: global brief template
