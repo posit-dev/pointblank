@@ -4,7 +4,7 @@ Create a floating-point column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L539-L692)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L568-L759)
 
 ```python
 float_field(
@@ -17,6 +17,7 @@ float_field(
     unique=False,
     generator=None,
     dtype="Float64",
+    preset=None,
 )
 ```
 
@@ -30,6 +31,8 @@ uniqueness with `unique=True`, and introduce null values with `nullable=True` an
 When both `min_val=` and `max_val=` are provided, values are drawn from a uniform
 distribution across that range. If neither is specified, values are drawn uniformly from a
 large default range. If `allowed=` is provided, values are sampled from that specific list.
+With `preset="latitude"` or `preset="longitude"`, the values are coordinates near the row's
+city, as with the presets of [string\_field()](string_field.md#pointblank.string_field), but as numbers.
 
 ## Parameters
 
@@ -62,6 +65,12 @@ large default range. If `allowed=` is provided, values are sampled from that spe
 * `dtype: str = "Float64"`
   - Float dtype. Default is `"Float64"`. Options: `"Float32"`, `"Float64"`. It's the dtype of
     the column that [generate\_dataset()](generate_dataset.md#pointblank.generate_dataset) creates.
+* `preset: str | None = None`
+  - `"latitude"` or `"longitude"` for coordinates in degrees, with 6 decimals, inside the
+    bounds of each row's city. They agree with the address presets of [string\_field()](string_field.md#pointblank.string_field) (and
+    with a [geo\_field()](geo_field.md#pointblank.geo_field) with no `region=`) in the same row, and with the `country=` of
+    [generate\_dataset()](generate_dataset.md#pointblank.generate_dataset). Cannot be combined with `min_val=`, `max_val=` or `allowed=`.
+    Default is `None`.
 
 :::
 
@@ -81,7 +90,8 @@ large default range. If `allowed=` is provided, values are sampled from that spe
 * `ValueError`
   - If `min_val` is greater than `max_val`, if `allowed` is an empty list, if
     `null_probability` is not between `0.0` and `1.0`, if `precision` is negative,
-    or if `dtype` is not a valid float type.
+    if `dtype` is not a valid float type, or if `preset` isn't `"latitude"` or `"longitude"`
+    (or is combined with `min_val`, `max_val` or `allowed`).
 
 :::
 
@@ -144,6 +154,37 @@ schema = pb.Schema(
 )
 
 pb.preview(pb.generate_dataset(schema, n=20, seed=23))
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The `"latitude"` and `"longitude"` presets give the coordinates of a place near each row's
+city, as numbers that `pb.geo.point()` can check:
+
+```{.python .cell-code}
+schema = pb.Schema(
+    city=pb.string_field(preset="city"),
+    lat=pb.float_field(preset="latitude"),
+    lon=pb.float_field(preset="longitude"),
+)
+
+depots = pb.generate_dataset(schema, n=20, seed=23, country="CA")
+
+pb.preview(depots)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Each row's coordinates lie within the bounds of its city, so they pass a check of the points
+against Canada's boundary (in a larger dataset, a few points of a city on a coast or a border
+can fall just outside it):
+
+```{.python .cell-code}
+(
+    pb.Validate(data=depots)
+    .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
+    .interrogate()
+)
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*

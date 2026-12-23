@@ -4,7 +4,7 @@ Generate synthetic test data from a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1371-L1662)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1379-L1673)
 
 ```python
 generate_dataset(
@@ -106,7 +106,10 @@ Several [string\_field()](string_field.md#pointblank.string_field) presets produ
   cities, postal codes, phone numbers, and license plates formatted for the specified
   country. For example, `country="DE"` yields German street names and PLZ postal codes,
   while `country="JP"` yields Japanese addresses. License plates for CA, US, DE, AU, and
-  GB use province/state-specific formats when location fields are present.
+  GB use province/state-specific formats when location fields are present. The
+  `"latitude"` and `"longitude"` presets of [float\_field()](float_field.md#pointblank.float_field) give the same coordinates as
+  numbers, and a [geo\_field()](geo_field.md#pointblank.geo_field) with no `region=` places its geometries in the bounds of the
+  row's city.
 * **Person-related presets** (`"name"`, `"name_full"`, `"first_name"`, `"last_name"`,
   `"email"`, `"user_name"`) produce culturally appropriate names for the specified country.
   For example, `country="FR"` produces French names, while `country="KR"` produces Korean

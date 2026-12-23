@@ -4,7 +4,7 @@ Create an integer column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L299-L437)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L303-L441)
 
 ```python
 int_field(

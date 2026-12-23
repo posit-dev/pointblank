@@ -4,7 +4,7 @@ Create a boolean column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1099-L1204)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1166-L1271)
 
 ```python
 bool_field(

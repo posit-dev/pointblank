@@ -522,6 +522,7 @@
 - [datetime_field](https://posit-dev.github.io/pointblank/reference/datetime_field.md): Create a datetime column specification for use in a schema
 - [time_field](https://posit-dev.github.io/pointblank/reference/time_field.md): Create a time column specification for use in a schema
 - [duration_field](https://posit-dev.github.io/pointblank/reference/duration_field.md): Create a duration column specification for use in a schema
+- [geo_field](https://posit-dev.github.io/pointblank/reference/geo_field.md): Create a geometry column specification for use in a schema
 - [profile_fields](https://posit-dev.github.io/pointblank/reference/profile_fields.md): Create a dict of string field specifications representing a person profile
 
 #### Prebuilt Actions

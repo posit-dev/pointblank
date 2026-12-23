@@ -4,7 +4,7 @@ Create a Schema from an existing table with inferred Field constraints.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1665-L1747)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1676-L1766)
 
 ```python
 schema_from_tbl(
@@ -20,6 +20,14 @@ schema_from_tbl(
 This is the functional form of `Schema.from_table()`. It inspects the actual values in the
 table to infer rich constraints (min/max, uniqueness, null rates, allowed values, presets)
 suitable for synthetic data generation via `schema.generate()` or [generate\_dataset()](generate_dataset.md#pointblank.generate_dataset).
+
+A numeric latitude or longitude column (matched by its name and the bounds of its values) gets
+the `"latitude"` or `"longitude"` preset of [float\_field()](float_field.md#pointblank.float_field), so its coordinates stay numbers. A
+geometry column (a GeoPandas or Ibis geometry column, or a column of shapely geometries or of
+WKB bytes) gets a [geo\_field()](geo_field.md#pointblank.geo_field) of WKB with its geometry types and the number of vertices of its
+lines and polygons, and, for geometries in longitude and latitude, a bounding box around them
+and their typical size. Reading a geometry column needs shapely; without it, and for WKT text,
+the column is inferred as usual.
 
 ## Parameters
 

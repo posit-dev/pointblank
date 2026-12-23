@@ -841,6 +841,8 @@ Generate synthetic test data based on schema definitions. Use [generate\_dataset
   - Create a time column specification for use in a schema.
 * [duration\_field()](duration_field.md#pointblank.duration_field)
   - Create a duration column specification for use in a schema.
+* [geo\_field()](geo_field.md#pointblank.geo_field)
+  - Create a geometry column specification for use in a schema.
 * [profile\_fields()](profile_fields.md#pointblank.profile_fields)
   - Create a dict of string field specifications representing a person profile.
 

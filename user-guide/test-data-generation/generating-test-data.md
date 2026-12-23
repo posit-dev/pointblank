@@ -43,17 +43,18 @@ pb.preview(pb.generate_dataset(schema, n=100, seed=23))
 
 Pointblank provides helper functions for defining typed columns with constraints:
 
-| Function                                                                         | Description                   | Key Parameters                                      |
-| -------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------- |
-| [int\_field()](../../reference/int_field.md#pointblank.int_field)                | Integer columns               | `min_val`, `max_val`, `allowed`, `unique`           |
-| [float\_field()](../../reference/float_field.md#pointblank.float_field)          | Float columns                 | `min_val`, `max_val`, `allowed`                     |
-| [string\_field()](../../reference/string_field.md#pointblank.string_field)       | String columns                | `preset`, `pattern`, `allowed`, `unique`            |
-| [bool\_field()](../../reference/bool_field.md#pointblank.bool_field)             | Boolean columns               | `p_true` (probability of True)                      |
-| [date\_field()](../../reference/date_field.md#pointblank.date_field)             | Date columns                  | `min_date`, `max_date`                              |
-| [datetime\_field()](../../reference/datetime_field.md#pointblank.datetime_field) | Datetime columns              | `min_date`, `max_date`                              |
-| [time\_field()](../../reference/time_field.md#pointblank.time_field)             | Time columns                  | `min_time`, `max_time`                              |
-| [duration\_field()](../../reference/duration_field.md#pointblank.duration_field) | Duration columns              | `min_duration`, `max_duration`                      |
-| [profile\_fields()](../../reference/profile_fields.md#pointblank.profile_fields) | Bundled person-profile fields | `set`, `split_name`, `include`, `exclude`, `prefix` |
+| Function                                                                         | Description                   | Key Parameters                                                                                            |
+| -------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [int\_field()](../../reference/int_field.md#pointblank.int_field)                | Integer columns               | `min_val`, `max_val`, `allowed`, `unique`                                                                 |
+| [float\_field()](../../reference/float_field.md#pointblank.float_field)          | Float columns                 | `min_val`, `max_val`, `allowed`, `preset`                                                                 |
+| [string\_field()](../../reference/string_field.md#pointblank.string_field)       | String columns                | `preset`, `pattern`, `allowed`, `unique`                                                                  |
+| [bool\_field()](../../reference/bool_field.md#pointblank.bool_field)             | Boolean columns               | `p_true` (probability of True)                                                                            |
+| [date\_field()](../../reference/date_field.md#pointblank.date_field)             | Date columns                  | `min_date`, `max_date`                                                                                    |
+| [datetime\_field()](../../reference/datetime_field.md#pointblank.datetime_field) | Datetime columns              | `min_date`, `max_date`                                                                                    |
+| [time\_field()](../../reference/time_field.md#pointblank.time_field)             | Time columns                  | `min_time`, `max_time`                                                                                    |
+| [duration\_field()](../../reference/duration_field.md#pointblank.duration_field) | Duration columns              | `min_duration`, `max_duration`                                                                            |
+| [geo\_field()](../../reference/geo_field.md#pointblank.geo_field)                | Geometry columns (WKT or WKB) | `types`, `region`, `size`, [n\_points](../../reference/geo.n_points.md#pointblank.geo.n_points), `format` |
+| [profile\_fields()](../../reference/profile_fields.md#pointblank.profile_fields) | Bundled person-profile fields | `set`, `split_name`, `include`, `exclude`, `prefix`                                                       |
 
 ## Integer Fields
 
@@ -182,6 +183,49 @@ pb.preview(pb.generate_dataset(schema, n=100, seed=23))
 The same pattern applies to [time\_field()](../../reference/time_field.md#pointblank.time_field) and [duration\_field()](../../reference/duration_field.md#pointblank.duration_field), allowing you to generate
 realistic temporal data for any use case.
 
+## Geometry Fields
+
+A [geo\_field()](../../reference/geo_field.md#pointblank.geo_field) generates points, lines, and polygons (and their multi types) in longitude and
+latitude, as WKT text or, with `format="wkb"`, as WKB. With no `region=`, each geometry is placed
+near the row's city, so it agrees with the address presets and with the `"latitude"` and
+`"longitude"` presets of [float\_field()](../../reference/float_field.md#pointblank.float_field). With a `region=` (a country code, a bounding box, or a
+polygon), the geometries are placed anywhere inside it:
+
+```{.python .cell-code}
+schema = pb.Schema(
+    city=pb.string_field(preset="city"),
+    lat=pb.float_field(preset="latitude"),
+    lon=pb.float_field(preset="longitude"),
+    depot=pb.geo_field(),
+    zone=pb.geo_field(types="Polygon", region="CA", size=0.5),
+)
+
+depots = pb.generate_dataset(schema, n=100, seed=23, country="CA")
+
+pb.preview(depots)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The lines and polygons are valid by construction, and the geometries of a `region=` are inside it,
+so the data passes the geospatial validation steps:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=depots)
+    .col_vals_geo_valid(columns="zone", format="wkt")
+    .col_vals_geo_in_region(columns="zone", region="CA", format="wkt")
+    .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Shapes as WKT need nothing beyond Pointblank itself, while WKB and a `region=` of countries or of a
+polygon need shapely (installed with `pip install "pointblank[geo]"`). A custom `generator=` can
+give faulty geometries, to check that a validation catches them.
+
 # Available Presets
 
 The `preset=` parameter in [string\_field()](../../reference/string_field.md#pointblank.string_field) supports many data types:
@@ -205,8 +249,8 @@ The `preset=` parameter in [string\_field()](../../reference/string_field.md#poi
 * `country_code_2`: ISO 3166-1 alpha-2 country code (e.g., `"US"`)
 * `country_code_3`: ISO 3166-1 alpha-3 country code (e.g., `"USA"`)
 * `postcode`: postal/ZIP code
-* `latitude`: latitude coordinate
-* `longitude`: longitude coordinate
+* `latitude`: latitude coordinate (also a preset of [float\_field()](../../reference/float_field.md#pointblank.float_field), as a number)
+* `longitude`: longitude coordinate (also a preset of [float\_field()](../../reference/float_field.md#pointblank.float_field), as a number)
 
 **Business Data:**
 
