@@ -439,7 +439,7 @@ registry
 ```
 
 ```
-StandardsRegistry: /tmp/tmpd1e61pvx (2 standards)
+StandardsRegistry: /tmp/tmp7sumagho (2 standards)
   email-fields  v1.0.0, 2 steps, applies to every table  [email-fields.yaml]
   id-columns    v1.2.0, 2 steps, applies to every table  [id-columns.yaml]
 ```

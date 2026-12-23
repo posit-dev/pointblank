@@ -39,7 +39,6 @@
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.5.0&lt;/code&gt;&lt;br&gt;Released 2026-12-18">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
 <noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
@@ -72,10 +71,9 @@
     <li class="nav-item"><a href="../../reference/index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
     <li class="nav-item"><a href="../../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
     <li class="nav-item"><a href="../../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
-    <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="50"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -715,7 +713,8 @@ of another line, or runs just past it</li>
 <li><a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link"><code>Validate.col_vals_geo_noded()</code></a> checks that the lines of a
 network meet only at their vertices, with no crossing or junction that a route can’t turn at</li>
 <li><a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link"><code>Validate.col_vals_geo_not_isolated()</code></a> checks that each
-point has other rows’ points near it (so that a point geocoded far from the others is found)</li>
+geometry has other rows’ geometries near it (so that a point geocoded far from the others, or a
+parcel in the wrong CRS, is found)</li>
 </ul>
 <p>The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the <code>geo</code> extra
@@ -2352,7 +2351,7 @@ the second step, the Estrie zone fails as a <code>GeometryCollection</code>, and
 too: an empty geometry has no type, so it’s treated as missing (it would pass with
 <code>na_pass=True</code>). In the third step, the Saguenay triangle has four points (the point that closes a
 ring is counted), and the empty zone has none. These are the faults of the <code>service_zones</code> dataset:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="service_zones, with the four zones that the three steps fail" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/service-zones.faults.dark.svg" data-gd-lightbox-id="gd-lb-1"><img src="../../assets/dataset-figures/service-zones.faults.light.svg" alt="service_zones, with the four zones that the three steps fail" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-1" data-gd-lightbox-caption="service_zones, with the four zones that the three steps fail" data-gd-lightbox-dark="../../assets/dataset-figures/service-zones.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/service-zones.faults.light.svg" alt="service_zones, with the four zones that the three steps fail" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p><a href="../../reference/geo.n_points.html#pointblank.geo.n_points" class="gdls-link"><code>geo.n_points()</code></a> is one of the measures in <code>pb.geo</code>, which are given
 to <code>columns=</code> of a comparison method (e.g., <a href="../../reference/Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link"><code>Validate.col_vals_ge()</code></a> or
 <a href="../../reference/Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link"><code>Validate.col_vals_between()</code></a>). The others are
@@ -5181,7 +5180,7 @@ sign are counted in the note, as for a single region.</p>
 <a href="#checking-coordinates">Checking Coordinates</a> and of this one, but with the zones as they are in
 <code>service_zones</code>, so the depots in the three zones that can’t be used are outside their own zones
 too:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="depots, with the depots outside Canada, and those outside their own zones" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/depots.faults.dark.svg" data-gd-lightbox-id="gd-lb-2"><img src="../../assets/dataset-figures/depots.faults.light.svg" alt="depots, with the depots outside Canada, and those outside their own zones" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-2" data-gd-lightbox-caption="depots, with the depots outside Canada, and those outside their own zones" data-gd-lightbox-dark="../../assets/dataset-figures/depots.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/depots.faults.light.svg" alt="depots, with the depots outside Canada, and those outside their own zones" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>With no <code>ref_table=</code>, the values of the column are country codes, and each row is checked against
 the bundled boundary of its own country. The <code>eu_shipments</code> dataset has 300 shipments to towns
 across the EU, the UK, and Norway, with the country of each address and the location that a
@@ -5424,7 +5423,7 @@ it isn’t an ISO code (Greece’s is <code>GR</code>), so the three shipments t
 the reason <code>region: no boundary for &#39;EL&#39;</code>, and the note lists such codes. A missing code is a
 missing value, so the shipment to Ghent fails (or passes with <code>na_pass=True</code>). These are the faults
 of the dataset:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="eu_shipments, with the shipments that aren’t in the country of their address" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/eu-shipments.faults.dark.svg" data-gd-lightbox-id="gd-lb-3"><img src="../../assets/dataset-figures/eu-shipments.faults.light.svg" alt="eu_shipments, with the shipments that aren’t in the country of their address" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-3" data-gd-lightbox-caption="eu_shipments, with the shipments that aren’t in the country of their address" data-gd-lightbox-dark="../../assets/dataset-figures/eu-shipments.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/eu-shipments.faults.light.svg" alt="eu_shipments, with the shipments that aren’t in the country of their address" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 </section>
 <section id="on-land" class="section level2">
 <h2 class="anchored" data-anchor-id="on-land">On Land</h2>
@@ -5678,7 +5677,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <code>UK</code>, Atlanta has <code>GE</code> (the code of the country of Georgia, not the US state), Ouagadougou’s
 coordinates are swapped, Lima’s latitude lost its minus sign, Accra is at (0, 0), Hobart was put in
 the sea off Tasmania, and Alert has a latitude past the pole:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="weather_stations, with the stations that aren’t in the country that their code names" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/weather-stations.faults.dark.svg" data-gd-lightbox-id="gd-lb-4"><img src="../../assets/dataset-figures/weather-stations.faults.light.svg" alt="weather_stations, with the stations that aren’t in the country that their code names" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-4" data-gd-lightbox-caption="weather_stations, with the stations that aren’t in the country that their code names" data-gd-lightbox-dark="../../assets/dataset-figures/weather-stations.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/weather-stations.faults.light.svg" alt="weather_stations, with the stations that aren’t in the country that their code names" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>Only four of them fail the check of land, the four that are at sea or out of range. Ouagadougou’s
 swapped coordinates put it in Gabon, which is on land, and Atlanta is on land wherever its code says
 it is. So a check of land finds lost signs and swapped coordinates when they put a point at sea,
@@ -6676,7 +6675,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 and longitude swapped, and the sign of Harbin West’s longitude was changed, which puts it in the
 Pacific off Oregon. Chengdu East fails the check of precision, and the two names of Beijing South
 fail the check of stacked locations:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="china_rail_stations, with the stations outside China, to fewer than three decimals, or at the place of another" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/china-rail-stations.faults.dark.svg" data-gd-lightbox-id="gd-lb-5"><img src="../../assets/dataset-figures/china-rail-stations.faults.light.svg" alt="china_rail_stations, with the stations outside China, to fewer than three decimals, or at the place of another" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-5" data-gd-lightbox-caption="china_rail_stations, with the stations outside China, to fewer than three decimals, or at the place of another" data-gd-lightbox-dark="../../assets/dataset-figures/china-rail-stations.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/china-rail-stations.faults.light.svg" alt="china_rail_stations, with the stations outside China, to fewer than three decimals, or at the place of another" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 </section>
 <section id="speeds-along-a-track" class="section level1">
 <h1>Speeds Along a Track</h1>
@@ -7336,7 +7335,7 @@ Maru has a longitude of 180.1302 (in [0, 360) rather than [-180, 180)), which is
 it fails and is left off the track. Another of its pings was stamped 50 minutes late, at 17:10, so
 in the order of the times it comes after the ping of 17:00, and the ship would have gone back
 26 km in 10 minutes, then forward again to its ping of 17:20:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="pacific_tracks, with the pings that are too fast from the ping before them" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/pacific-tracks.faults.dark.svg" data-gd-lightbox-id="gd-lb-6"><img src="../../assets/dataset-figures/pacific-tracks.faults.light.svg" alt="pacific_tracks, with the pings that are too fast from the ping before them" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-6" data-gd-lightbox-caption="pacific_tracks, with the pings that are too fast from the ping before them" data-gd-lightbox-dark="../../assets/dataset-figures/pacific-tracks.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/pacific-tracks.faults.light.svg" alt="pacific_tracks, with the pings that are too fast from the ping before them" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 </section>
 <section id="checks-across-rows" class="section level1">
 <h1>Checks Across Rows</h1>
@@ -8655,7 +8654,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <a href="#overlapping-polygons">Overlapping Polygons</a>. The second fails all eight: the six that overlap,
 whose edges can’t be valid in a coverage, and West and Waterfront, along the 30 cm gap between
 them:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="toronto_districts, with the districts that overlap, and the gap between West and Waterfront" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/toronto-districts.faults.dark.svg" data-gd-lightbox-id="gd-lb-7"><img src="../../assets/dataset-figures/toronto-districts.faults.light.svg" alt="toronto_districts, with the districts that overlap, and the gap between West and Waterfront" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-7" data-gd-lightbox-caption="toronto_districts, with the districts that overlap, and the gap between West and Waterfront" data-gd-lightbox-dark="../../assets/dataset-figures/toronto-districts.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/toronto-districts.faults.light.svg" alt="toronto_districts, with the districts that overlap, and the gap between West and Waterfront" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 </section>
 <section id="gaps-between-parcels" class="section level2">
 <h2 class="anchored" data-anchor-id="gaps-between-parcels">Gaps Between Parcels</h2>
@@ -9432,7 +9431,7 @@ the reason <code>degrees</code>, since its coordinates were left in longitude an
 cm wide, and P072 has a spike into the street (P046, a speck in degrees, fails both measures too).
 The coverage step fails the four parcels around a gap 30 cm wide, and the three that overlap by up
 to 1.5 m:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="lisbon_parcels, with the parcels that aren’t valid, are too thin or spiky, or leave gaps or overlaps" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/lisbon-parcels.faults.dark.svg" data-gd-lightbox-id="gd-lb-8"><img src="../../assets/dataset-figures/lisbon-parcels.faults.light.svg" alt="lisbon_parcels, with the parcels that aren’t valid, are too thin or spiky, or leave gaps or overlaps" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-8" data-gd-lightbox-caption="lisbon_parcels, with the parcels that aren’t valid, are too thin or spiky, or leave gaps or overlaps" data-gd-lightbox-dark="../../assets/dataset-figures/lisbon-parcels.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/lisbon-parcels.faults.light.svg" alt="lisbon_parcels, with the parcels that aren’t valid, are too thin or spiky, or leave gaps or overlaps" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 </section>
 <section id="near-copies" class="section level2">
 <h2 class="anchored" data-anchor-id="near-copies">Near Copies</h2>
@@ -10482,7 +10481,7 @@ crosses Bay St, but Bay St has none, so Bay St fails too, while Queen St and Yon
 vertex where they cross, so Yonge St passes. Jarvis St ends on King St E, which fails, while Jarvis
 St passes, since it meets King St E at its own end. These are the faults of the <code>toronto_roads</code>
 dataset, with those of the check of dangling ends:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="toronto_roads, with the ends that stop short or run past, and the crossings with no vertex" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/toronto-roads.faults.dark.svg" data-gd-lightbox-id="gd-lb-9"><img src="../../assets/dataset-figures/toronto-roads.faults.light.svg" alt="toronto_roads, with the ends that stop short or run past, and the crossings with no vertex" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-9" data-gd-lightbox-caption="toronto_roads, with the ends that stop short or run past, and the crossings with no vertex" data-gd-lightbox-dark="../../assets/dataset-figures/toronto-roads.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/toronto-roads.faults.light.svg" alt="toronto_roads, with the ends that stop short or run past, and the crossings with no vertex" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>Two lines that share a stretch fail too, whatever their vertices, and so do the copies of a line.
 The points where lines meet are compared exactly. To fix a crossing, add a vertex where the lines
 meet, or split the lines there: shapely’s <code>node()</code>, and <code>ST_Node()</code> in DuckDB (from 1.5) and
@@ -11044,7 +11043,7 @@ makes four of the seven crossings that the second step finds. The others are two
 no vertex, and Mandurang Rd, which was digitized twice, so that its two copies cross. One section
 of School Rd has no length, which isn’t a valid line, and the nine sections of Myrtle Creek Rd have
 Z values:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="australia_roads, with the dangling ends, the crossings with no vertex, the road with no length, and the road with Z values" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/australia-roads.faults.dark.svg" data-gd-lightbox-id="gd-lb-10"><img src="../../assets/dataset-figures/australia-roads.faults.light.svg" alt="australia_roads, with the dangling ends, the crossings with no vertex, the road with no length, and the road with Z values" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-10" data-gd-lightbox-caption="australia_roads, with the dangling ends, the crossings with no vertex, the road with no length, and the road with Z values" data-gd-lightbox-dark="../../assets/dataset-figures/australia-roads.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/australia-roads.faults.light.svg" alt="australia_roads, with the dangling ends, the crossings with no vertex, the road with no length, and the road with Z values" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>china_rail_lines</code> dataset has the 126 sections of 13 high-speed lines in China, in CGCS2000
 (EPSG:4490), from station to station. The sections of a line should meet only at their ends, and
 those of two lines at a station that they share:</p>
@@ -11295,7 +11294,7 @@ since one of them is in WGS 84, which is about 0.8 m from CGCS2000 there. Five s
 away from their ends: Zaozhuang–Suzhou East runs through Xuzhou East, where another line starts;
 Changzhou North–Wuxi East was loaded twice, so its two copies share their whole length; and two
 lines cross at Zhengzhou East with no vertex there:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="china_rail_lines, with the ends that miss, and the sections that meet another away from their ends" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/china-rail-lines.faults.dark.svg" data-gd-lightbox-id="gd-lb-11"><img src="../../assets/dataset-figures/china-rail-lines.faults.light.svg" alt="china_rail_lines, with the ends that miss, and the sections that meet another away from their ends" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-11" data-gd-lightbox-caption="china_rail_lines, with the ends that miss, and the sections that meet another away from their ends" data-gd-lightbox-dark="../../assets/dataset-figures/china-rail-lines.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/china-rail-lines.faults.light.svg" alt="china_rail_lines, with the ends that miss, and the sections that meet another away from their ends" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 </section>
 <section id="isolated-points" class="section level2">
 <h2 class="anchored" data-anchor-id="isolated-points">Isolated Points</h2>
@@ -11893,7 +11892,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 are compared by a join in the table’s own backend, which puts them in the cells of a grid rather
 than comparing each pair, so the step takes about as long as a group-by of the table, even on
 millions of rows. A <a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a> needs nothing installed and is checked
-on every backend. A geometry that isn’t a point is treated as missing.</p>
+on every backend.</p>
 <p>The <code>german_wind_turbines</code> dataset has 503 wind turbines in Germany and in its part of the North
 Sea, in ETRS89 / UTM zone 32N (EPSG:25832), whose coordinates are in metres. So the distances are
 in metres too: a turbine with no other within 20 km is one to look at, and two within 5 m of each
@@ -12193,7 +12192,209 @@ twice, and another has a second record 2 m away, so the second step fails both r
 two turbines are isolated: WT0141, and WT0491, which is far out in the North Sea, past Germany’s
 exclusive economic zone. The three turbines in Gauss–Krüger coordinates are near one another, so
 they pass, which is why a check of isolated points goes well with a check of the area of use:</p>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-caption="german_wind_turbines, with the turbines out of the area of use, at the place of another, or far from all the others" data-gd-lightbox="true" data-gd-lightbox-dark="../../assets/dataset-figures/german-wind-turbines.faults.dark.svg" data-gd-lightbox-id="gd-lb-12"><img src="../../assets/dataset-figures/german-wind-turbines.faults.light.svg" alt="german_wind_turbines, with the turbines out of the area of use, at the place of another, or far from all the others" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-12" data-gd-lightbox-caption="german_wind_turbines, with the turbines out of the area of use, at the place of another, or far from all the others" data-gd-lightbox-dark="../../assets/dataset-figures/german-wind-turbines.faults.dark.svg" data-gd-lightbox="true"><img src="../../assets/dataset-figures/german-wind-turbines.faults.light.svg" alt="german_wind_turbines, with the turbines out of the area of use, at the place of another, or far from all the others" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<p>The geometries can be lines and polygons too, compared by the distance between their closest parts,
+so two parcels that share an edge are at a distance of 0. The <code>lisbon_parcels</code> dataset has 85 land
+parcels of Lisbon, in the Portuguese TM06 (EPSG:3763), in metres:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">parcels</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">load_dataset</span>(<span class="hl-string">&quot;lisbon_parcels&quot;</span>)
+
+(
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">parcels</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;lisbon_parcels&quot;</span>)
+    .<span class="hl-property">col_vals_geo_not_isolated</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>, <span class="hl-variable">max_distance</span><span class="hl-operator">=</span><span class="hl-number">1</span>, <span class="hl-variable">format</span><span class="hl-operator">=</span><span class="hl-string">&quot;wkt&quot;</span>)
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl {
+  color-scheme: light;
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+  --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+  --gt-table-font-size: 90%;
+  --gt-heading-align: left;
+}
+
+#pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
+#pb_tbl tr { background-color: transparent; }
+#pb_tbl p { margin: 0; padding: 0; }
+ #pb_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #pb_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #pb_tbl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #pb_tbl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #pb_tbl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #pb_tbl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #pb_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #pb_tbl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #pb_tbl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #pb_tbl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #pb_tbl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #pb_tbl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #pb_tbl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #pb_tbl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_left { text-align: left; }
+ #pb_tbl .gt_center { text-align: center; }
+ #pb_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl .gt_font_normal { font-weight: normal; }
+ #pb_tbl .gt_font_bold { font-weight: bold; }
+ #pb_tbl .gt_font_italic { font-style: italic; }
+ #pb_tbl .gt_super { font-size: 65%; }
+ #pb_tbl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
+
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;"/>
+  <col style="width:35px;"/>
+  <col style="width:190px;"/>
+  <col style="width:120px;"/>
+  <col style="width:120px;"/>
+  <col style="width:50px;"/>
+  <col style="width:50px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:65px;"/>
+</colgroup>
+
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_not_isolated</title>
+    <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-0-col_vals_geo_not_isolated" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <circle id="pb_tbl-type_upd-0-cluster_1" fill="#000000" cx="16" cy="20" r="3.5"></circle>
+            <circle id="pb_tbl-type_upd-0-cluster_2" fill="#000000" cx="26" cy="16" r="3.5"></circle>
+            <circle id="pb_tbl-type_upd-0-cluster_3" fill="#000000" cx="22" cy="27" r="3.5"></circle>
+            <circle id="pb_tbl-type_upd-0-cluster_4" fill="#000000" cx="13" cy="31" r="3.5"></circle>
+            <circle id="pb_tbl-type_upd-0-radius" stroke="#000000" stroke-width="2" stroke-dasharray="4,3" fill="#FFFFFF" cx="45" cy="45" r="13"></circle>
+            <path d="M45,45 L58,45" id="pb_tbl-type_upd-0-distance" stroke="#000000" stroke-width="2" stroke-linecap="round"></path>
+            <circle id="pb_tbl-type_upd-0-isolated" fill="#000000" cx="45" cy="45" r="3.5"></circle>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_geo_not_isolated()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">WITHIN 1<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>WKT</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">85</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">84<br />0.99</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.01</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHBhcmNlbCxwYXJpc2gsZ2VvbWV0cnkscGJfcmVhc29uXwo0NixQMDQ2LENhbXBvIGRlIE91cmlxdWUsIlBPTFlHT04gKCgtOS4xNjU0NDg4IDM4LjcxNzEyNTcsIC05LjE2NTMxMDkgMzguNzE3MTI2OSwgLTkuMTY1MzE0IDM4LjcxNzM0MzEsIC05LjE2NTQ1MTkgMzguNzE3MzQxOSwgLTkuMTY1NDQ4OCAzOC43MTcxMjU3KSkiLGlzb2xhdGVkOiAwIHJvd3Mgd2l0aGluIDEK" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
+<strong>Notes</strong>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_not_isolated)</span> 1 row has no other row within 1 of its geometry. It's at POLYGON ((-9.165452 38.717342, -9.165314 38.717343, …)) [5 points].</span></td></tr></tfoot>
+</table>
+
+</div>
+
+</div>
+</div>
+<p>Only P046 fails: its vertices are in longitude and latitude, which puts it more than 100 km from the
+other parcels. The geometries that aren’t points are paired by a spatial index rather than by the
+grid, and those of a DuckDB or PostGIS table are compared in the database.</p>
 </section>
 </section>
 <section id="in-polars" class="section level1">

@@ -38,7 +38,8 @@ that a table with locations is validated like any other:
 * [`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded) checks that the lines of a
   network meet only at their vertices, with no crossing or junction that a route can't turn at
 * [`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) checks that each
-  point has other rows\' points near it (so that a point geocoded far from the others is found)
+  geometry has other rows\' geometries near it (so that a point geocoded far from the others, or a
+  parcel in the wrong CRS, is found)
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -1384,7 +1385,7 @@ Windsor (with only Sarnia near it) and Saguenay (with Québec and Lévis) fail a
 are compared by a join in the table's own backend, which puts them in the cells of a grid rather
 than comparing each pair, so the step takes about as long as a group-by of the table, even on
 millions of rows. A [`geo.point()`](../../reference/geo.point.md#pointblank.geo.point) needs nothing installed and is checked
-on every backend. A geometry that isn't a point is treated as missing.
+on every backend.
 
 The `german_wind_turbines` dataset has 503 wind turbines in Germany and in its part of the North
 Sea, in ETRS89 / UTM zone 32N (EPSG:25832), whose coordinates are in metres. So the distances are
@@ -1412,6 +1413,26 @@ twice, and another has a second record 2 m away, so the second step fails both r
 two turbines are isolated: WT0141, and WT0491, which is far out in the North Sea, past Germany's
 exclusive economic zone. The three turbines in Gauss--Krüger coordinates are near one another, so
 they pass, which is why a check of isolated points goes well with a check of the area of use:
+
+The geometries can be lines and polygons too, compared by the distance between their closest parts,
+so two parcels that share an edge are at a distance of 0. The `lisbon_parcels` dataset has 85 land
+parcels of Lisbon, in the Portuguese TM06 (EPSG:3763), in metres:
+
+```{.python .cell-code}
+parcels = pb.load_dataset("lisbon_parcels")
+
+(
+    pb.Validate(data=parcels, tbl_name="lisbon_parcels")
+    .col_vals_geo_not_isolated(columns="geometry", max_distance=1, format="wkt")
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Only P046 fails: its vertices are in longitude and latitude, which puts it more than 100 km from the
+other parcels. The geometries that aren't points are paired by a spatial index rather than by the
+grid, and those of a DuckDB or PostGIS table are compared in the database.
 
 # In Polars
 

@@ -207,7 +207,7 @@ These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, 
 * [Validate.col\_vals\_geo\_noded()](Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)
   - Validate whether the lines of a column meet only at their vertices.
 * [Validate.col\_vals\_geo\_not\_isolated()](Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated)
-  - Validate whether each point has other rows\' points near it.
+  - Validate whether each geometry has other rows\' geometries near it.
 * [geo.point()](geo.point.md#pointblank.geo.point)
   - Make a point from a longitude and a latitude column, as the column of a validation step.
 * [geo.area()](geo.area.md#pointblank.geo.area)

@@ -215,7 +215,7 @@
 - [Validate.col_vals_geo_coverage](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_coverage.md): Validate whether the polygons of a column form a valid coverage
 - [Validate.col_vals_geo_not_dangling](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_not_dangling.md): Validate whether the lines of a column have dangling ends
 - [Validate.col_vals_geo_noded](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_noded.md): Validate whether the lines of a column meet only at their vertices
-- [Validate.col_vals_geo_not_isolated](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_not_isolated.md): Validate whether each point has other rows' points near it
+- [Validate.col_vals_geo_not_isolated](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_not_isolated.md): Validate whether each geometry has other rows' geometries near it
 - [geo.point](https://posit-dev.github.io/pointblank/reference/geo.point.md): Make a point from a longitude and a latitude column, as the column of a validation step
 - [geo.area](https://posit-dev.github.io/pointblank/reference/geo.area.md): Get the area of each geometry of a column, as the column of a validation step
 - [geo.length](https://posit-dev.github.io/pointblank/reference/geo.length.md): Get the length of each geometry of a column, as the column of a validation step
