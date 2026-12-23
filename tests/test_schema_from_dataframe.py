@@ -403,19 +403,19 @@ class TestPresetDetection:
 
 class TestNumericRoleDetection:
     def test_latitude_float_column(self):
-        """Float column named 'lat' with values in [-90, 90] → latitude preset."""
+        """Float column named 'lat' with values in [-90, 90] → the float latitude preset."""
         df = pl.DataFrame({"lat": [40.7, 34.0, 51.5, -33.9, 48.8]})
         schema = Schema.from_table(df)
         field = _get_field(schema, "lat")
-        assert isinstance(field, StringField)
+        assert isinstance(field, FloatField)
         assert field.preset == "latitude"
 
     def test_longitude_float_column(self):
-        """Float column named 'longitude' with values in [-180, 180] → longitude preset."""
+        """Float column named 'longitude' with values in [-180, 180] → the float longitude preset."""
         df = pl.DataFrame({"longitude": [-74.0, -118.2, -0.1, 151.2, 2.3]})
         schema = Schema.from_table(df)
         field = _get_field(schema, "longitude")
-        assert isinstance(field, StringField)
+        assert isinstance(field, FloatField)
         assert field.preset == "longitude"
 
     def test_lat_out_of_bounds_no_preset(self):
@@ -836,7 +836,7 @@ class TestNullableLatLon:
         df = pl.DataFrame({"lat": [40.7, None, 51.5, None, -33.9]})
         schema = Schema.from_table(df)
         field = _get_field(schema, "lat")
-        assert isinstance(field, StringField)
+        assert isinstance(field, FloatField)
         assert field.preset == "latitude"
         assert field.nullable is True
         assert field.null_probability > 0
@@ -846,7 +846,7 @@ class TestNullableLatLon:
         df = pl.DataFrame({"longitude": [-74.0, None, 139.7, 13.4, None]})
         schema = Schema.from_table(df)
         field = _get_field(schema, "longitude")
-        assert isinstance(field, StringField)
+        assert isinstance(field, FloatField)
         assert field.preset == "longitude"
         assert field.nullable is True
 
