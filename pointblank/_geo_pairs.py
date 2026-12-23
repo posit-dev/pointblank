@@ -3061,13 +3061,14 @@ def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
         order_by=["pb_geo_kind_", ibis.desc("pb_geo_length_"), "pb_geo_x_", "pb_geo_y_"],
     )
     whole_line = ibis.window(group_by=f"{_A}k")
+    # (with `ifelse()`, since PostgreSQL can't cast a boolean to a bigint)
     kind = marks.pb_geo_kind_
     marks = marks.mutate(
         pb_geo_rank_=ibis.row_number().over(by_line),
-        pb_geo_points_=(kind == 1).cast("int64").sum().over(whole_line),
-        pb_geo_self_points_=(kind == 3).cast("int64").sum().over(whole_line),
-        pb_geo_meets_=(kind < 2).cast("int64").max().over(whole_line),
-        pb_geo_self_=(kind >= 2).cast("int64").max().over(whole_line),
+        pb_geo_points_=(kind == 1).ifelse(1, 0).sum().over(whole_line),
+        pb_geo_self_points_=(kind == 3).ifelse(1, 0).sum().over(whole_line),
+        pb_geo_meets_=(kind < 2).ifelse(1, 0).max().over(whole_line),
+        pb_geo_self_=(kind >= 2).ifelse(1, 0).max().over(whole_line),
     )
     found = marks.filter(marks.pb_geo_rank_ == 0)
     # (the length of a point, 0, isn't given to `_sql_area_text()`, whose logarithm PostgreSQL
