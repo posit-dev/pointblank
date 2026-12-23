@@ -2127,7 +2127,7 @@ def interrogate_within_spec(
             pb_is_good_1=nw.col(column).is_null() & na_pass,
             pb_is_good_2=(
                 col_expr.str.contains(f"^{pattern}$", literal=False)
-                & ~col_expr.str.contains("\n", literal=True)
+                & ~col_expr.str.contains("\n", literal=True).fill_null(False)
             ).fill_null(False),
         )
 
