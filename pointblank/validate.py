@@ -19088,7 +19088,9 @@ class Validate:
         decoded, is valid, and isn't empty, and that it isn't at (0, 0). A geometry is valid if
         it's valid in the sense of the OGC Simple Features standard, as `shapely.is_valid()` and
         the database's `ST_IsValid()` say: a polygon with a ring that crosses itself, for example,
-        isn't. In a geographic CRS (such as WGS 84), the coordinates must also be in
+        isn't. A line that crosses itself is valid, though; use
+        [`col_vals_geo_noded()`](`pointblank.Validate.col_vals_geo_noded`) to find it. In a
+        geographic CRS (such as WGS 84), the coordinates must also be in
         [-180, 180] for the longitude and [-90, 90] for the latitude, and no segment can jump
         across the antimeridian. Each row is a test unit.
 
@@ -21575,7 +21577,8 @@ class Validate:
         The `col_vals_geo_noded()` validation method checks that the lines of a column are
         *noded*: that wherever a line meets another, the point where they meet is one of its
         vertices (or, with `at="ends"`, one of its ends). A row fails when its line meets another
-        line anywhere else, or shares a stretch with one. Each row is a test unit.
+        line anywhere else, shares a stretch with one, or crosses itself where it has no vertex.
+        Each row is a test unit.
 
         Lines that form a network (roads, rivers, pipes, or power lines) are joined where they
         meet: a route can turn from one road onto another only at a vertex that's on both. Two
@@ -21589,13 +21592,17 @@ class Validate:
         it at a vertex of its own. Where two roads cross with no vertex on either, both fail. Two
         lines that share a stretch (a run of the same segments, rather than a point) both fail,
         whatever their vertices, and so do the copies of a line (the same line in more than one
-        row; `col_vals_geo_not_stacked()` finds them, with their rows). A line that crosses
-        itself isn't checked. With `segments=`, the lines of each segment are compared apart.
+        row; `col_vals_geo_not_stacked()` finds them, with their rows). Each line is checked
+        against itself too: a line that crosses itself with no vertex at the crossing fails, as
+        does a line that runs back over itself, while a line that passes through one of its own
+        vertices a second time passes, and so does a closed line (a ring), which meets itself only
+        at its ends. With `segments=`, the lines of each segment are compared apart.
 
         With `at="ends"`, the lines must meet only at their ends, as in a routing graph whose
         edges join only at its nodes. A line then fails when another meets it at any point but
         one of its ends, a vertex or not: two roads that cross at a vertex that's on both of them
-        fail, since neither is split there.
+        fail, since neither is split there. So does a line that meets itself anywhere but at its
+        ends.
 
         Lines that cross without meeting, such as a road on a bridge and the road under it, fail
         too, since their lines cross. Leave them out with `pre=`, e.g., on a column that marks
@@ -21612,7 +21619,9 @@ class Validate:
         line at (1, 1), not at a vertex`, or `crossing: meets lines at 3 points, first at (1, 1),
         none at a vertex` for a line that meets others at more than one), or the length of the
         stretch that it shares and where the stretch starts, at its lowest vertex (e.g.,
-        `crossing: shares 1.5 of a line, from (1, 0)`).
+        `crossing: shares 1.5 of a line, from (1, 0)`). For a line that meets only itself, it's
+        where (e.g., `crossing: crosses itself at (5, 5)`, or `crossing: overlaps itself for 6,
+        from (4, 0)` for a line that runs back over itself).
 
         Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
         The geometry column of a DuckDB or PostGIS table is compared in the database, with the
@@ -21746,6 +21755,34 @@ class Validate:
         King St, Yonge St, and Sherbourne St fail now as well: they cross other roads at vertices,
         but in the middle of their lines, so they aren't split where they meet. Only Jarvis St
         passes.
+
+        A line is checked against itself as well. Here, one road loops over itself with no vertex
+        where it crosses, a ring road is a closed line, and a spur runs out and back over itself:
+
+        ```{python}
+        roads = pl.DataFrame(
+            {
+                "road": ["Loop Rd", "Ring Rd", "Spur Rd"],
+                "geometry": [
+                    "LINESTRING (0 0, 10 10, 10 0, 0 10)",
+                    "LINESTRING (20 0, 30 0, 30 10, 20 10, 20 0)",
+                    "LINESTRING (40 0, 50 0, 44 0)",
+                ],
+            }
+        )
+
+        validation = (
+            pb.Validate(data=roads)
+            .col_vals_geo_noded(columns="geometry", format="wkt")
+            .interrogate()
+        )
+
+        validation.get_step_report(i=1)
+        ```
+
+        Loop Rd fails, since it crosses itself at (5, 5), where it has no vertex, and so does Spur
+        Rd, which runs back over 6 units of itself. Ring Rd passes: a closed line meets itself
+        only at its ends, its first and last points.
         """
 
         assertion_type = _get_fn_name()
@@ -40770,21 +40807,30 @@ def _create_geo_noded_note(
         return _note_html(text), text
 
     n_crossing = info.get("n_crossing", 0)
+    n_meeting = info.get("n_meeting", n_crossing)
+    n_self = info.get("n_self", 0)
     n_shared = info.get("n_shared", 0)
     n_copies = info.get("n_copies", 0)
     n_not_line = info.get("n_not_line", 0)
     where = "ends" if info.get("at") == "ends" else "vertices"
     if n_crossing:
-        has = "has" if n_crossing == 1 else "have"
-        shared = ""
-        if n_shared:
-            shares = "shares" if n_shared == 1 else "share"
-            shared = f" ({_plural(n_shared, 'row')} {shares} a stretch with another line)"
-        sentences = [
-            f"{_plural(n_crossing, 'row')} {has} a line that meets another line away from its "
-            f"{where}{shared}.",
-            NOTES_TEXT["geo_note_noded_fix"]["en"],
-        ]
+        sentences = []
+        if n_meeting:
+            has = "has" if n_meeting == 1 else "have"
+            shared = ""
+            if n_shared:
+                shares = "shares" if n_shared == 1 else "share"
+                shared = f" ({_plural(n_shared, 'row')} {shares} a stretch with another line)"
+            sentences.append(
+                f"{_plural(n_meeting, 'row')} {has} a line that meets another line away from its "
+                f"{where}{shared}."
+            )
+        if n_self:
+            has = "has" if n_self == 1 else "have"
+            sentences.append(
+                f"{_plural(n_self, 'row')} {has} a line that meets itself away from its {where}."
+            )
+        sentences.append(NOTES_TEXT["geo_note_noded_fix"]["en"])
     else:
         sentences = [f"Every line meets the other lines only at its {where}."]
     if n_copies:
@@ -41436,11 +41482,16 @@ def _geo_not_dangling_note_text(
 
 def _geo_noded_note_text(info: dict[str, Any], column: str, na_pass: bool, t: _GeoNoteText) -> str:
     n_crossing = info.get("n_crossing", 0)
+    n_meeting = info.get("n_meeting", n_crossing)
     ends = "_ends" if info.get("at") == "ends" else ""
     if n_crossing:
-        sentences = [t(f"noded{ends}", n=t.count(n_crossing))]
+        sentences = []
+        if n_meeting:
+            sentences.append(t(f"noded{ends}", n=t.count(n_meeting)))
         if info.get("n_shared", 0):
             sentences.append(t("noded_shared", n=t.count(info["n_shared"])))
+        if info.get("n_self", 0):
+            sentences.append(t(f"noded_self{ends}", n=t.count(info["n_self"])))
         sentences.append(t("noded_fix"))
     else:
         sentences = [t(f"noded_none{ends}")]
