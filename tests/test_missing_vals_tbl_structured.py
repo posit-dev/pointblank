@@ -232,3 +232,40 @@ class TestNonApplicableReasons:
         spec = {"age": pb.MissingSpec(reasons={-99: "not_asked", -98: "refused"})}
         html = pb.missing_vals_tbl(tbl, missing=spec).as_raw_html()
         assert "—" not in html
+
+
+def test_row_sectors_share_the_rows_evenly() -> None:
+    """A row count that doesn't divide by ten must not pile the leftover rows into the last sector."""
+    from pointblank.validate import _get_cut_points, _get_row_ranges
+
+    starts, ends = _get_row_ranges(cut_points=_get_cut_points(n_rows=19, n_cuts=9), n_rows=19)
+    sizes = [end - start + 1 for start, end in zip(starts, ends)]
+
+    assert sum(sizes) == 19
+    assert max(sizes) - min(sizes) <= 1
+
+
+def test_row_sectors_cover_every_row_once() -> None:
+    from pointblank.validate import _get_cut_points, _get_row_ranges
+
+    for n_rows in (10, 11, 19, 37, 100, 1234):
+        starts, ends = _get_row_ranges(
+            cut_points=_get_cut_points(n_rows=n_rows, n_cuts=9), n_rows=n_rows
+        )
+        covered = [row for start, end in zip(starts, ends) for row in range(start, end + 1)]
+        assert covered == list(range(1, n_rows + 1))
+
+
+def test_short_table_gets_one_sector_per_row() -> None:
+    """Ten sectors over six rows would leave four of them with an empty range like `1 - 0`."""
+    tbl = pb.missing_vals_tbl(pl.DataFrame({"x": list(range(6))}))
+    sectors = [col.var for col in tbl._boxhead if col.var != "columns"]
+
+    assert len(sectors) == 6
+
+
+def test_single_row_table_gets_one_sector() -> None:
+    tbl = pb.missing_vals_tbl(pl.DataFrame({"x": [1]}))
+    sectors = [col.var for col in tbl._boxhead if col.var != "columns"]
+
+    assert len(sectors) == 1

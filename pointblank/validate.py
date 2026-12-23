@@ -4220,8 +4220,9 @@ def missing_vals_tbl(
     # Get the number of rows in the table
     n_rows = get_row_count(data)
 
-    # Define the number of cut points for the missing values table
-    n_cut_points = 9
+    # Define the number of cut points for the missing values table. A table with fewer rows than
+    # sectors gets one sector per row, so no sector is left with an empty range.
+    n_cut_points = min(9, max(n_rows - 1, 0))
 
     # Get the cut points for the table preview
     cut_points = _get_cut_points(n_rows=n_rows, n_cuts=n_cut_points)
@@ -4312,8 +4313,9 @@ def missing_vals_tbl(
                     else:
                         col_missing_props.append(0)
 
-                # Handle the final sector (after last cut point)
-                if n_rows > cut_points[-1]:
+                # Handle the final sector (after last cut point). A table too short to be cut
+                # has none: its only sector is the one the loop above did not produce.
+                if cut_points and n_rows > cut_points[-1]:
                     start_row = cut_points[-1]
                     sector_size = n_rows - start_row
 
@@ -4403,7 +4405,7 @@ def missing_vals_tbl(
                         _is_missing(data[cut_points[-1] : n_rows][col]).sum()
                         / (n_rows - cut_points[-1])
                         * 100
-                        if n_rows > cut_points[-1]
+                        if cut_points and n_rows > cut_points[-1]
                         else 0
                     )
                 ]
@@ -4600,16 +4602,7 @@ def missing_vals_tbl(
         .cols_width(
             cases={
                 "columns": "200px",
-                "1": "30px",
-                "2": "30px",
-                "3": "30px",
-                "4": "30px",
-                "5": "30px",
-                "6": "30px",
-                "7": "30px",
-                "8": "30px",
-                "9": "30px",
-                "10": "30px",
+                **{sector: "30px" for sector in sector_list},
             }
         )
         .tab_spanner(label="Row Sector", columns=sector_list)
@@ -4694,11 +4687,9 @@ def _get_cut_points(n_rows: int, n_cuts: int) -> list[int]:
         A list of integer values that represent the cut points for the table.
     """
 
-    # Calculate the step size
-    step_size = n_rows // (n_cuts + 1)
-
-    # Get the cut points
-    cut_points = [step_size * i for i in range(1, n_cuts + 1)]
+    # Cut at the row nearest each equal share. Taking a fixed step instead puts every leftover
+    # row in the last sector (19 rows gave sectors of 1 and then a last one of 10).
+    cut_points = [round(n_rows * i / (n_cuts + 1)) for i in range(1, n_cuts + 1)]
 
     return cut_points
 
@@ -4721,6 +4712,10 @@ def _get_row_ranges(cut_points: list[int], n_rows: int) -> list[list[int]]:
         A list of lists that represent the row ranges for the table.
     """
     row_ranges = []
+
+    if not cut_points:
+        # A table too short to cut gets a single sector, and an empty one gets none
+        return [[1], [n_rows]] if n_rows else [[], []]
 
     for i in range(len(cut_points)):
         if i == 0:
