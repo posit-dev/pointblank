@@ -736,6 +736,34 @@ class TestGeneratePythonCodeForValidator:
         assert "col_vals_in_set" in code
         assert "col_vals_regex" in code
 
+    def test_code_reproduces_the_validation(self, tmp_path):
+        import pandas as pd
+        import pointblank as pb
+        from pointblank.mcp._utils import generate_python_code_for_validator
+
+        df = pd.DataFrame({"id": [1, 1, 3], "driver's age": [None, 20, 30]})
+        path = tmp_path / "data.csv"
+        df.to_csv(path, index=False)
+
+        v = (
+            pb.Validate(df, thresholds=pb.Thresholds(warning=0.5))
+            .col_vals_gt(columns="driver's age", value=25, na_pass=True)
+            .col_vals_eq(columns="id", value=1)
+            .rows_distinct(columns_subset="id")
+            .row_count_match(count=3)
+            .interrogate()
+        )
+        namespace = {}
+        exec(generate_python_code_for_validator(v, "v1", df_path=str(path)), namespace)
+        again = namespace["validation"]
+
+        # The code has every step, with its arguments and the thresholds
+        assert [step.assertion_type for step in again.validation_info] == [
+            step.assertion_type for step in v.validation_info
+        ]
+        assert again.n_failed() == v.n_failed() == {1: 1, 2: 1, 3: 2, 4: 0}
+        assert again.warning() == v.warning()
+
 
 class TestGetAvailableBackends:
     def test_returns_list_with_pandas(self):

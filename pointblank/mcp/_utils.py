@@ -1,6 +1,5 @@
 """Utility functions for the Pointblank MCP server."""
 
-import json
 import logging
 import math
 import re
@@ -266,112 +265,34 @@ def generate_python_code_for_validator(
     validator: pb.Validate, validator_id: str, df_path: Optional[str] = None
 ) -> str:
     """Generate Python code equivalent for reproducing the validation using fluent interface."""
-    code_lines = [
-        "# Generated Python code for Pointblank validation",
-        "import pointblank as pb",
-        "",
-        "# Load your data",
-    ]
-
     if df_path:
-        code_lines.extend(
-            [
-                f"# Original file: {df_path}",
-                f"df = pb.load_dataset('{df_path}')  # Adjust path as needed",
-            ]
-        )
+        load_lines = [f"# Original file: {df_path}", f"your_data = {df_path!r}"]
     else:
-        code_lines.extend(
-            [
-                "# Replace 'your_data.csv' with your actual data file",
-                "df = pb.load_dataset('your_data.csv')",
-            ]
-        )
+        load_lines = [
+            "# Replace 'your_data.csv' with your actual data file",
+            "your_data = 'your_data.csv'",
+        ]
 
-    validation_methods = []
+    # `to_code()` writes every step of the plan with all of its arguments; its code starts with the
+    # imports and ends by showing the plan, which is interrogated here instead
+    import_line = "import pointblank as pb\n"
+    std_imports, _, plan = validator.to_code().partition(import_line)
 
-    try:
-        json_report = validator.get_json_report()
-        validation_data = json.loads(json_report)
-
-        for step in validation_data:
-            assertion_type = step.get("assertion_type", "")
-            column = step.get("column", "")
-            values = step.get("values", None)
-
-            if assertion_type == "rows_distinct":
-                validation_methods.append("    .rows_distinct()")
-            elif assertion_type == "col_vals_not_null":
-                if column:
-                    validation_methods.append(f"    .col_vals_not_null(columns='{column}')")
-            elif assertion_type in ("col_vals_blank", "col_vals_not_blank"):
-                if column:
-                    na_pass = ", na_pass=True" if step.get("na_pass") else ""
-                    validation_methods.append(f"    .{assertion_type}(columns='{column}'{na_pass})")
-            elif assertion_type == "col_vals_between":
-                if column and values and len(values) >= 2:
-                    left, right = values[0], values[1]
-                    validation_methods.append(
-                        f"    .col_vals_between(columns='{column}', left={left}, right={right})"
-                    )
-            elif assertion_type == "col_vals_ge":
-                if column and values is not None:
-                    validation_methods.append(
-                        f"    .col_vals_ge(columns='{column}', value={values})"
-                    )
-            elif assertion_type == "col_vals_gt":
-                if column and values is not None:
-                    validation_methods.append(
-                        f"    .col_vals_gt(columns='{column}', value={values})"
-                    )
-            elif assertion_type == "col_vals_le":
-                if column and values is not None:
-                    validation_methods.append(
-                        f"    .col_vals_le(columns='{column}', value={values})"
-                    )
-            elif assertion_type == "col_vals_lt":
-                if column and values is not None:
-                    validation_methods.append(
-                        f"    .col_vals_lt(columns='{column}', value={values})"
-                    )
-            elif assertion_type == "col_vals_in_set":
-                if column and values:
-                    set_values = repr(values) if isinstance(values, list) else f"[{repr(values)}]"
-                    validation_methods.append(
-                        f"    .col_vals_in_set(columns='{column}', set={set_values})"
-                    )
-            elif assertion_type == "col_vals_regex":
-                if column and values:
-                    pattern = values if isinstance(values, str) else str(values)
-                    validation_methods.append(
-                        f"    .col_vals_regex(columns='{column}', pattern=r'{pattern}')"
-                    )
-            elif assertion_type == "col_vals_sql":
-                if isinstance(values, str):
-                    validation_methods.append(f"    .col_vals_sql(condition={values!r})")
-            elif assertion_type == "col_exists":
-                if column:
-                    cols = repr(column) if isinstance(column, list) else f"'{column}'"
-                    validation_methods.append(f"    .col_exists(columns={cols})")
-
-    except Exception as e:
-        validation_methods.append(f"    # Error reconstructing validation steps: {e}")
-        validation_methods.append("    # Please manually add your validation steps")
-
-    code_lines.extend(
+    return "\n".join(
         [
+            "# Generated Python code for Pointblank validation",
+            std_imports + import_line,
+            "# Load your data",
+            *load_lines,
             "",
-            "# Create validator, add validation steps, and interrogate",
-            "validator = (",
-            "    pb.Validate(df)",
+            "# Create the validation plan and interrogate",
+            plan.strip().removesuffix("\nvalidation"),
+            "validation.interrogate()",
+            "",
+            "# View HTML report",
+            "validation.get_tabular_report()",
         ]
     )
-    code_lines.extend(validation_methods)
-    code_lines.extend(
-        ["    .interrogate()", ")", "", "# View HTML report", "validator.get_tabular_report()"]
-    )
-
-    return "\n".join(code_lines)
 
 
 def generate_validation_report_html(validator: pb.Validate, validator_id: str) -> str:

@@ -121,9 +121,9 @@ async def test_full_validation_workflow(mcp_server, csv_file: str, tmp_path: Pat
 
         assert isinstance(python_code, str)
         assert "import pointblank as pb" in python_code
-        assert "pb.Validate(df)" in python_code
-        assert ".col_vals_not_null(columns='id')" in python_code
-        assert ".col_vals_lt(columns='age', value=10)" in python_code
+        assert "pb.Validate(" in python_code
+        assert '.col_vals_not_null(columns="id")' in python_code
+        assert '.col_vals_lt(columns="age", value=10)' in python_code
         assert ".interrogate()" in python_code
 
         # Verify instructions are provided
