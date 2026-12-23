@@ -241,7 +241,7 @@ class DataScan:
         if as_native.implementation.name == "IBIS" and as_native._level == "lazy":
             assert isinstance(as_native, LazyFrame)  # help mypy
 
-            ibis_native = as_native.to_native()
+            ibis_native = _with_geography_as_geometry(as_native.to_native())
 
             valid_conversion_methods = ("to_pyarrow", "to_pandas", "to_polars")
             for conv_method in valid_conversion_methods:
@@ -1429,6 +1429,31 @@ def _fmt_date_bound(value: Any) -> str:
     if time is not None:
         lines.append(f"<div>{time}</div>")
     return f"<div title='{html_escape(text)}' style='white-space: nowrap;'>{''.join(lines)}</div>"
+
+
+def _with_geography_as_geometry(native: Any) -> Any:
+    """
+    An Ibis table with its PostGIS geography columns cast to geometry, so that it can be collected
+    (Ibis reads a spatial column with `ST_AsEWKB()`, which PostGIS has only for geometries).
+    """
+    try:
+        import ibis
+
+        if ibis.get_backend(native).name != "postgres":
+            return native
+        schema = native.schema()
+        geographies = [
+            name
+            for name in schema.geospatial
+            if getattr(schema[name], "geotype", None) == "geography"
+        ]
+    except Exception:  # pragma: no cover
+        return native
+    if not geographies:
+        return native
+    from pointblank._geo_steps import _sql_geometry
+
+    return native.mutate(**{name: _sql_geometry(native[name], "postgres") for name in geographies})
 
 
 def _badge(
