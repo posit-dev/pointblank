@@ -1,7 +1,8 @@
 """
 The checks across rows of a geometry column: `col_vals_geo_not_overlapping()`,
-`col_vals_geo_coverage()`, `col_vals_geo_not_dangling()`, `col_vals_geo_noded()`, and
-`col_vals_geo_not_stacked()` of geometries with `within=`.
+`col_vals_geo_coverage()`, `col_vals_geo_not_dangling()`, `col_vals_geo_noded()`,
+`col_vals_geo_not_stacked()` of geometries with `within=`, and `col_vals_geo_not_isolated()` of
+geometries that aren't all points.
 
 A row's result depends on the other rows. For the overlaps, the pairs of rows that may meet are
 found first:
@@ -41,6 +42,11 @@ distinct geometries within `within` of each other (by `dwithin` in the `STRtree`
 grown by `within` in DuckDB, and by `ST_DWithin()` in PostGIS) are kept if each geometry's buffer
 of `within` covers the other (two points by their distance), and each geometry counts the rows of
 the ones it's near, with its own.
+
+The rows near each geometry of `col_vals_geo_not_isolated()` (when the column has a geometry that
+isn't a point; points take the grid join of `_geo_steps.py`) are found from the same pairs, kept
+by their distance, once each geometry is made valid (a line of one point becomes a point, which
+`dwithin` and `ST_DWithin()` would otherwise miss).
 
 The dangles are found from the ends of the parts of the distinct lines (other than closed parts,
 and the lines shared by more than one row, which touch their copies): each end is paired with the
@@ -1856,6 +1862,17 @@ def _near_copies(
     shapely, for geometries that each have `counts` rows. `found` gets what the note's locations
     are chosen from (see `_distinct_near_copies()`).
     """
+    found.update(keys=[], counts=[], pairs=set())
+    return _counted_rows(
+        geometries, counts, lambda geoms, n: _distinct_near_copies(geoms, n, within, found)
+    )
+
+
+def _counted_rows(geometries: Geometries, counts: Any, count: Callable[[Any, Any], Any]) -> Any:
+    """
+    The number of rows near each geometry, from `count(geoms, counts)` of the geometries that
+    aren't empty, and why a geometry can't be checked (`empty` or `undecodable`), with shapely.
+    """
     import numpy as np
 
     # pyrefly: ignore[missing-import]  # optional dependency
@@ -1864,7 +1881,6 @@ def _near_copies(
     values = geometries.values
     unusable = np.full(len(values), None, dtype=object)
     near = np.full(len(values), None, dtype=object)
-    found.update(keys=[], counts=[], pairs=set())
     present = np.flatnonzero([value is not None for value in values])
     geoms = values[present]
     if len(geoms):
@@ -1874,9 +1890,7 @@ def _near_copies(
         unusable[present] = flag
         rows = present[~empty]
         if len(rows):
-            near[rows] = _distinct_near_copies(
-                values[rows], np.asarray(counts)[rows], within, found
-            )
+            near[rows] = count(values[rows], np.asarray(counts)[rows])
     unusable[geometries.undecodable] = "undecodable"
     return {UNUSABLE_COLUMN: unusable, COUNT_COLUMN: near}
 
@@ -2008,13 +2022,26 @@ def _spread_out_geometries(
     return _with_countries(entries, in_lon_lat)
 
 
-def _sql_near_copies(
-    native: Any, column: str, backend: str, within: float, max_rows: int
-) -> tuple[Any, Callable[[int], list[tuple[str, int]]]]:
+def _sql_keys(backend: str) -> tuple[Callable[[Any], Any], Callable[[Any], Any]]:
     """
-    The table with the columns of `_near_copies()`, in the database, and a function that gives
-    the `n` geometries with the most rows near them, over `max_rows` (see `spread_out()`), by their
-    keys.
+    The key of a geometry in the database (its WKB, or EWKB in PostGIS), and the geometry of a key.
+    """
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    if backend == "postgres":
+        # (EWKB keeps the SRID, which PostGIS needs to compare geometries)
+        return _st("ST_AsEWKB", (G,), dt.binary), _st("ST_GeomFromEWKB", (dt.binary,), G)
+    return lambda g: _sql_wkb(g, backend), _st("ST_GeomFromWKB", (dt.binary,), G)
+
+
+def _sql_pairs_within(native: Any, column: str, backend: str, within: float) -> Any:
+    """
+    The pairs of the distinct geometries of a column (`_A`, by their keys, with their numbers of
+    rows in `{_A}n`) and its rows (`_B`) that may be within `within` of each other: by their bounds
+    grown by `within` in DuckDB, and by `ST_DWithin()` in PostGIS. Each side has its key (`k`), its
+    geometry, made valid (`g`), and whether it's a point (`point`); an empty geometry is never
+    paired.
     """
     import ibis
     import ibis.expr.datatypes as dt
@@ -2022,19 +2049,10 @@ def _sql_near_copies(
     G = dt.geometry
     raw = native[column]
     geometry = _sql_geometry(raw, backend)
-    if backend == "postgres":
-        # (EWKB keeps the SRID, which PostGIS needs to compare geometries)
-        key_of = _st("ST_AsEWKB", (G,), dt.binary)
-        from_key = _st("ST_GeomFromEWKB", (dt.binary,), G)
-    else:
-        key_of = lambda g: _sql_wkb(g, backend)  # noqa: E731
-        from_key = _st("ST_GeomFromWKB", (dt.binary,), G)
+    key_of, from_key = _sql_keys(backend)
     is_valid = _st("ST_IsValid", (G,), dt.boolean)
     make_valid = _st("ST_MakeValid", (G,), G)
     d_within = _st("ST_DWithin", (G, G, dt.float64), dt.boolean)
-    distance = _st("ST_Distance", (G, G), dt.float64)
-    buffer = _st("ST_Buffer", (G, dt.float64), G)
-    covers = _st("ST_Covers", (G, G), dt.boolean)
     is_empty = sql_function(backend, "is_empty", "boolean")
     no_geometry = ibis.null(G)
     no_bound = ibis.null("float64")
@@ -2084,7 +2102,64 @@ def _sql_near_copies(
             a[f"{_A}y_min"] - d <= b[f"{_B}y_max"],
             b[f"{_B}y_min"] <= a[f"{_A}y_max"] + d,
         ]
-    joined = a.join(b, on)
+    return a.join(b, on)
+
+
+def _sql_near_counts(joined: Any, near: Any) -> Any:
+    """
+    The number of rows of the pairs of `_sql_pairs_within()` that are `near`, by the key of `_A`.
+    """
+    import ibis
+
+    scored = joined.select(f"{_A}k", pb_geo_near_=near.fill_null(ibis.literal(False)))
+    one, zero = ibis.literal(1, type="int64"), ibis.literal(0, type="int64")
+    return scored.group_by(f"{_A}k").aggregate(
+        **{COUNT_COLUMN: cast(Any, ibis.ifelse(scored.pb_geo_near_, one, zero)).sum()}
+    )
+
+
+def _sql_with_counts(native: Any, column: str, backend: str, summed: Any) -> Any:
+    """
+    The rows of a table with the counts of `_sql_near_counts()` joined on their keys, in
+    `COUNT_COLUMN`, and `empty` in `UNUSABLE_COLUMN` for an empty geometry.
+    """
+    import ibis
+
+    geometry = _sql_geometry(native[column], backend)
+    key_of, _ = _sql_keys(backend)
+    is_empty = sql_function(backend, "is_empty", "boolean")
+    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
+    results = keyed.left_join(summed, keyed[_KEY_COLUMN] == summed[f"{_A}k"])
+    return results.select(
+        *[results[c] for c in native.columns],
+        **{
+            UNUSABLE_COLUMN: ibis.cases(
+                (is_empty(geometry), ibis.literal("empty")), else_=ibis.null("string")
+            ),
+            COUNT_COLUMN: results[COUNT_COLUMN],
+        },
+    )
+
+
+def _sql_near_copies(
+    native: Any, column: str, backend: str, within: float, max_rows: int
+) -> tuple[Any, Callable[[int], list[tuple[str, int]]]]:
+    """
+    The table with the columns of `_near_copies()`, in the database, and a function that gives
+    the `n` geometries with the most rows near them, over `max_rows` (see `spread_out()`), by their
+    keys.
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    _, from_key = _sql_keys(backend)
+    distance = _st("ST_Distance", (G, G), dt.float64)
+    buffer = _st("ST_Buffer", (G, dt.float64), G)
+    covers = _st("ST_Covers", (G, G), dt.boolean)
+    d = ibis.literal(float(within), type="float64")
+
+    joined = _sql_pairs_within(native, column, backend, within)
     ga, gb = joined[f"{_A}g"], joined[f"{_B}g"]
     # (the test is a column after the join, not a filter, which DuckDB would push into it)
     near = ibis.cases(
@@ -2092,11 +2167,7 @@ def _sql_near_copies(
         (joined[f"{_A}point"] & joined[f"{_B}point"], distance(ga, gb) <= d),
         else_=covers(buffer(ga, d), gb) & covers(buffer(gb, d), ga),
     )
-    scored = joined.select(f"{_A}k", pb_geo_near_=near.fill_null(ibis.literal(False)))
-    one, zero = ibis.literal(1, type="int64"), ibis.literal(0, type="int64")
-    summed = scored.group_by(f"{_A}k").aggregate(
-        **{COUNT_COLUMN: cast(Any, ibis.ifelse(scored.pb_geo_near_, one, zero)).sum()}
-    )
+    summed = _sql_near_counts(joined, near)
 
     def fetch(limit: int) -> list[tuple[str, int]]:
         # (by the key of each location, as `col_vals_geo_not_stacked()` gives it, which ties are
@@ -2114,18 +2185,7 @@ def _sql_near_copies(
         )
         return [(row["pb_geo_text_"], int(row[COUNT_COLUMN])) for row in top]
 
-    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
-    results = keyed.left_join(summed, keyed[_KEY_COLUMN] == summed[f"{_A}k"])
-    results = results.select(
-        *[results[c] for c in native.columns],
-        **{
-            UNUSABLE_COLUMN: ibis.cases(
-                (is_empty(geometry), ibis.literal("empty")), else_=ibis.null("string")
-            ),
-            COUNT_COLUMN: results[COUNT_COLUMN],
-        },
-    )
-    return results, fetch
+    return _sql_with_counts(native, column, backend, summed), fetch
 
 
 def near_copies(
@@ -2180,6 +2240,196 @@ def near_copies(
             return i == j or (i, j) in pairs
 
         return _spread_out_geometries(fetch, lambda _: near, in_lon_lat)
+
+    return results, in_memory_locations
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_not_isolated()` of geometries that aren't all points
+# ---------------------------------------------------------------------------------------------
+
+
+def _isolated(
+    geometries: Geometries, counts: Any, max_distance: float, found: dict[str, Any]
+) -> dict[str, Any]:
+    """
+    The number of rows whose geometry is within `max_distance` of each geometry (its own row
+    included), and why a geometry can't be checked (`empty` or `undecodable`), with shapely, for
+    geometries that each have `counts` rows. `found` gets what the note's locations are chosen from
+    (see `_distinct_isolated()`).
+    """
+    found.update(keys=[], counts=[], x=[], y=[])
+    return _counted_rows(
+        geometries, counts, lambda geoms, n: _distinct_isolated(geoms, n, max_distance, found)
+    )
+
+
+def _distinct_isolated(geoms: Any, counts: Any, max_distance: float, found: dict[str, Any]) -> Any:
+    """
+    The number of rows within `max_distance` of each of `geoms` (not empty), from the pairs of the
+    distinct ones (by their location's key, as `col_vals_geo_not_stacked()` gives it) that an
+    `STRtree` finds within `max_distance` of each other, once they're made valid (`dwithin` misses
+    a degenerate geometry, such as a line of one point, even near itself). `found` gets the key,
+    the count, and the lowest x and y of each distinct geometry.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    flat = shapely.normalize(shapely.force_2d(geoms))
+    keys, first, inverse = np.unique(
+        shapely.to_wkb(flat, hex=True).astype(object), return_index=True, return_inverse=True
+    )
+    inverse = inverse.reshape(-1)
+    weights = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(weights, inverse, counts)
+    distinct = flat[first]
+    bounds = shapely.bounds(distinct)
+    invalid = np.flatnonzero(~shapely.is_valid(distinct))
+    distinct[invalid] = shapely.make_valid(distinct[invalid])
+
+    # (the pairs come in both orders; a geometry's own rows are counted from its weight, since an
+    # infinite point isn't found near itself)
+    i, j = shapely.STRtree(distinct).query(distinct, predicate="dwithin", distance=max_distance)
+    other = i != j
+    total = weights.copy()
+    np.add.at(total, i[other], weights[j[other]])
+    found.update(
+        keys=keys.tolist(), counts=total.tolist(), x=bounds[:, 0].tolist(), y=bounds[:, 1].tolist()
+    )
+    return total[inverse].astype(object)
+
+
+def _isolated_entries(found: list[tuple[str, int]], in_lon_lat: bool) -> list[dict[str, Any]]:
+    """
+    The locations that the note lists, from the keys of the geometries with too few rows near them
+    and their numbers of rows (their own included).
+    """
+    from pointblank._geo import _shapely_or_none
+
+    shapely = _shapely_or_none()
+    entries = [(*_key_location(key, shapely), n - 1) for key, n in found]
+    return _with_countries(entries, in_lon_lat)
+
+
+def _sql_isolated(
+    native: Any, column: str, backend: str, max_distance: float, min_rows: int
+) -> tuple[Any, Callable[[], tuple[int, list[tuple[str, int]]]]]:
+    """
+    The table with the columns of `_isolated()`, in the database, and a function that gives the
+    number of the distinct geometries with too few rows near them and the keys and the numbers of
+    rows of the `STACKED_SHOWN` with the fewest (then by their lowest x and y and their keys).
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    _, from_key = _sql_keys(backend)
+    distance = _st("ST_Distance", (G, G), dt.float64)
+    x_min = sql_function(backend, "x_min", "float64")
+    y_min = sql_function(backend, "y_min", "float64")
+    d = ibis.literal(float(max_distance), type="float64")
+
+    joined = _sql_pairs_within(native, column, backend, max_distance)
+    # (the test is a column after the join, not a filter, which DuckDB would push into it)
+    near = (joined[f"{_A}k"] == joined[f"{_B}k"]) | (
+        distance(joined[f"{_A}g"], joined[f"{_B}g"]) <= d
+    )
+    summed = _sql_near_counts(joined, near)
+
+    def listing() -> tuple[int, list[tuple[str, int]]]:
+        # (by the key of each location, as `col_vals_geo_not_stacked()` gives it)
+        few = summed.filter(summed[COUNT_COLUMN] <= min_rows)
+        g = from_key(few[f"{_A}k"])
+        keyed = few.select(
+            COUNT_COLUMN,
+            pb_geo_text_=_sql_geometry_keys(g, backend, None)[KEY_COLUMN],
+            pb_geo_x_=x_min(g),
+            pb_geo_y_=y_min(g),
+        )
+        locations = keyed.group_by("pb_geo_text_").aggregate(
+            **{
+                COUNT_COLUMN: keyed[COUNT_COLUMN].min(),
+                "pb_geo_x_": keyed.pb_geo_x_.min(),
+                "pb_geo_y_": keyed.pb_geo_y_.min(),
+            }
+        )
+        n_locations = int(locations.count().to_pyarrow().as_py() or 0)
+        if not n_locations:
+            return 0, []
+        top = (
+            locations.order_by([COUNT_COLUMN, "pb_geo_x_", "pb_geo_y_", "pb_geo_text_"])
+            .limit(STACKED_SHOWN)
+            .to_pyarrow()
+            .to_pylist()
+        )
+        return n_locations, [(row["pb_geo_text_"], int(row[COUNT_COLUMN])) for row in top]
+
+    return _sql_with_counts(native, column, backend, summed), listing
+
+
+def isolated_counts(
+    nw_tbl: Any,
+    column: str,
+    max_distance: float,
+    min_rows: int,
+    format: str | None,
+    in_lon_lat: bool,
+) -> tuple[Any, Callable[[], tuple[int, list[dict[str, Any]]]]]:
+    """
+    The table with the number of rows within `max_distance` of each row's geometry (its own
+    included) in `COUNT_COLUMN` (null for a geometry that's missing, empty, or can't be decoded,
+    with why in `UNUSABLE_COLUMN`), for `col_vals_geo_not_isolated()` of geometries that aren't all
+    points, and a function that gives the number of the distinct geometries with no more than
+    `min_rows` rows near them and the `STACKED_SHOWN` of them with the fewest (then by their lowest
+    x and y), as `_isolated_locations()` gives them for points.
+    """
+    step = "col_vals_geo_not_isolated"
+    kind = geometry_kind(nw_tbl, column, step=step, format=format)
+    backend = None
+    if kind == SQL:
+        import ibis
+
+        backend = ibis.get_backend(nw_tbl.to_native()).name
+
+    if backend in SQL_BACKENDS:
+        results, fetch = _sql_isolated(nw_tbl.to_native(), column, backend, max_distance, min_rows)
+
+        def locations() -> tuple[int, list[dict[str, Any]]]:
+            n_locations, top = fetch()
+            return n_locations, _isolated_entries(top, in_lon_lat)
+
+        return nw.from_native(results), locations
+
+    found: dict[str, Any] = {}
+    results = with_geo_values(
+        nw_tbl,
+        column,
+        step=step,
+        added={UNUSABLE_COLUMN: "string", COUNT_COLUMN: "int64"},
+        compute=lambda geometries, counts: _isolated(geometries, counts, max_distance, found),
+        format=format,
+        counted=True,
+    )
+
+    def in_memory_locations() -> tuple[int, list[dict[str, Any]]]:
+        keys, counts, x, y = found["keys"], found["counts"], found["x"], found["y"]
+        few = [k for k in range(len(keys)) if counts[k] <= min_rows]
+        # (a missing bound, of a point with no coordinates, goes last)
+        order = sorted(
+            few,
+            key=lambda k: (
+                counts[k],
+                math.isnan(x[k]),
+                0.0 if math.isnan(x[k]) else x[k],
+                math.isnan(y[k]),
+                0.0 if math.isnan(y[k]) else y[k],
+                keys[k],
+            ),
+        )
+        top = [(keys[k], counts[k]) for k in order[:STACKED_SHOWN]]
+        return len(few), _isolated_entries(top, in_lon_lat)
 
     return results, in_memory_locations
 
