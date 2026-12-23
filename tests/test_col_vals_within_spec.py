@@ -1073,7 +1073,9 @@ def test_vin_validation_ibis_numeric_check_digit(backend, na_pass):
 def test_a_trailing_newline_fails_on_every_backend(frame, spec):
     """Python's `$` matches before a final newline and the Polars regex engine's does not, so a value
     ending in one used to pass on pandas and fail on Polars."""
-    tbl = frame({"value": ["1.2.3.4\n", "::1\n", "a@b.co\n", "00:1A:2B:3C:4D:5E\n", "https://a.co\n"]})
+    tbl = frame(
+        {"value": ["1.2.3.4\n", "::1\n", "a@b.co\n", "00:1A:2B:3C:4D:5E\n", "https://a.co\n"]}
+    )
 
     validation = Validate(data=tbl).col_vals_within_spec(columns="value", spec=spec).interrogate()
 
