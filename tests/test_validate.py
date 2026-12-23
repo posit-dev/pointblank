@@ -2811,6 +2811,25 @@ def test_col_vals_gt(request, tbl_fixture) -> None:
     assert validation_2.n_failed(i=1, scalar=True) == 0
 
 
+def test_col_vals_gt_all_null_object_column_counts_the_nulls() -> None:
+    import pandas as pd
+
+    # A pandas `object` column that only holds `None` was reported as a string,
+    # so the numeric check was skipped instead of failing. It holds no values,
+    # and the nulls should count as failures, as they do for a float column of
+    # NaN values and for the Polars and PyArrow backends.
+    df = pd.DataFrame({"x": [None, None]})
+
+    validation = Validate(df).col_vals_gt(columns="x", value=0).interrogate()
+
+    info = validation.validation_info[0]
+    assert info.n == 2
+    assert info.n_passed == 0
+    assert info.n_failed == 2
+    assert info.all_passed is False
+    assert info.eval_error is None
+
+
 @pytest.mark.parametrize("tbl_fixture", TBL_MISSING_LIST)
 def test_col_vals_lt(request, tbl_fixture) -> None:
     tbl = request.getfixturevalue(tbl_fixture)

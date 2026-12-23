@@ -1028,9 +1028,52 @@ def _column_test_prep(
 
     # Check if the column is of the allowed types. Raise a TypeError if not.
     if allowed_types:
+        dfn = _null_only_object_column_as_nulls(
+            dfn=dfn, column=column, allowed_types=allowed_types
+        )
         _check_column_type(dfn=dfn, column=column, allowed_types=allowed_types)
 
     return dfn
+
+
+def _null_only_object_column_as_nulls(
+    dfn: nw.DataFrame[Any] | nw.LazyFrame[Any],
+    column: str,
+    allowed_types: list[str],
+) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
+    """
+    Read a pandas object column that holds only nulls as a column of nulls.
+
+    Narwhals reports a pandas ``object`` column as a string column, so a column
+    that only holds ``None`` was refused by numeric checks with "Column 'x' is a
+    string". It is not a string: it has no values at all. Casting it to a null
+    numeric column lets the check count those nulls the way the pandas float,
+    Polars and PyArrow backends already do, instead of skipping the step.
+    """
+
+    if "numeric" not in allowed_types or "str" in allowed_types:
+        return dfn
+
+    if is_narwhals_lazyframe(dfn):
+        return dfn
+
+    if str(dfn.collect_schema().get(column)).lower() != "string":
+        return dfn
+
+    native = dfn.to_native()
+
+    if not type(native).__module__.startswith("pandas"):
+        return dfn
+
+    if str(native.dtypes[column]) != "object":
+        return dfn
+
+    if int(dfn.select(nw.col(column).is_null().sum()).item()) != len(dfn):
+        return dfn
+
+    return dfn.with_columns(
+        nw.new_series(column, [None] * len(dfn), nw.Float64(), backend=dfn.implementation)
+    )
 
 
 def _column_subset_test_prep(
