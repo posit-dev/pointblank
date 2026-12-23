@@ -32765,10 +32765,13 @@ class Validate:
             Options for customizing the header of the step report. The default is the `":default:"`
             value which produces a header with a standard title and set of details underneath. Aside
             from this default, free text can be provided for the header. This will be interpreted as
-            Markdown text and transformed internally to HTML. You can provide one of two templating
-            elements: `{title}` and `{details}`. The default header has the template
-            `"{title}{details}"` so you can easily start from that and modify as you see fit. If you
-            don't want a header at all, you can set `header=None` to remove it entirely.
+            Markdown text and transformed internally to HTML. You can provide any of three templating
+            elements: `{title}`, `{details}`, and `{map}`. The default header has the template
+            `"{title}{details}"` so you can easily start from that and modify as you see fit. The
+            report of a geospatial step with failing rows has the template `"{title}{details}{map}"`
+            instead, where `{map}` is a map of the failing rows (see the *Maps of Geospatial Steps*
+            section); use `header="{title}{details}"` to leave the map out. If you don't want a
+            header at all, you can set `header=None` to remove it entirely.
         limit
             The number of rows to display for those validation steps that check values in rows (the
             `col_vals_*()` validation steps). The default is `10` rows and the limit can be removed
@@ -32846,6 +32849,31 @@ class Validate:
           value and its age
         - [`specially()`](`pointblank.Validate.specially`): the number of passing and failing test
           units
+
+        Maps of Geospatial Steps
+        ------------------------
+        The report of a geospatial step that checks each row (e.g.,
+        [`col_vals_geo_valid()`](`pointblank.Validate.col_vals_geo_valid`) or
+        [`col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`)) has, when the
+        step has failing rows, a map of them under the header. It's a static SVG image:
+
+        - the failing rows are in red, with the row numbers of those shown in the table, and the
+          other rows near them are in grey
+        - the locations that the reasons in the `pb_reason_` column name (e.g., where a polygon
+          intersects itself) are small crosses
+        - longitudes and latitudes are drawn over the country boundaries, and projected
+          coordinates have a scale bar in the units of their CRS
+
+        The map covers the bulk of the table, so that a far-off row doesn't shrink the rest to a
+        dot. A failing row outside it is a marker at the map's edge that points towards it, with its
+        distance. Longitudes are shifted to [0, 360) when that's narrower (as for tracks across the
+        Pacific).
+
+        A map of a geometry column needs shapely, and one of a `pb.geo.point()` is drawn without it
+        (but with no country boundaries). The geometries of an in-memory table are all drawn (up to
+        5,000 other rows, sampled if there are more). For a DuckDB or PostGIS table, the map's
+        bounds are computed in the database, which sends only the rows in the map; other lazy
+        tables send their first 10,000 rows.
 
         Examples
         --------
@@ -33061,6 +33089,20 @@ class Validate:
                 notes=self.validation_info[i - 1].notes,
             )
 
+            # The map of the failing rows of a geospatial step (for the `{map}` of the header)
+            map_svg = ""
+            if (
+                assertion_type in _GEO_ROW_STEPS
+                and not all_passed
+                and isinstance(header, str)
+                and (header == ":default:" or "{map}" in header)
+            ):
+                from pointblank._geo_map import step_map
+
+                map_svg = step_map(
+                    step_data, column, extract, shown=limit, lang=lang, locale=locale
+                )
+
             step_report = _step_report_row_based(
                 assertion_type=assertion_type,
                 i=i,
@@ -33084,6 +33126,7 @@ class Validate:
                 lang=lang,
                 locale=locale,
                 dtype_labels=dtype_labels,
+                map_svg=map_svg,
             )
 
         elif assertion_type == "rows_distinct":
@@ -42509,6 +42552,7 @@ def _step_report_row_based(
     lang: str,
     locale: str = "en",
     dtype_labels: dict[str, str] | None = None,
+    map_svg: str = "",
 ) -> GT:
     # Determine whether the `lang` value represents a right-to-left language
     is_rtl_lang = lang in RTL_LANGUAGES
@@ -42801,8 +42845,8 @@ def _step_report_row_based(
         # Use commonmark to convert the header text to HTML
         header = cast(str, commonmark.commonmark(header))
 
-        # Place any templated text in the header
-        header = header.format(title=title, details=details)
+        # Place any templated text in the header (a passing step has no map)
+        header = header.format(title=title, details=details, map="")
 
         # Create the header with `header` string
         step_report = step_report.tab_header(title=md(header))
@@ -42929,15 +42973,16 @@ def _step_report_row_based(
         if header is None:
             return step_report
 
-        # Generate the default template text for the header when `":default:"` is used
+        # Generate the default template text for the header when `":default:"` is used (with the
+        # map of the failing rows of a geospatial step, if it has one)
         if header == ":default:":
-            header = "{title}{details}"
+            header = "{title}{details}{map}"
 
         # Use commonmark to convert the header text to HTML
         header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
-        header = header.format(title=title, details=details)
+        header = header.format(title=title, details=details, map=map_svg)
 
         # Create the header with `header` string
         step_report = step_report.tab_header(title=md(header))
@@ -43040,7 +43085,7 @@ def _step_report_rows_distinct(
         header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
-        header = header.format(title=title, details=details)
+        header = header.format(title=title, details=details, map="")
 
         # Create the header with `header` string
         step_report = step_report.tab_header(title=md(header))
@@ -43115,7 +43160,7 @@ def _step_report_rows_distinct(
         header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
-        header = header.format(title=title, details=details)
+        header = header.format(title=title, details=details, map="")
 
         # Create the header with `header` string
         step_report = step_report.tab_header(title=md(header))
@@ -43598,7 +43643,7 @@ def _step_report_summary(
     header = cast(str, commonmark.commonmark(header))
 
     # Place any templated text in the header
-    header = header.format(title=title, details=details)
+    header = header.format(title=title, details=details, map="")
 
     # Create the header with `header` string
     step_report = step_report.tab_header(title=md(header))
@@ -43914,7 +43959,7 @@ def _step_report_tbl_match(
 
     # Use commonmark to convert the header text to HTML, then place any templated text
     header = cast(str, commonmark.commonmark(header))
-    header = header.format(title=title, details=details)
+    header = header.format(title=title, details=details, map="")
 
     return step_report.tab_header(title=md(header))
 
@@ -44310,7 +44355,7 @@ def _step_report_schema(
     header = cast(str, commonmark.commonmark(header))
 
     # Place any templated text in the header
-    header = header.format(title=title, details=details)
+    header = header.format(title=title, details=details, map="")
 
     # Create the header with `header` string
     return step_report.tab_header(title=md(header))
