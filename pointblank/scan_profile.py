@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
+from numbers import Integral
 from typing import TYPE_CHECKING, Any, cast, ClassVar
 
 import narwhals as nw
@@ -368,8 +369,20 @@ class _DataProfile:  # TODO: feels redundant and weird
                         if d.get(key) is not None:  # pragma: no cover
                             d[key] = str(d[key])  # pragma: no cover
 
+        data: dict[str, Any] = transpose_dicts(cols)
+
+        if self.eager_backend.is_pandas_like():
+            import pandas as pd
+
+            for key, values in data.items():
+                # pandas makes integers beside a null `float64`, which rounds large ones, so those
+                # are given as nullable integers
+                ints = [int(v) for v in values if isinstance(v, Integral)]
+                if len(ints) < len(values) and any(abs(v) > 2**53 for v in ints):
+                    data[key] = pd.array(values, dtype="UInt64" if max(ints) >= 2**63 else "Int64")
+
         # the narwhals stub's `backend=` Literal omits SQLFRAME, so it's typed loosely here
-        return nw.from_dict(transpose_dicts(cols), backend=cast(Any, self.eager_backend))
+        return nw.from_dict(data, backend=cast(Any, self.eager_backend))
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<_DataProfile(table_name={self.table_name}, row_count={self.row_count}, columns={self.columns})>"

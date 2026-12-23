@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pandas as pd
 import polars as pl
 import pytest
 
@@ -306,3 +307,21 @@ def test_pandas_na_and_nat_stats_are_null(dtype):
     assert not scan.compare(scan).has_changes
     assert not any(c.stat_diffs for c in scan.compare(DataScan(df)).column_diffs)
     assert scan.summary_data["mean"].dtype == "float64"
+
+
+@pytest.mark.parametrize(
+    "dtype,low", [("int64", 2**53 + 1), ("Int64", 2**53 + 1), ("uint64", 2**64 - 3)]
+)
+def test_pandas_large_ints_stay_exact_beside_a_null(dtype, low):
+    # pandas makes integers beside a null `float64`, which has no exact value for these
+    df = pd.DataFrame(
+        {
+            "id": pd.Series([low, low + 2], dtype=dtype),
+            "flag": [True, False],
+            "empty": pd.Series([None, None], dtype="Int64"),
+        }
+    )
+    data = DataScan(df).summary_data
+
+    assert data["min"].dropna().tolist() == [low]
+    assert data["max"].dropna().tolist() == [low + 2]
