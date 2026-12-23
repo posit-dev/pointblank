@@ -3130,6 +3130,39 @@ def test_geopolars_native_types_in_extracts_and_reports(lazy):
     pb.missing_vals_tbl(tbl).as_raw_html()
 
 
+@pytest.mark.skipif(not POLARS_2, reason="GeoPolars needs Polars 2")
+@pytest.mark.parametrize("shape", ["points", "polygons"])
+def test_geopolars_native_types_in_a_data_scan(shape):
+    from pointblank.scan_profile import _GeometryProfile
+
+    scan = pb.DataScan(_native_table(shape))
+    assert scan.profile.skipped_columns == {}
+    profile = scan.profile.column_profiles[1]
+    assert profile.coltype == ("PointXY" if shape == "points" else "PolygonXY")
+    stats = {s.name: s.val for s in profile.statistics}
+    wkts = NATIVE_WKT[shape]
+    assert stats["n_missing"] == sum(wkt is None for wkt in wkts)
+    assert sum(stats["freqs"].values()) == sum(wkt is not None for wkt in wkts)
+    assert stats["crs"] == ("EPSG:4326" if shape == "points" else None)
+    restored = pb.DataScan.from_json(scan.to_json())
+    assert isinstance(restored.profile.column_profiles[1], _GeometryProfile)
+    restored.get_tabular_report().as_raw_html()
+
+
+@pytest.mark.parametrize("kind", [kind for kind in EVERY_KIND if kind != "wkt"])
+def test_data_scan_of_geometries_of_every_kind(kind):
+    # A geometry column of every kind has the statistics of the same geometries in a GeoDataFrame
+    def stats(tbl):
+        scan = pb.DataScan(tbl)
+        assert scan.profile.skipped_columns == {}
+        profile = next(prof for prof in scan.profile.column_profiles if prof.colname == "geom")
+        return {s.name: s.val for s in profile.statistics if s.name != "crs"}
+
+    found, expected = stats(_shapes_of_every_kind(kind)), stats(_shapes("geopandas"))
+    assert found.pop("freqs") == expected.pop("freqs")
+    assert found == pytest.approx(expected)
+
+
 # Columns of pandas' nullable and PyArrow-backed types (as `dtype_backend="pyarrow"` gives), whose
 # missing values are `pd.NA`, and a PyArrow dictionary (categorical) column
 NULLABLE_KINDS = [
@@ -3474,7 +3507,7 @@ def test_column_summary_of_a_geometry_column():
     shapes = gpd.GeoDataFrame({"a": [1, 2]}, geometry=[Point(0, 0), Point(1, 1)])
     html = pb.col_summary_tbl(shapes).as_raw_html()
     assert "GeoPandas" in html
-    assert "GEOMETRY" in html and "UNSUPPORTED TYPE" not in html
+    assert ">POINT 2</span>" in html and "UNSUPPORTED TYPE" not in html
     assert ">geometry<" in html
 
 
@@ -3551,10 +3584,25 @@ def test_column_summary_badges_of_database_tables():
     assert "DuckDB" in html and "UNSUPPORTED TYPE" not in html
 
 
+@pytest.mark.parametrize("kind", ["duckdb", "postgis", "postgis-geography"])
+def test_column_summary_of_a_geometry_column_of_a_database_table(kind):
+    pytest.importorskip("geopandas")
+    tbl = _geometry_table(kind, f"parcels_{uuid.uuid4().hex[:8]}", PARCELS_WKT)
+    scan = pb.DataScan(tbl)
+    assert scan.profile.skipped_columns == {}
+    stats = {s.name: s.val for s in scan.profile.column_profiles[1].statistics}
+    assert stats["freqs"] == {"Point": 1, "Polygon": 3}
+    # (the bowtie is invalid)
+    assert stats["n_missing"] == 1 and stats["n_empty"] == 1 and stats["n_invalid"] == 1
+    assert (stats["x_min"], stats["y_min"], stats["x_max"], stats["y_max"]) == (0, 0, 1, 1)
+    html = scan.get_tabular_report().as_raw_html()
+    assert ">POLYGON 3</span>" in html and "number of points" in html
+
+
 def test_column_summary_of_a_pandas_column_of_shapely_geometries():
     tbl = pd.DataFrame({"a": [1, 2], "geom": [Point(0, 0), Point(1, 1)]})
     html = pb.col_summary_tbl(tbl).as_raw_html()
-    assert "GEOMETRY" in html and "UNSUPPORTED TYPE" not in html
+    assert ">POINT 2</span>" in html and "UNSUPPORTED TYPE" not in html
 
 
 # ---------------------------------------------------------------------------
