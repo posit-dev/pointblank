@@ -1669,6 +1669,22 @@ SVG_ICONS_FOR_DATA_TYPES = {
         </g>
     </g>
 </svg>""",
+    "geometry": """<svg width="24px" viewBox="0 0 180 181" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="background: #FFFFFF; display: block; vertical-align: middle; margin: auto; padding-top: 0.5px;">
+    <title>geometry</title>
+    <g id="icon" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="geometry" transform="translate(4.000000, 4.339342)">
+            <rect id="square" stroke="#005F6E" stroke-width="4" fill="#0091A6" x="2" y="2" width="168" height="168" rx="8"></rect>
+            <polygon id="polygon" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round" points="52 44 124 58 132 118 84 130 40 100"></polygon>
+            <g id="vertices" fill="#FFFFFF">
+                <circle cx="52" cy="44" r="12"></circle>
+                <circle cx="124" cy="58" r="12"></circle>
+                <circle cx="132" cy="118" r="12"></circle>
+                <circle cx="84" cy="130" r="12"></circle>
+                <circle cx="40" cy="100" r="12"></circle>
+            </g>
+        </g>
+    </g>
+</svg>""",
     "object": """<svg width="24px" viewBox="0 0 180 181" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="background: #FFFFFF; display: block; vertical-align: middle; margin: auto; padding-top: 0.5px;">
     <title>object</title>
     <g id="icon" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
