@@ -123,7 +123,11 @@ def test_tracks_across_the_antimeridian_are_shifted():
     )
     # (every failing row is in the view, which spans the Pacific rather than the world)
     assert "M6 0L" not in svg
-    assert _texts(svg) == ["400, 401", "1380", "1603, 1606", "1889"]
+    # (rows 1888 and 1889 are of the same vessel at the same time, and which of them fails depends
+    # on how the backend orders them)
+    texts = _texts(svg)
+    assert texts[:3] == ["400, 401", "1380", "1603, 1606"] and texts[3] in ("1888", "1889")
+    assert len(texts) == 4
     width = float(re.search(r'<svg [^>]*width="([\d.]+)"', svg).group(1))
     height = float(re.search(r'<svg [^>]*height="([\d.]+)"', svg).group(1))
     assert max(width / 600, height / 380) == 1
