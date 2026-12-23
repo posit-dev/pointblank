@@ -1991,6 +1991,15 @@ def _value_code(value: Any) -> str:
     return repr(value)
 
 
+def _has_date(value: Any) -> bool:
+    """Check whether a value from a YAML config is or holds a date or datetime."""
+    if isinstance(value, datetime.date):
+        return True
+    if isinstance(value, dict):
+        value = [*value.keys(), *value.values()]
+    return isinstance(value, (list, tuple, set)) and any(_has_date(item) for item in value)
+
+
 def yaml_interrogate(
     yaml: Union[str, Path],
     set_tbl: Any = None,
@@ -3240,7 +3249,8 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             elif isinstance(value, list):
                 # Handle lists/tuples (like `set=` parameter)
                 param_parts.append(f"{key}={_literal_code(value)}")
-            elif isinstance(value, float):
+            elif isinstance(value, (float, datetime.date)):
+                # (a datetime is also a date; `str()` of either isn't Python code)
                 param_parts.append(f"{key}={_value_code(value)}")
             else:
                 # Handle complex objects (like polars/pandas expressions from python: blocks)
@@ -3299,6 +3309,10 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
         )
         if any(re.search(pattern, code) for code in python_sources)
     ]
+    # Dates and datetimes written in the YAML itself are written as `datetime.date()` (etc.) calls
+    date_keys = ("steps", "missing_specs", "ablation")
+    if "import datetime" not in std_imports and any(_has_date(config.get(k)) for k in date_keys):
+        std_imports.insert(0, "import datetime")
     if std_imports:
         imports = std_imports + [""] + imports
 
