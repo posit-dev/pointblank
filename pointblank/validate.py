@@ -4374,13 +4374,12 @@ def missing_vals_tbl(
         col_names = list(data.columns)
 
         # Helper function for DataFrame missing value calculation (Polars/Pandas)
-        def _calculate_missing_proportions_dataframe(is_polars: bool = False):
+        def _calculate_missing_proportions_dataframe():
             def _is_missing(col_data):
-                if not is_polars:
-                    # Pandas' `isnull()` already counts NaN as missing
-                    return col_data.isnull()
                 # A NaN in a float column counts as missing, as in `col_vals_null()` and the
-                # other checks for missing values
+                # other checks for missing values (Pandas' `isnull()` doesn't count one in a
+                # PyArrow-backed column)
+                col_data = nw.from_native(col_data, series_only=True)
                 if col_data.dtype.is_float():
                     return col_data.is_null() | col_data.is_nan()
                 return col_data.is_null()
@@ -4426,15 +4425,8 @@ def missing_vals_tbl(
 
         # Iterate over the cut points and get the proportion of missing values in each 'sector'
         # for each column
-        if "polars" in tbl_type:
-            missing_vals, missing_val_counts = _calculate_missing_proportions_dataframe(
-                is_polars=True
-            )
-
-        elif "pandas" in tbl_type:
-            missing_vals, missing_val_counts = _calculate_missing_proportions_dataframe(
-                is_polars=False
-            )
+        if "polars" in tbl_type or "pandas" in tbl_type:
+            missing_vals, missing_val_counts = _calculate_missing_proportions_dataframe()
 
         elif "pyspark" in tbl_type:
             from pyspark.sql.functions import col as pyspark_col
