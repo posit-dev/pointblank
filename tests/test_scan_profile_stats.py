@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import pandas as pd
+import polars as pl
+import pytest
+
+from pointblank import DataScan
 from pointblank.scan_profile_stats import (
     Stat,
     StatGroup,
@@ -287,3 +292,36 @@ def test_stat_expr_attributes_exist():
     assert isinstance(FreqStat.expr, nw.Expr)
     assert isinstance(NMissing.expr, nw.Expr)
     assert isinstance(NUnique.expr, nw.Expr)
+
+
+@pytest.mark.parametrize("dtype", ["Float64", "double[pyarrow]"])
+def test_pandas_na_and_nat_stats_are_null(dtype):
+    # pandas gives `NA` or `NaT` for the statistics of an all-missing column, which used to make
+    # `compare()` raise and to turn the statistics of the other columns into text
+    df = pl.DataFrame(
+        {"n": [1.25, 2.5], "empty": [None, None], "date": [None, None]},
+        schema={"n": pl.Float64, "empty": pl.Float64, "date": pl.Datetime("ns")},
+    )
+    scan = DataScan(df.to_pandas().astype({"n": dtype, "empty": dtype}))
+
+    assert not scan.compare(scan).has_changes
+    assert not any(c.stat_diffs for c in scan.compare(DataScan(df)).column_diffs)
+    assert scan.summary_data["mean"].dtype == "float64"
+
+
+@pytest.mark.parametrize(
+    "dtype,low", [("int64", 2**53 + 1), ("Int64", 2**53 + 1), ("uint64", 2**64 - 3)]
+)
+def test_pandas_large_ints_stay_exact_beside_a_null(dtype, low):
+    # pandas makes integers beside a null `float64`, which has no exact value for these
+    df = pd.DataFrame(
+        {
+            "id": pd.Series([low, low + 2], dtype=dtype),
+            "flag": [True, False],
+            "empty": pd.Series([None, None], dtype="Int64"),
+        }
+    )
+    data = DataScan(df).summary_data
+
+    assert data["min"].dropna().tolist() == [low]
+    assert data["max"].dropna().tolist() == [low + 2]
