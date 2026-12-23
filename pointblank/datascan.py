@@ -25,13 +25,15 @@ from pointblank._utils_html import (
 from pointblank.scan_profile import (
     ColumnProfile,
     _as_physical,
+    _BoolProfile,
     _DataProfile,
     _DateProfile,
+    _GeometryProfile,
     _NumericProfile,
     _StringProfile,
     _TypeMap,
 )
-from pointblank.scan_profile_stats import COLUMN_ORDER_REGISTRY
+from pointblank.scan_profile_stats import COLUMN_ORDER_REGISTRY, GEOMETRY_STAT_REGISTRY
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -43,36 +45,6 @@ if TYPE_CHECKING:
 
 
 __all__ = ["DataScan", "DataScanDiff", "col_summary_tbl"]
-
-
-# The type of a geometry column that isn't summarized: `geometry` (GeoPandas), or a GeoPolars type
-# (e.g., `PointXY` or `MultiPolygonXYZ`)
-_GEOMETRY_TYPE = re.compile(
-    r"geometry|(?:Multi)?(?:Point|LineString|Polygon)(?:XY|XYZ|XYM|XYZM)?|GeometryCollection\w*"
-    r"|Geometry(?:XY|XYZ|XYM|XYZM)?|Wkb|Wkt|Box(?:XY|XYZ)?"
-)
-
-
-def _skipped_column_type(data: Any, column: str, dtype: Any) -> str:
-    """
-    The type of a column that isn't summarized, as it's shown in the report: `geometry` for a
-    GeoPandas geometry column (or a pandas column of shapely geometries), and the GeoPolars type of
-    a GeoPolars one (e.g., `PointXY`), which Narwhals gives as `Unknown` (or `Object`); otherwise,
-    the column's dtype.
-    """
-    if not isinstance(dtype, (nw.Unknown, nw.Object)):
-        return str(dtype)
-    from pointblank._geo import GEOARROW, GEOSERIES, _native_kind
-
-    kind = _native_kind(data, column)
-    if kind == GEOSERIES:
-        return "geometry"
-    native = data.to_native()
-    if kind == GEOARROW and hasattr(native, "collect_schema"):
-        # (e.g., `PointXY(meta={"crs":"EPSG:4326"})`, without its metadata)
-        name = str(native.collect_schema()[column]).split("(")[0]
-        return name if _GEOMETRY_TYPE.fullmatch(name) else "geometry"
-    return "geometry" if kind == GEOARROW else str(dtype)
 
 
 class DataScan:
@@ -158,14 +130,37 @@ class DataScan:
     For Boolean columns, `freqs` gives the number of `True` and `False` values (as a dictionary,
     e.g., `{"True": 9, "False": 4}`). The report shows these as percentages.
 
+    Statistics for Geometry Columns
+    -------------------------------
+    For geometry columns, the following statistics are provided (they need the shapely package,
+    without which a geometry column has `n_missing`, `n_unique` and `crs` only):
+
+    - `freqs`: the number of geometries of each type (as a dictionary, e.g.,
+    `{"Point": 12, "Polygon": 3}`)
+    - `n_empty`: the number of empty geometries (e.g., `POINT EMPTY`)
+    - `n_invalid`: the number of invalid geometries (e.g., a polygon that crosses itself)
+    - `x_min`, `y_min`, `x_max`, `y_max`: the bounds of all the geometries
+    - `crs`: the coordinate reference system of the column (e.g., `"EPSG:4326"`), if it has one
+    - `mean`, `std`, `min`, `p05`, `q_1`, `median`, `q_3`, `p95`, `max` and `iqr`: the statistics
+    of the number of points of each geometry, as those of a string column describe the lengths of
+    the strings
+
+    The report shows the statistics of the points in the number columns. The geometry types, the
+    empty and invalid geometries, the bounds and the CRS go on a line of badges under the column's
+    name.
+
     Supported Column Types
     ----------------------
     Numeric columns (integers, floats and decimals), string columns (including categorical and
-    enum columns), date, datetime and time columns, and Boolean columns are summarized. Columns of
-    other types (e.g., lists, arrays, structs, durations and binary data) can't be summarized, so
-    they're listed in the report with no statistics, and in the JSON under `skipped_columns`.
-    pandas stores decimals, times, and Booleans with missing values as `object` columns, which
-    can't be summarized either.
+    enum columns), date, datetime and time columns, Boolean columns, and geometry columns are
+    summarized. A geometry column is the geometry column of a GeoPandas table (or a pandas column
+    of shapely geometries), a geometry or geography column of an Ibis table (e.g., in DuckDB or
+    PostGIS), a column of a GeoArrow extension type (e.g., `geoarrow.wkb`, in PyArrow or Polars),
+    or a binary column all of whose values are WKB (finding that out needs shapely). A string
+    column of WKT stays a string column. Columns of other types (e.g., lists, arrays, structs,
+    durations and other binary data) can't be summarized, so they're listed in the report with no
+    statistics, and in the JSON under `skipped_columns`. pandas stores decimals, times, and
+    Booleans with missing values as `object` columns, which can't be summarized either.
 
     Returns
     -------
@@ -246,7 +241,7 @@ class DataScan:
         if as_native.implementation.name == "IBIS" and as_native._level == "lazy":
             assert isinstance(as_native, LazyFrame)  # help mypy
 
-            ibis_native = as_native.to_native()
+            ibis_native = _with_geography_as_geometry(as_native.to_native())
 
             valid_conversion_methods = ("to_pyarrow", "to_pandas", "to_polars")
             for conv_method in valid_conversion_methods:
@@ -290,9 +285,13 @@ class DataScan:
             try:
                 prof: type[ColumnProfile] = _TypeMap.fetch_profile(native_dtype)
             except NotImplementedError:
-                profile.skipped_columns[column] = _skipped_column_type(
-                    self.nw_data, column, native_dtype
-                )
+                # A geometry column has a type that other columns have too (e.g., `Binary`), so
+                # it's found from its values
+                geometry_profile = _GeometryProfile.from_column(self.nw_data, column, native_dtype)
+                if geometry_profile is None:
+                    profile.skipped_columns[column] = str(native_dtype)
+                else:
+                    profile.column_profiles.append(geometry_profile)
                 continue
 
             # NaN is treated as missing: it's counted in `n_missing` and left out of the other
@@ -406,8 +405,11 @@ class DataScan:
         and time columns, `Min` and `Max` give the earliest and latest values, with the date and
         the time on lines of their own; the time is shown to the second, and hovering over a value
         shows it in full. Boolean columns show the percentages of `True` and `False` values in
-        place of the number of distinct values. Columns of unsupported types are listed with an
-        *unsupported type* badge and no statistics.
+        place of the number of distinct values. For geometry columns, the statistics describe the
+        number of points of each geometry, and a line of badges under the column's name gives the
+        count of each geometry type, the numbers of empty and invalid geometries (if there are
+        any), the bounds (hovering over them shows them in full) and the CRS. Columns of
+        unsupported types are listed with an *unsupported type* badge and no statistics.
 
         Parameters
         ----------
@@ -479,6 +481,12 @@ class DataScan:
 
         data: DataFrame = self.profile.as_dataframe(strict=False)
 
+        # The statistics of geometry columns other than those of their points are shown as badges
+        # under the column name, not as columns
+        data = data.drop(
+            [stat.name for stat in GEOMETRY_STAT_REGISTRY if stat.name in data.columns]
+        )
+
         ## Remove all null columns:
         all_null: list[str] = []
         for stat_name in data.iter_columns():
@@ -522,7 +530,15 @@ class DataScan:
         ## Final Formatting:
         # (the column name and type are escaped since they go into HTML; e.g., an Ibis type can
         # be `array<int64>`)
+        # (the rows of `data` follow the order of `column_profiles`)
+        _backend = cast(Any, self.profile.eager_backend)
+        geometry_badges = [
+            _geometry_badges(prof) if isinstance(prof, _GeometryProfile) else ""
+            for prof in self.profile.column_profiles
+        ]
         formatted_data = data.with_columns(
+            nw.new_series("__geometry_badges", geometry_badges, nw.String(), backend=_backend)
+        ).with_columns(
             colname=nw.concat_str(
                 nw.lit(
                     "<div style='font-size: 13px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;'>"
@@ -531,6 +547,7 @@ class DataScan:
                 nw.lit("</div><div style='font-size: 11px; color: gray;'>"),
                 _html_escape_expr(nw.col("coltype")),
                 nw.lit("</div>"),
+                nw.col("__geometry_badges"),
             ),
             __frac_n_unique=nw.col("n_unique") / nw.lit(self.profile.row_count),
             __frac_n_missing=nw.col("n_missing") / nw.lit(self.profile.row_count),
@@ -540,7 +557,6 @@ class DataScan:
         # dates, or of integers and floats), so their cells are made here from each column's
         # profile (the rows of `data` follow the order of `column_profiles`): a date-like value
         # goes over one or two lines, and a number is formatted as `fmt_number()` would format it
-        _backend = cast(Any, self.profile.eager_backend)
         for stat_name in [c for c in ("min", "max") if c in present_stat_cols]:
             cells: list[str | None] = []
             for prof in self.profile.column_profiles:
@@ -591,20 +607,21 @@ class DataScan:
                 ),
             )
             # TODO: Should be able to use selectors for this
-            .drop("__frac_n_unique", "__frac_n_missing", "coltype")
+            .drop("__frac_n_unique", "__frac_n_missing", "__geometry_badges", "coltype")
         )
 
         if "freqs" in formatted_data.columns:  # TODO: don't love this arbitrary check
             # Build the T/F summary for boolean columns straight from each column's profile.
             # The `freqs` dict only has keys for the values present (e.g., `{"True": 3}` for an
             # all-`True` column), so a missing key is a count of zero. The rows of `data` follow
-            # the order of `column_profiles`.
+            # the order of `column_profiles`. (The `freqs` of a geometry column, the count of each
+            # geometry type, are shown as badges.)
             bool_unique_html: list[str | None] = []
             # (a table without rows has no values of either kind, and no row count to divide by)
             n_rows = self.profile.row_count or 1
             for prof in self.profile.column_profiles:
                 freqs = next((stat.val for stat in prof.statistics if stat.name == "freqs"), None)
-                if not isinstance(freqs, dict):
+                if not isinstance(prof, _BoolProfile) or not isinstance(freqs, dict):
                     bool_unique_html.append(None)
                     continue
                 pct_true, pct_false = _fmt_frac(
@@ -712,6 +729,16 @@ class DataScan:
             gt_tbl = gt_tbl.tab_source_note(
                 source_note="For string columns, the statistics describe the lengths of the strings."
             )
+        if any(
+            isinstance(prof, _GeometryProfile) and any(s.name == "mean" for s in prof.statistics)
+            for prof in self.profile.column_profiles
+        ):
+            gt_tbl = gt_tbl.tab_source_note(
+                source_note=(
+                    "For geometry columns, the statistics describe the number of points of each "
+                    "geometry."
+                )
+            )
 
         # If the version of `great_tables` is `>=0.17.0` then disable Quarto table processing
         if version("great_tables") >= "0.17.0":
@@ -728,22 +755,13 @@ class DataScan:
         """
         skipped = self.profile.skipped_columns
 
-        def badge(coltype: str) -> str:
-            # (a geometry column isn't summarized, but its type is known)
-            text = "GEOMETRY" if _GEOMETRY_TYPE.fullmatch(coltype) else "UNSUPPORTED TYPE"
-            return (
-                "<span style='display: inline-block; margin-top: 2px; padding: 1px 5px; "
-                "border-radius: 3px; background-color: #EEEEEE; color: #666666; font-size: 9px; "
-                f"font-weight: 600; white-space: nowrap;'>{text}</span>"
-            )
-
         skipped_rows: dict[str, list[Any]] = {c: [None] * len(skipped) for c in data.columns}
         skipped_rows["icon"] = [_TypeMap.fetch_icon(None)] * len(skipped)  # the `object` icon
         skipped_rows["colname"] = [
             "<div style='font-size: 13px; white-space: nowrap; text-overflow: ellipsis; "
             f"overflow: hidden;'>{html_escape(name, quote=False)}</div>"
             f"<div style='font-size: 11px; color: gray;'>{html_escape(coltype, quote=False)}</div>"
-            f"{badge(coltype)}"
+            f"{_badge('UNSUPPORTED TYPE')}"
             for name, coltype in skipped.items()
         ]
         backend = cast(Any, self.profile.eager_backend)
@@ -1058,7 +1076,8 @@ class DataScan:
         profile.skipped_columns = dict(meta.get("skipped_columns", {}))
 
         stat_class_map: dict[str, type] = {
-            stat_cls.name: stat_cls for stat_cls in COLUMN_ORDER_REGISTRY
+            stat_cls.name: stat_cls
+            for stat_cls in (*COLUMN_ORDER_REGISTRY, *GEOMETRY_STAT_REGISTRY)
         }
 
         for col_entry in col_entries:
@@ -1412,6 +1431,95 @@ def _fmt_date_bound(value: Any) -> str:
     return f"<div title='{html_escape(text)}' style='white-space: nowrap;'>{''.join(lines)}</div>"
 
 
+def _with_geography_as_geometry(native: Any) -> Any:
+    """
+    An Ibis table with its PostGIS geography columns cast to geometry, so that it can be collected
+    (Ibis reads a spatial column with `ST_AsEWKB()`, which PostGIS has only for geometries).
+    """
+    try:
+        import ibis
+
+        if ibis.get_backend(native).name != "postgres":
+            return native
+        schema = native.schema()
+        geographies = [
+            name
+            for name in schema.geospatial
+            if getattr(schema[name], "geotype", None) == "geography"
+        ]
+    except Exception:  # pragma: no cover
+        return native
+    if not geographies:
+        return native
+    from pointblank._geo_steps import _sql_geometry
+
+    return native.mutate(**{name: _sql_geometry(native[name], "postgres") for name in geographies})
+
+
+def _badge(
+    text: str,
+    *,
+    title: str | None = None,
+    background: str = "#EEEEEE",
+    color: str = "#666666",
+) -> str:
+    """Get the HTML of a small badge under a column's name in the report."""
+    title_attr = f" title='{html_escape(title)}'" if title else ""
+    return (
+        f"<span{title_attr} style='display: inline-block; margin-top: 2px; margin-right: 3px; "
+        f"padding: 1px 5px; border-radius: 3px; background-color: {background}; color: {color}; "
+        f"font-size: 9px; font-weight: 600; white-space: nowrap;'>{html_escape(text)}</span>"
+    )
+
+
+def _fmt_geometry_bound(value: float) -> str:
+    return f"{value:.6g}"
+
+
+def _geometry_badges(prof: ColumnProfile) -> str:
+    """
+    Get the HTML of the badges of a geometry column: the count of each geometry type, the numbers
+    of empty and invalid geometries (if there are any), the bounds and the CRS. Without shapely,
+    only the numbers of missing and unique values are known, and a `GEOMETRY` badge is shown.
+    """
+    stats = {stat.name: stat.val for stat in prof.statistics}
+    freqs = stats.get("freqs")
+    if not isinstance(freqs, dict):
+        return _badge("GEOMETRY")
+
+    teal = {"background": "#E0F2F4", "color": "#00606E"}
+    badges = [
+        _badge(f"{name.upper()} {count:,}", **teal)
+        for name, count in freqs.items()
+        if count is not None
+    ]
+    if stats.get("n_empty"):
+        badges.append(_badge(f"EMPTY {stats['n_empty']:,}"))
+    if stats.get("n_invalid"):
+        badges.append(
+            _badge(f"INVALID {stats['n_invalid']:,}", background="#FDE8E8", color="#B3261E")
+        )
+    bounds = [stats.get(name) for name in ("x_min", "y_min", "x_max", "y_max")]
+    if all(isinstance(value, numbers.Real) for value in bounds):
+        x_min, y_min, x_max, y_max = cast(list[float], bounds)
+        title = f"x_min={x_min}, y_min={y_min}, x_max={x_max}, y_max={y_max}"
+        badges.append(
+            _badge(
+                f"X {_fmt_geometry_bound(x_min)} … {_fmt_geometry_bound(x_max)}",
+                title=title,
+            )
+        )
+        badges.append(
+            _badge(
+                f"Y {_fmt_geometry_bound(y_min)} … {_fmt_geometry_bound(y_max)}",
+                title=title,
+            )
+        )
+    if stats.get("crs"):
+        badges.append(_badge(str(stats["crs"])))
+    return "<div style='line-height: 1;'>" + "".join(badges) + "</div>"
+
+
 def _assign_type_from_coltype(prof: ColumnProfile) -> None:
     type_enum = _TypeMap.from_dtype(prof.coltype)
     if type_enum is not None:
@@ -1555,8 +1663,11 @@ def _extract_numeric_values(scan: DataScan, colname: str) -> list[float] | None:
 
 
 def _extract_categorical_freqs(scan: DataScan, colname: str) -> dict[str, int] | None:
-    """Extract value frequency counts from a scan's raw data."""
-    if scan.nw_data is None:
+    """
+    Extract value frequency counts from a scan's raw data (or, for a geometry column, the count of
+    each geometry type).
+    """
+    if scan.nw_data is None or isinstance(_get_col_profile(scan, colname), _GeometryProfile):
         stats = {s.name: s.val for s in _get_col_profile(scan, colname).statistics}
         stat_freqs: Any = stats.get("freqs")
         if isinstance(stat_freqs, dict):
@@ -2171,6 +2282,7 @@ def col_summary_tbl(data: Any, tbl_name: str | None = None) -> GT:
         - measures of missingness and distinctness
         - descriptive stats and quantiles
         - statistics for datetime columns
+        - statistics for geometry columns
 
     The summary table is returned as a GT object, which can be displayed in a notebook or saved to
     an HTML file.
@@ -2197,10 +2309,17 @@ def col_summary_tbl(data: Any, tbl_name: str | None = None) -> GT:
     Supported Column Types
     ----------------------
     Numeric columns (integers, floats and decimals), string columns (including categorical and
-    enum columns), date, datetime and time columns, and Boolean columns are summarized. Columns of
-    other types (e.g., lists, arrays, structs, durations and binary data) can't be summarized, so
-    they get a row marked *unsupported type* with no statistics. pandas stores decimals, times,
-    and Booleans with missing values as `object` columns, which can't be summarized either.
+    enum columns), date, datetime and time columns, Boolean columns, and geometry columns are
+    summarized. A geometry column is the geometry column of a GeoPandas table (or a pandas column
+    of shapely geometries), a geometry or geography column of an Ibis table, a column of a
+    GeoArrow extension type, or a binary column all of whose values are WKB. Its row shows the
+    statistics of the number of points of each geometry, with badges under the column's name for
+    the geometry types, the empty and invalid geometries, the bounds and the CRS (see the
+    *Statistics for Geometry Columns* section of [`DataScan`](`pointblank.DataScan`)). Columns of
+    other types (e.g., lists, arrays, structs, durations and other binary data) can't be
+    summarized, so they get a row marked *unsupported type* with no statistics. pandas stores
+    decimals, times, and Booleans with missing values as `object` columns, which can't be
+    summarized either.
 
     Supported Input Table Types
     ---------------------------
