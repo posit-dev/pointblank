@@ -2059,6 +2059,19 @@ class LocaleGenerator:
         lon_max = location.get("lon_max", 180)
         return f"{self.rng.uniform(lon_min, lon_max):.6f}"
 
+    def location_bounds(self) -> tuple[float, float, float, float]:
+        """
+        The bounding box `(lon_min, lat_min, lon_max, lat_max)` of the current location, as
+        `latitude()` and `longitude()` draw from it (the whole world if it has none).
+        """
+        location = self._get_current_location()
+        return (
+            float(location.get("lon_min", -180)),
+            float(location.get("lat_min", -90)),
+            float(location.get("lon_max", 180)),
+            float(location.get("lat_max", 90)),
+        )
+
     # =========================================================================
     # Company / Employer coherence
     # =========================================================================
