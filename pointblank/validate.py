@@ -21844,42 +21844,48 @@ class Validate:
         dimension: str | None = None,
     ) -> Validate:
         """
-        Validate whether each point has other rows' points near it.
+        Validate whether each geometry has other rows' geometries near it.
 
         The `col_vals_geo_not_isolated()` validation method checks that at least `min_rows=` other
-        rows have a point within `max_distance=` of each row's point. A row fails when fewer rows
-        than that are near it. Each row is a test unit.
+        rows have a geometry within `max_distance=` of each row's geometry. A row fails when fewer
+        rows than that are near it. Each row is a test unit.
 
         A point far from all the others is often a fault that no check of the row alone can find:
         a customer geocoded to a town of the same name in another country, a reading with its
         longitude and latitude in the wrong columns that still lands on land, or a vehicle's
         position that jumps to a default point. Each of those is a valid point, often in a valid
-        country, but it's alone, while the rows of the table are all near one another. The step's
+        country, but it's alone, while the rows of the table are all near one another. So is a
+        parcel or a road drawn in the wrong coordinate system among the others of a map. The step's
         note lists up to 5 of the failing locations, with the country of the bundled boundaries
         that each one is in (with shapely, for coordinates in longitude and latitude).
 
-        Points are near each other when the distance between them is no more than `max_distance=`.
-        Rows at the same location count as each other's neighbours, so two rows at one point far
-        from the others both pass with the default, `min_rows=1`; `col_vals_geo_not_stacked()`
-        finds the rows that share a location, and the two steps are often used together. With a
-        higher `min_rows=`, a row needs that many other rows near it, which finds small clusters
-        far from the others too. With `segments=`, the rows of each segment are compared apart.
+        Geometries are near each other when the distance between them (between their closest
+        parts) is no more than `max_distance=`, so two polygons that share an edge, or a line that
+        ends on another, are at a distance of 0. Rows with the same geometry count as each other's
+        neighbours, so two rows at one point far from the others both pass with the default,
+        `min_rows=1`; `col_vals_geo_not_stacked()` finds the rows that share a location, and the
+        two steps are often used together. With a higher `min_rows=`, a row needs that many other
+        rows near it, which finds small clusters far from the others too. With `segments=`, the
+        rows of each segment are compared apart.
 
-        The column has points: a [`geo.point()`](`pointblank.geo.point`) made from two numeric
-        columns, which is checked on every backend and needs nothing installed, or a geometry
-        column of points. A geometry that isn't a point, an empty geometry, or a value that can't
-        be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says, and it
-        isn't near any other row. The reason that a row fails is in a column of the results called
-        `pb_reason_`, with the number of other rows near it (e.g., `isolated: 0 rows within 0.5`,
-        or `isolated: 1 row within 0.5, needs 3` with `min_rows=3`).
+        The column has a [`geo.point()`](`pointblank.geo.point`) made from two numeric columns,
+        which is checked on every backend and needs nothing installed, or a geometry column of
+        points, lines, polygons, or a mix of them. An invalid polygon (such as one whose boundary
+        crosses itself) is made valid before it's compared. An empty geometry, or a value that
+        can't be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says,
+        and it isn't near any other row. The reason that a row fails is in a column of the
+        results called `pb_reason_`, with the number of other rows near it (e.g., `isolated: 0
+        rows within 0.5`, or `isolated: 1 row within 0.5, needs 3` with `min_rows=3`).
 
-        The distances are found by a join in the table's own backend: the distinct points are put
-        in the cells of a grid, and those of a cell with more than `min_rows=` rows pass, since
-        they're all within `max_distance=` of each other. Each of the other points is compared
-        with the points of the cells around its own, so the step takes about as long as a group-by
-        of the table, even on millions of rows. The points of a geometry column in memory are
-        decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB or PostGIS
-        table in the database.
+        The distances between points are found by a join in the table's own backend: the distinct
+        points are put in the cells of a grid, and those of a cell with more than `min_rows=` rows
+        pass, since they're all within `max_distance=` of each other. Each of the other points is
+        compared with the points of the cells around its own, so the step takes about as long as a
+        group-by of the table, even on millions of rows. The points of a geometry column in memory
+        are decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB or
+        PostGIS table in the database. When the column has a geometry that isn't a point, its
+        distinct geometries are paired by a spatial index and compared with shapely, and those of
+        a DuckDB or PostGIS table are compared in the database.
 
         Parameters
         ----------
@@ -21892,14 +21898,14 @@ class Validate:
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
             text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
         max_distance
-            The distance within which other rows' points count as near, as a number greater than
-            0, in the units of the column's CRS. For coordinates in longitude and latitude it's
+            The distance within which other rows' geometries count as near, as a number greater
+            than 0, in the units of the column's CRS. For coordinates in longitude and latitude it's
             in degrees, where `0.001` is about 110 m, `0.01` about 1.1 km, and `0.1` about 11 km
             from north to south; from east to west a degree is shorter away from the equator
             (about 0.7 times as long at 45 degrees of latitude).
         min_rows
-            The fewest other rows that must have a point within `max_distance=` of each row's
-            point, as a whole number of at least 1. The default is `1`, with which a row fails
+            The fewest other rows that must have a geometry within `max_distance=` of each row's
+            geometry, as a whole number of at least 1. The default is `1`, with which a row fails
             only when no other row is near it.
         format
             How the geometries of a column of text or binary values are written: `"wkt"` for
@@ -21907,8 +21913,8 @@ class Validate:
             otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
             the column's type.
         na_pass
-            Should a missing value pass? A geometry that isn't a point, an empty geometry, or a
-            value that can't be decoded as one, is treated as missing. The default is `False`.
+            Should a missing value pass? An empty geometry, or a value that can't be decoded as
+            one, is treated as missing. The default is `False`.
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -22009,6 +22015,23 @@ class Validate:
         ```
 
         Windsor (with only Sarnia near it) and Saguenay (with Québec and Lévis) fail as well.
+
+        The geometries can be lines or polygons too. The `lisbon_parcels` dataset has 85 land
+        parcels of Lisbon, in metres, and each one shares an edge with a neighbour, or nearly so.
+        Let's validate that each parcel has another within 1 m of it:
+
+        ```{python}
+        lisbon_parcels = pb.load_dataset(dataset="lisbon_parcels")
+
+        (
+            pb.Validate(data=lisbon_parcels)
+            .col_vals_geo_not_isolated(columns="geometry", max_distance=1, format="wkt")
+            .interrogate()
+        )
+        ```
+
+        One parcel fails: P046, whose vertices are in longitude and latitude rather than in metres,
+        which puts it more than 100 km from the others.
         """
 
         assertion_type = _get_fn_name()
@@ -36352,6 +36375,7 @@ def _create_text_geo(
     if isinstance(column, GeoPoint) and assertion_type in (
         "col_vals_geo_valid",
         "col_vals_geo_in_region",
+        "col_vals_geo_not_isolated",
     ):
         # (the briefs of the other steps that take a point read the same for a geometry)
         key, column_text = (
@@ -40879,9 +40903,9 @@ def _create_geo_not_isolated_note(
 ) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_not_isolated()` step (HTML and plain text): how many rows
-    have fewer than `min_rows=` other rows within `max_distance=` of their point, and where (the
-    locations with the fewest rows near them, with their countries); and the geometries that
-    aren't points and the empty, undecodable, and missing values.
+    have fewer than `min_rows=` other rows within `max_distance=` of their point or geometry, and
+    where (the locations with the fewest rows near them, with their countries); and the empty,
+    undecodable, and missing values.
     """
     from pointblank._geo_steps import STACKED_SHOWN
 
@@ -40893,19 +40917,20 @@ def _create_geo_not_isolated_note(
     n_locations = info.get("n_locations", 0)
     min_rows = info.get("min_rows", 1)
     distance = _geo_max_distance_text(info)
+    noun = "point" if info.get("points", True) else "geometry"
     if not n_isolated:
         if min_rows == 1:
-            sentences = [f"Every point has another row's point within {distance} of it."]
+            sentences = [f"Every {noun} has another row's {noun} within {distance} of it."]
         else:
             sentences = [
-                f"Every point has at least {_plural(min_rows, 'other row')} within {distance} "
+                f"Every {noun} has at least {_plural(min_rows, 'other row')} within {distance} "
                 "of it."
             ]
     else:
         has, its = ("has", "its") if n_isolated == 1 else ("have", "their")
         fewer = "no other row" if min_rows == 1 else f"fewer than {_plural(min_rows, 'other row')}"
         sentences = [
-            f"{_plural(n_isolated, 'row')} {has} {fewer} within {distance} of {its} point."
+            f"{_plural(n_isolated, 'row')} {has} {fewer} within {distance} of {its} {noun}."
         ]
         listed = [
             _isolated_location_text(location, min_rows) for location in info.get("locations") or []
@@ -40924,13 +40949,6 @@ def _create_geo_not_isolated_note(
             )
             sentences.append(f"They're at {n_locations:,} locations; {first}: {_join_and(listed)}.")
     outcome = _geo_outcome(na_pass)
-    n_not_point = info.get("n_not_point", 0)
-    if n_not_point:
-        it = "it" if n_not_point == 1 else "they"
-        sentences.append(
-            f"{_plural(n_not_point, 'row')} had a geometry that isn't a point; like missing "
-            f"values, {it} {outcome}."
-        )
     unusable = _geo_unusable_sentence(info.get("n_empty", 0), info.get("n_undecodable", 0), outcome)
     if unusable:
         sentences.append(unusable)
@@ -41512,10 +41530,12 @@ def _geo_noded_note_text(info: dict[str, Any], column: str, na_pass: bool, t: _G
 def _geo_not_isolated_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
     n_isolated = info.get("n_isolated", 0)
     fields = {"min_rows": info.get("min_rows", 1), "max_distance": _geo_max_distance_text(info)}
+    # (the sentences say "geometry" rather than "point" when a geometry isn't a point)
+    of = "" if info.get("points", True) else "_geometries"
     if n_isolated:
         sentences = [
             t(
-                "isolated",
+                f"isolated{of}",
                 n=t.count(n_isolated),
                 locations=t.count(info.get("n_locations", 0)),
                 **fields,
@@ -41536,11 +41556,7 @@ def _geo_not_isolated_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNote
             )
             sentences.append(t("isolated_most", top=top))
     else:
-        sentences = [t("isolated_none", **fields)]
-    if info.get("n_not_point", 0):
-        sentences.append(
-            t("isolated_not_point", n=t.count(info["n_not_point"]), outcome=t.outcome(na_pass))
-        )
+        sentences = [t(f"isolated_none{of}", **fields)]
     sentences += t.missing_sentences(
         info, info.get("n_empty", 0), info.get("n_undecodable", 0), na_pass
     )
@@ -42501,6 +42517,7 @@ def _step_report_row_based(
     # Generate text that indicates the assertion for the validation step
     # (the column names and values come from the table and the step, so they are escaped)
     column_text = html_module.escape(column) if isinstance(column, str) else column
+    is_geo_point = isinstance(column, GeoPoint)
     if isinstance(column, GeoPoint):
         # (the point's columns are the ones highlighted)
         column_text = html_module.escape(str(column))
@@ -42685,7 +42702,8 @@ def _step_report_row_based(
         key = "geo_noded_ends" if values.get("at") == "ends" else "geo_noded"
         text = STEP_REPORT_TEXT[key][lang].format(column=column_text)
     elif assertion_type == "col_vals_geo_not_isolated":
-        text = STEP_REPORT_TEXT["geo_not_isolated"][lang].format(
+        key = "geo_not_isolated_point" if is_geo_point else "geo_not_isolated"
+        text = STEP_REPORT_TEXT[key][lang].format(
             column=column_text,
             min_rows=values.get("min_rows", 1),
             max_distance=_geo_max_distance_text(values),
