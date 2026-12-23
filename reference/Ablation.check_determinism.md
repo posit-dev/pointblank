@@ -79,7 +79,7 @@ print(caught[0].message)
 
 ```
 False
-`evaluate=` isn't deterministic: given the full table and the seed 0 twice, it returned different results (score: 1.5861159503336353 and 0.8092220112042803). Use the seed for every source of randomness in training, or the ablation's comparisons will be noisier than they need to be.
+`evaluate=` isn't deterministic: given the full table and the seed 0 twice, it returned different results (score: 0.05963510903080049 and 1.5539029211303124). Use the seed for every source of randomness in training, or the ablation's comparisons will be noisier than they need to be.
 ```
 
 Creating the generator with `random.Random(seed)` would fix it, and the check would then

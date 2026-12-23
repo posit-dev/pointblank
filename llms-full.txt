@@ -40270,14 +40270,37 @@ For date, datetime, and time columns, the following statistics are provided:
 For Boolean columns, `freqs` gives the number of `True` and `False` values (as a dictionary,
 e.g., `{"True": 9, "False": 4}`). The report shows these as percentages.
 
+## Statistics For Geometry Columns {.doc-statistics-for-geometry-columns}
+
+For geometry columns, the following statistics are provided (they need the shapely package,
+without which a geometry column has `n_missing`, `n_unique` and `crs` only):
+
+- `freqs`: the number of geometries of each type (as a dictionary, e.g.,
+`{"Point": 12, "Polygon": 3}`)
+- `n_empty`: the number of empty geometries (e.g., `POINT EMPTY`)
+- `n_invalid`: the number of invalid geometries (e.g., a polygon that crosses itself)
+- `x_min`, `y_min`, `x_max`, `y_max`: the bounds of all the geometries
+- `crs`: the coordinate reference system of the column (e.g., `"EPSG:4326"`), if it has one
+- `mean`, `std`, `min`, `p05`, `q_1`, `median`, `q_3`, `p95`, `max` and `iqr`: the statistics
+of the number of points of each geometry, as those of a string column describe the lengths of
+the strings
+
+The report shows the statistics of the points in the number columns. The geometry types, the
+empty and invalid geometries, the bounds and the CRS go on a line of badges under the column's
+name.
+
 ## Supported Column Types {.doc-supported-column-types}
 
 Numeric columns (integers, floats and decimals), string columns (including categorical and
-enum columns), date, datetime and time columns, and Boolean columns are summarized. Columns of
-other types (e.g., lists, arrays, structs, durations and binary data) can't be summarized, so
-they're listed in the report with no statistics, and in the JSON under `skipped_columns`.
-pandas stores decimals, times, and Booleans with missing values as `object` columns, which
-can't be summarized either.
+enum columns), date, datetime and time columns, Boolean columns, and geometry columns are
+summarized. A geometry column is the geometry column of a GeoPandas table (or a pandas column
+of shapely geometries), a geometry or geography column of an Ibis table (e.g., in DuckDB or
+PostGIS), a column of a GeoArrow extension type (e.g., `geoarrow.wkb`, in PyArrow or Polars),
+or a binary column all of whose values are WKB (finding that out needs shapely). A string
+column of WKT stays a string column. Columns of other types (e.g., lists, arrays, structs,
+durations and other binary data) can't be summarized, so they're listed in the report with no
+statistics, and in the JSON under `skipped_columns`. pandas stores decimals, times, and
+Booleans with missing values as `object` columns, which can't be summarized either.
 
 ## Returns {.doc-returns}
 
@@ -40944,6 +40967,7 @@ column-level information about the dataset. The summary includes the following i
     - measures of missingness and distinctness
     - descriptive stats and quantiles
     - statistics for datetime columns
+    - statistics for geometry columns
 
 The summary table is returned as a GT object, which can be displayed in a notebook or saved to
 an HTML file.
@@ -40979,10 +41003,17 @@ in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues
 ## Supported Column Types {.doc-supported-column-types}
 
 Numeric columns (integers, floats and decimals), string columns (including categorical and
-enum columns), date, datetime and time columns, and Boolean columns are summarized. Columns of
-other types (e.g., lists, arrays, structs, durations and binary data) can't be summarized, so
-they get a row marked *unsupported type* with no statistics. pandas stores decimals, times,
-and Booleans with missing values as `object` columns, which can't be summarized either.
+enum columns), date, datetime and time columns, Boolean columns, and geometry columns are
+summarized. A geometry column is the geometry column of a GeoPandas table (or a pandas column
+of shapely geometries), a geometry or geography column of an Ibis table, a column of a
+GeoArrow extension type, or a binary column all of whose values are WKB. Its row shows the
+statistics of the number of points of each geometry, with badges under the column's name for
+the geometry types, the empty and invalid geometries, the bounds and the CRS (see the
+*Statistics for Geometry Columns* section of [`DataScan`](`pointblank.DataScan`)). Columns of
+other types (e.g., lists, arrays, structs, durations and other binary data) can't be
+summarized, so they get a row marked *unsupported type* with no statistics. pandas stores
+decimals, times, and Booleans with missing values as `object` columns, which can't be
+summarized either.
 
 ## Supported Input Table Types {.doc-supported-input-table-types}
 
@@ -41755,8 +41786,11 @@ describe the lengths of the strings (as the note below the table says). For date
 and time columns, `Min` and `Max` give the earliest and latest values, with the date and
 the time on lines of their own; the time is shown to the second, and hovering over a value
 shows it in full. Boolean columns show the percentages of `True` and `False` values in
-place of the number of distinct values. Columns of unsupported types are listed with an
-*unsupported type* badge and no statistics.
+place of the number of distinct values. For geometry columns, the statistics describe the
+number of points of each geometry, and a line of badges under the column's name gives the
+count of each geometry type, the numbers of empty and invalid geometries (if there are
+any), the bounds (hovering over them shows them in full) and the CRS. Columns of
+unsupported types are listed with an *unsupported type* badge and no statistics.
 :::
 
 ## Parameters {.doc-parameters}

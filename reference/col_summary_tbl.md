@@ -4,7 +4,7 @@ Generate a column-level summary table of a dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L2159-L2266)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L2270-L2385)
 
 ```python
 col_summary_tbl(
@@ -24,6 +24,7 @@ column-level information about the dataset. The summary includes the following i
   * measures of missingness and distinctness
   * descriptive stats and quantiles
   * statistics for datetime columns
+  * statistics for geometry columns
 
 The summary table is returned as a GT object, which can be displayed in a notebook or saved to
 an HTML file.
@@ -60,10 +61,17 @@ in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues
 ## Supported Column Types
 
 Numeric columns (integers, floats and decimals), string columns (including categorical and
-enum columns), date, datetime and time columns, and Boolean columns are summarized. Columns of
-other types (e.g., lists, arrays, structs, durations and binary data) can't be summarized, so
-they get a row marked *unsupported type* with no statistics. pandas stores decimals, times,
-and Booleans with missing values as `object` columns, which can't be summarized either.
+enum columns), date, datetime and time columns, Boolean columns, and geometry columns are
+summarized. A geometry column is the geometry column of a GeoPandas table (or a pandas column
+of shapely geometries), a geometry or geography column of an Ibis table, a column of a
+GeoArrow extension type, or a binary column all of whose values are WKB. Its row shows the
+statistics of the number of points of each geometry, with badges under the column's name for
+the geometry types, the empty and invalid geometries, the bounds and the CRS (see the
+*Statistics for Geometry Columns* section of [`DataScan`](DataScan.md#pointblank.DataScan)). Columns of
+other types (e.g., lists, arrays, structs, durations and other binary data) can't be
+summarized, so they get a row marked *unsupported type* with no statistics. pandas stores
+decimals, times, and Booleans with missing values as `object` columns, which can't be
+summarized either.
 
 ## Supported Input Table Types
 

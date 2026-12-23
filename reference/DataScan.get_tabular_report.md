@@ -4,7 +4,7 @@ Get a tabular report of the scan.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L393-L720)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L392-L747)
 
 ```python
 DataScan.get_tabular_report(
@@ -26,8 +26,11 @@ describe the lengths of the strings (as the note below the table says). For date
 and time columns, `Min` and `Max` give the earliest and latest values, with the date and
 the time on lines of their own; the time is shown to the second, and hovering over a value
 shows it in full. Boolean columns show the percentages of `True` and `False` values in
-place of the number of distinct values. Columns of unsupported types are listed with an
-*unsupported type* badge and no statistics.
+place of the number of distinct values. For geometry columns, the statistics describe the
+number of points of each geometry, and a line of badges under the column's name gives the
+count of each geometry type, the numbers of empty and invalid geometries (if there are
+any), the bounds (hovering over them shows them in full) and the CRS. Columns of
+unsupported types are listed with an *unsupported type* badge and no statistics.
 
 ## Parameters
 
