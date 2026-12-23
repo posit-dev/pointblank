@@ -13,6 +13,7 @@ from pointblank.field import (
     DurationField,
     Field,
     FloatField,
+    GeoField,
     IntField,
     StringField,
     TimeField,
@@ -269,11 +270,11 @@ def _infer_float_field(
     values: list[Any],
     null_count: int,
     total_count: int,
-) -> FloatField | StringField:
+) -> FloatField:
     """Infer a FloatField from observed float values.
 
-    May return a StringField with a preset if the column is detected as latitude/longitude,
-    following an approach that checks both column name AND value bounds for geographic roles.
+    A column detected as latitude/longitude (from both its name and the bounds of its values)
+    gets the float preset of that role, so its coordinates stay numbers.
     """
     non_null = [v for v in values if v is not None]
 
@@ -284,7 +285,7 @@ def _infer_float_field(
         if null_count > 0:
             kwargs["nullable"] = True
             kwargs["null_probability"] = round(null_count / total_count, 4)
-        return StringField(**kwargs)
+        return FloatField(**kwargs)
 
     kwargs = {"dtype": "Float64"}
 
@@ -298,6 +299,135 @@ def _infer_float_field(
         kwargs["null_probability"] = round(null_count / total_count, 4)
 
     return FloatField(**kwargs)
+
+
+# The dtypes of a column of bytes that may be WKB (Polars' and Narwhals' `Binary`, and PyArrow's
+# binary types, as in a pandas column with a PyArrow type)
+_BINARY_DTYPES = frozenset({"binary", "large_binary", "binary_view"})
+
+
+def _geometries(dtype_str: str, values: list[Any]) -> list[Any] | None:
+    """
+    The shapely geometries of a geometry column (a GeoPandas or Ibis geometry column, a pandas
+    column of shapely geometries, or a column of WKB bytes), with `None` for a null; `None` if the
+    column isn't one, or if shapely isn't installed.
+    """
+    from pointblank._geo import _is_shapely_geometry, _shapely_or_none
+
+    d = dtype_str.lower().removesuffix("[pyarrow]")
+    if d not in ("geometry", "object") and d not in _BINARY_DTYPES:
+        return None
+    non_null = [v for v in values if v is not None]
+    if not non_null:
+        return None
+    shapely = _shapely_or_none()
+    if shapely is None:
+        return None
+    if all(_is_shapely_geometry(v) for v in non_null):
+        return list(values)
+    if d == "geometry" or not all(isinstance(v, (bytes, bytearray, memoryview)) for v in non_null):
+        return None
+    # A column of bytes is of geometries only if every value is WKB
+    decoded = shapely.from_wkb([bytes(v) for v in non_null], on_invalid="ignore")
+    if any(geometry is None for geometry in decoded):
+        return None
+    geometries = iter(decoded)
+    return [None if v is None else next(geometries) for v in values]
+
+
+def _infer_geo_field(
+    dtype_str: str,
+    values: list[Any],
+    null_count: int,
+    total_count: int,
+) -> GeoField | None:
+    """
+    Infer a GeoField (of WKB) from a geometry column: its geometry types, and, for a column in
+    longitude and latitude, a bounding box around its geometries and their typical size. `None`
+    if the column isn't of geometries (or if shapely isn't installed).
+    """
+    from pointblank.field import _GEO_MIN_EXTENT_PER_VERTEX, _GEO_PART_SHARE, GEO_MULTI_PARTS
+    from pointblank.field import GEO_DEFAULT_SIZE, GEO_TYPES
+
+    geometries = _geometries(dtype_str, values)
+    if geometries is None:
+        return None
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    non_null = [g for g in geometries if g is not None and not g.is_empty]
+    kwargs: dict[str, Any] = {"format": "wkb"}
+
+    # The geometry types, in the order of `GEO_TYPES` (other types, such as a geometry
+    # collection, can't be generated)
+    found = {g.geom_type for g in non_null}
+    types = [geom_type for geom_type in GEO_TYPES if geom_type in found] or ["Point"]
+    kwargs["types"] = types[0] if len(types) == 1 else types
+    shapes = [g for g in non_null if g.geom_type in GEO_TYPES and "Point" not in g.geom_type]
+
+    # The typical size of the lines and polygons (the median of their extents, with 2
+    # significant digits), for a column in longitude and latitude
+    size: float | None = None
+    bounds: list[float] | None = None
+    if non_null:
+        bounds = [float(v) for v in shapely.total_bounds(non_null)]
+        xmin, ymin, xmax, ymax = bounds
+        if not (-180 <= xmin and xmax <= 180 and -90 <= ymin and ymax <= 90):
+            bounds = None
+    if bounds is not None:
+        extents = sorted(max(b[2] - b[0], b[3] - b[1]) for b in (g.bounds for g in shapes))
+        median = extents[len(extents) // 2] if extents else 0.0
+        if median > 0:
+            size = min(float(f"{median:.2g}"), 90.0)
+
+    # The number of vertices of each line and polygon (a polygon's closing point isn't counted),
+    # at most as many as fit the size with 6 decimals
+    counts = [
+        int(shapely.get_num_coordinates(part.exterior if part.geom_type == "Polygon" else part))
+        - (part.geom_type == "Polygon")
+        for g in shapes
+        for part in shapely.get_parts(g)
+    ]
+    if counts:
+        has_polygons = any(g.geom_type.endswith("Polygon") for g in shapes)
+        least = 3 if has_polygons else 2
+        share = (
+            _GEO_PART_SHARE / GEO_MULTI_PARTS[1]
+            if any(g.geom_type.startswith("Multi") for g in shapes)
+            else 1.0
+        )
+        extent = GEO_DEFAULT_SIZE if size is None else size
+        cap = int(extent * share / _GEO_MIN_EXTENT_PER_VERTEX)
+        if cap < least:
+            # (geometries too small for even the fewest vertices are generated a little larger)
+            size = float(f"{least * _GEO_MIN_EXTENT_PER_VERTEX / share * 1.1:.2g}")
+            cap = least
+        most = max(least, min(max(counts), cap))
+        kwargs["n_points"] = (min(max(min(counts), 2), most), most)
+
+    # A bounding box around all of the geometries, with each side at least twice the size, so a
+    # geometry fits inside it
+    if bounds is not None:
+        xmin, ymin, xmax, ymax = bounds
+        pad = 2 * (GEO_DEFAULT_SIZE if size is None else size)
+        if xmax - xmin < pad:
+            mid = (xmin + xmax) / 2
+            xmin, xmax = max(mid - pad / 2, -180.0), min(mid + pad / 2, 180.0)
+        if ymax - ymin < pad:
+            mid = (ymin + ymax) / 2
+            ymin, ymax = max(mid - pad / 2, -90.0), min(mid + pad / 2, 90.0)
+        kwargs["region"] = tuple(round(v, 6) for v in (xmin, ymin, xmax, ymax))
+    if size is not None:
+        kwargs["size"] = size
+
+    if null_count > 0:
+        kwargs["nullable"] = True
+        kwargs["null_probability"] = round(null_count / total_count, 4)
+    wkb = [g.wkb for g in non_null]
+    if len(wkb) > 1 and len(set(wkb)) == len(wkb) == total_count - null_count:
+        kwargs["unique"] = True
+
+    return GeoField(**kwargs)
 
 
 def _infer_string_field(
@@ -598,6 +728,13 @@ def infer_fields_from_table(
         # Count NaN as missing, as the null checks do, whatever the backend
         values = [None if _is_nan(v) else v for v in col_values[i]]
         null_count = sum(1 for v in values if v is None)
+
+        # A geometry column (of shapely geometries or of WKB) gets a geometry field
+        geo_field = _infer_geo_field(dtype_str, values, null_count, total_count)
+        if geo_field is not None:
+            result.append((name, geo_field))
+            continue
+
         category = _classify_dtype(dtype_str)
         if dtype_str == "object":
             category = _classify_values(values)
@@ -708,9 +845,25 @@ def _extract_ibis(
     if intervals:
         tbl = tbl.mutate(**intervals)
 
+    # (a geometry column can't be given to PyArrow without GeoArrow either, so it's taken as WKT
+    # and read back as shapely geometries)
+    geospatial = [name for name, t in tbl.schema().items() if t.is_geospatial()]
+    if geospatial:
+        tbl = tbl.mutate(**{name: tbl[name].as_text() for name in geospatial})
+
     # PyArrow keeps the column types (through pandas, an integer or boolean column with nulls
     # would become a float or object column, and a date column a datetime column)
-    return _extract_narwhals(nw.from_native(tbl.to_pyarrow()), None)
+    col_names, col_dtypes, col_values = _extract_narwhals(nw.from_native(tbl.to_pyarrow()), None)
+
+    from pointblank._geo import _shapely_or_none
+
+    shapely = _shapely_or_none()
+    if shapely is not None:
+        for name in geospatial:
+            i = col_names.index(name)
+            col_dtypes[i] = "geometry"
+            col_values[i] = list(shapely.from_wkt(col_values[i]))
+    return col_names, col_dtypes, col_values
 
 
 def _extract_narwhals(
