@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numbers
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Any, Callable, Literal
@@ -17,6 +18,7 @@ __all__ = [
     "datetime_field",
     "time_field",
     "duration_field",
+    "geo_field",
     "profile_fields",
     # Classes (for type hints and advanced usage)
     "Field",
@@ -28,6 +30,7 @@ __all__ = [
     "DatetimeField",
     "TimeField",
     "DurationField",
+    "GeoField",
 ]
 
 
@@ -122,6 +125,7 @@ class Field:
     - `datetime_field()` / `DatetimeField` for datetime columns
     - `time_field()` / `TimeField` for time columns
     - `duration_field()` / `DurationField` for duration columns
+    - `geo_field()` / `GeoField` for geometry columns
     """
 
     dtype: str
@@ -443,6 +447,9 @@ def int_field(
 
 FLOAT_DTYPES = frozenset({"Float32", "Float64"})
 
+# The presets of a float field
+FLOAT_PRESETS = frozenset({"latitude", "longitude"})
+
 
 @dataclass
 class FloatField(Field):
@@ -458,6 +465,10 @@ class FloatField(Field):
     allowed
         List of allowed values (categorical constraint). When provided,
         values are sampled from this list.
+    precision
+        Number of decimal places to round generated values to. Default is `None`.
+    preset
+        `"latitude"` or `"longitude"`, for coordinates near the row's city. Default is `None`.
     nullable
         Whether the column can contain null values. Default is `False`.
     null_probability
@@ -500,6 +511,7 @@ class FloatField(Field):
     max_val: float | None = None
     allowed: list[float] | None = field(default=None)
     precision: int | None = None
+    preset: str | None = None
 
     # Override dtype with default
     dtype: str = "Float64"
@@ -514,6 +526,23 @@ class FloatField(Field):
                 f"Invalid dtype '{self.dtype}' for FloatField. "
                 f"Valid options: {sorted(FLOAT_DTYPES)}"
             )
+
+        # Validate preset (the coordinates of the row's location, which have their own range)
+        if self.preset is not None:
+            if self.preset not in FLOAT_PRESETS:
+                raise ValueError(
+                    f"Unknown preset '{self.preset}' for FloatField. "
+                    f"Available presets: {sorted(FLOAT_PRESETS)}"
+                )
+            specified = [
+                name
+                for name in ("min_val", "max_val", "allowed")
+                if getattr(self, name) is not None
+            ]
+            if specified:
+                raise ValueError(
+                    f"preset='{self.preset}' can't be combined with {', '.join(specified)}"
+                )
 
         # Validate min/max
         if self.min_val is not None and self.max_val is not None:
@@ -546,6 +575,7 @@ def float_field(
     unique: bool = False,
     generator: Callable[[], Any] | None = None,
     dtype: str = "Float64",
+    preset: str | None = None,
 ) -> FloatField:
     """
     Create a floating-point column specification for use in a schema.
@@ -560,6 +590,8 @@ def float_field(
     When both `min_val=` and `max_val=` are provided, values are drawn from a uniform
     distribution across that range. If neither is specified, values are drawn uniformly from a
     large default range. If `allowed=` is provided, values are sampled from that specific list.
+    With `preset="latitude"` or `preset="longitude"`, the values are coordinates near the row's
+    city, as with the presets of `string_field()`, but as numbers.
 
     Parameters
     ----------
@@ -590,6 +622,12 @@ def float_field(
     dtype
         Float dtype. Default is `"Float64"`. Options: `"Float32"`, `"Float64"`. It's the dtype of
         the column that `generate_dataset()` creates.
+    preset
+        `"latitude"` or `"longitude"` for coordinates in degrees, with 6 decimals, inside the
+        bounds of each row's city. They agree with the address presets of `string_field()` (and
+        with a `geo_field()` with no `region=`) in the same row, and with the `country=` of
+        `generate_dataset()`. Cannot be combined with `min_val=`, `max_val=` or `allowed=`.
+        Default is `None`.
 
     Returns
     -------
@@ -601,7 +639,8 @@ def float_field(
     ValueError
         If `min_val` is greater than `max_val`, if `allowed` is an empty list, if
         `null_probability` is not between `0.0` and `1.0`, if `precision` is negative,
-        or if `dtype` is not a valid float type.
+        if `dtype` is not a valid float type, or if `preset` isn't `"latitude"` or `"longitude"`
+        (or is combined with `min_val`, `max_val` or `allowed`).
 
     Examples
     --------
@@ -658,6 +697,33 @@ def float_field(
     pb.preview(pb.generate_dataset(schema, n=20, seed=23))
     ```
 
+    The `"latitude"` and `"longitude"` presets give the coordinates of a place near each row's
+    city, as numbers that `pb.geo.point()` can check:
+
+    ```{python}
+    schema = pb.Schema(
+        city=pb.string_field(preset="city"),
+        lat=pb.float_field(preset="latitude"),
+        lon=pb.float_field(preset="longitude"),
+    )
+
+    depots = pb.generate_dataset(schema, n=20, seed=23, country="CA")
+
+    pb.preview(depots)
+    ```
+
+    Each row's coordinates lie within the bounds of its city, so they pass a check of the points
+    against Canada's boundary (in a larger dataset, a few points of a city on a coast or a border
+    can fall just outside it):
+
+    ```{python}
+    (
+        pb.Validate(data=depots)
+        .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
+        .interrogate()
+    )
+    ```
+
     A custom `generator=` provides full control over value generation, such as values from a
     distribution other than the uniform one:
 
@@ -689,6 +755,7 @@ def float_field(
         unique=unique,
         generator=generator,
         dtype=dtype,
+        preset=preset,
     )
 
 
@@ -2075,6 +2142,401 @@ def duration_field(
     return DurationField(
         min_duration=min_duration,
         max_duration=max_duration,
+        nullable=nullable,
+        null_probability=null_probability,
+        unique=unique,
+        generator=generator,
+    )
+
+
+# =============================================================================
+# Geometry Field
+# =============================================================================
+
+# The geometry types of a geometry field, and the dtype of each format of its values
+GEO_TYPES = ("Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon")
+GEO_FORMATS = {"wkt": "String", "wkb": "Binary"}
+
+# The default extent of a line or polygon, in degrees (about 1 km), and the default number of
+# vertices of a line and of a polygon
+GEO_DEFAULT_SIZE = 0.01
+GEO_DEFAULT_N_POINTS = {"line": (2, 5), "polygon": (4, 8)}
+
+# The number of parts of a multi-geometry (each part of a multi-line or multipolygon gets 0.9 of
+# its share of the extent, see `pointblank.generate.geometry`)
+GEO_MULTI_PARTS = (2, 4)
+_GEO_PART_SHARE = 0.9
+
+# The smallest extent per vertex of a line or polygon: its vertices are then at least 1e-5
+# degrees apart, so that rounding them to 6 decimals can't make the shape cross itself
+_GEO_MIN_EXTENT_PER_VERTEX = 2.5e-5
+
+
+@dataclass
+class GeoField(Field):
+    """
+    Geometry column specification for schema definition.
+
+    Parameters
+    ----------
+    types
+        The geometry type, or a list of them (each row takes one at random). Default is
+        `"Point"`.
+    region
+        Where the geometries go: a country code, a bounding box, or a polygon. Default is `None`
+        (near the row's city).
+    size
+        The extent of a line or polygon, in degrees. Default is `None` (`0.01`).
+    n_points
+        The number of vertices of a line or polygon, or a `(min, max)` tuple. Default is `None`.
+    format
+        `"wkt"` (a `String` column) or `"wkb"` (a `Binary` column). Default is `"wkt"`.
+    nullable
+        Whether the column can contain null values. Default is `False`.
+    null_probability
+        Probability of generating null when `nullable=True`. Default is `0.0`.
+    unique
+        Whether all values must be unique. Default is `False`.
+    generator
+        Custom callable that generates values. Overrides other settings.
+
+    Raises
+    ------
+    ValueError
+        If constraints are invalid (e.g., an unknown geometry type).
+
+    Examples
+    --------
+    Define a schema with geometry fields and generate test data:
+
+    ```python
+    import pointblank as pb
+
+    schema = pb.Schema(
+        depot=pb.string_field(preset="city"),
+        location=pb.geo_field(types="Point", region="CA"),
+        zone=pb.geo_field(types="Polygon", size=0.5),
+    )
+
+    pb.preview(pb.generate_dataset(schema, n=100, seed=23, country="CA"))
+    ```
+
+    The locations are inside Canada's boundary, and the zones are polygons of about half a degree
+    around the cities of the depots.
+    """
+
+    types: str | list[str] = "Point"
+    region: Any = None
+    size: float | None = None
+    n_points: int | tuple[int, int] | None = None
+    format: str = "wkt"
+
+    # Set from `format=`: `"String"` for WKT and `"Binary"` for WKB
+    dtype: str = field(default="String", init=False)
+
+    # The geometry types as they're written in `GEO_TYPES`, the `(min, max)` of `n_points=`, and
+    # the region as `pointblank._geo_region.parse_region()` reads it
+    _types: tuple[str, ...] = field(default=(), init=False, repr=False, compare=False)
+    _n_points: tuple[int, int] | None = field(default=None, init=False, repr=False, compare=False)
+    _region: Any = field(default=None, init=False, repr=False, compare=False)
+
+    def _validate(self) -> None:
+        """Validate geometry field constraints."""
+        super()._validate()
+
+        # Validate the format, which sets the dtype
+        if self.format not in GEO_FORMATS:
+            raise ValueError(f"format must be 'wkt' or 'wkb', got {self.format!r}")
+        self.dtype = GEO_FORMATS[self.format]
+
+        # Validate the geometry types (in any case, each kept once)
+        names = [self.types] if isinstance(self.types, str) else self.types
+        if (
+            not isinstance(names, (list, tuple))
+            or not names
+            or not all(isinstance(name, str) for name in names)
+        ):
+            raise ValueError(
+                "types must be a geometry type (e.g., 'Point') or a non-empty list of them, "
+                f"got {self.types!r}"
+            )
+        known = {geom_type.lower(): geom_type for geom_type in GEO_TYPES}
+        unknown = [name for name in names if name.lower() not in known]
+        if unknown:
+            raise ValueError(
+                f"Unknown geometry type '{unknown[0]}'. Available types: {', '.join(GEO_TYPES)}"
+            )
+        self._types = tuple(dict.fromkeys(known[name.lower()] for name in names))
+
+        # Validate the size
+        if self.size is not None and (
+            isinstance(self.size, bool)
+            or not isinstance(self.size, numbers.Real)
+            or not 0 < self.size <= 90
+        ):
+            raise ValueError(
+                f"size must be a number of degrees greater than 0 and at most 90, got {self.size!r}"
+            )
+
+        # Validate the number of vertices
+        self._n_points = None
+        if self.n_points is not None:
+            bounds = (
+                (self.n_points, self.n_points)
+                if isinstance(self.n_points, int)
+                else tuple(self.n_points)
+                if isinstance(self.n_points, (list, tuple))
+                else ()
+            )
+            if (
+                len(bounds) != 2
+                or not all(isinstance(v, int) and not isinstance(v, bool) for v in bounds)
+                or not 2 <= bounds[0] <= bounds[1]
+            ):
+                raise ValueError(
+                    "n_points must be a number of vertices (at least 2) or a (min, max) tuple of "
+                    f"them, got {self.n_points!r}"
+                )
+            self._n_points = (bounds[0], bounds[1])
+            if bounds[1] < 3 and any(t.endswith("Polygon") for t in self._types):
+                raise ValueError(
+                    f"A polygon has at least 3 vertices, but n_points is {self.n_points!r}"
+                )
+
+        # Check that the vertices of the lines and polygons are far enough apart for 6 decimals
+        for geom_type in self._types:
+            if geom_type in ("Point", "MultiPoint"):
+                continue
+            extent = self.extent
+            if geom_type.startswith("Multi"):
+                extent *= _GEO_PART_SHARE / GEO_MULTI_PARTS[1]
+            most = self.vertex_range(geom_type)[1]
+            if extent / most < _GEO_MIN_EXTENT_PER_VERTEX:
+                raise ValueError(
+                    f"A {geom_type} of size={self.extent} with up to {most} vertices is too small "
+                    "for coordinates with 6 decimals: use a larger size= or fewer n_points="
+                )
+
+        # Validate the region (a country code, a bounding box, or a polygon)
+        self._region = None
+        if self.region is not None:
+            from pointblank.generate.geometry import parse_geo_region
+
+            self._region = parse_geo_region(self.region)
+
+    @property
+    def extent(self) -> float:
+        """The extent of a line or polygon, in degrees (`size=`, or its default)."""
+        return GEO_DEFAULT_SIZE if self.size is None else float(self.size)
+
+    def vertex_range(self, geom_type: str) -> tuple[int, int]:
+        """The `(min, max)` number of vertices of a line or of a polygon of the field."""
+        polygon = geom_type.endswith("Polygon")
+        if self._n_points is None:
+            return GEO_DEFAULT_N_POINTS["polygon" if polygon else "line"]
+        low, high = self._n_points
+        return (max(low, 3), high) if polygon else (low, high)
+
+
+def geo_field(
+    types: str | list[str] = "Point",
+    region: Any = None,
+    size: float | None = None,
+    n_points: int | tuple[int, int] | None = None,
+    format: Literal["wkt", "wkb"] = "wkt",
+    nullable: bool = False,
+    null_probability: float = 0.0,
+    unique: bool = False,
+    generator: Callable[[], Any] | None = None,
+) -> GeoField:
+    """
+    Create a geometry column specification for use in a schema.
+
+    The `geo_field()` function defines a column of geometries (points, lines, polygons, and their
+    multi types) when generating synthetic data with `generate_dataset()`. The geometries are in
+    longitude and latitude (EPSG:4326), with 6 decimals, as WKT text or as WKB, so the geospatial
+    validation steps (e.g., `col_vals_geo_valid()` and `col_vals_geo_in_region()`) can check
+    them.
+
+    With no `region=`, each geometry is placed in the bounds of the row's city (the city that the
+    address presets of `string_field()` use, in the country of the `country=` of
+    `generate_dataset()`), so a point is near the row's `city=`, `address=` and `latitude=`
+    values. With `region=`, the geometries are placed at random inside the region: a country's
+    bundled boundary, a bounding box, or a polygon.
+
+    The lines and polygons are valid by construction: a polygon is star-shaped around its centre
+    and a line is a monotone walk, so neither crosses itself, and the parts of a multi-geometry
+    don't overlap. Faulty geometries for a test of the validation steps can come from a custom
+    `generator=`.
+
+    Parameters
+    ----------
+    types
+        The geometry type: `"Point"` (the default), `"LineString"`, `"Polygon"`, `"MultiPoint"`,
+        `"MultiLineString"`, or `"MultiPolygon"` (in any case). With a list of them, each row
+        takes one of them at random.
+    region
+        Where the geometries go. It can be a country code (ISO 3166-1 alpha-2 or alpha-3, e.g.,
+        `"CA"` or `"CAN"`), a list of them, or `"land"` (all of the bundled country boundaries,
+        the same as `col_vals_geo_in_region()` uses), a bounding box `(xmin, ymin, xmax, ymax)`
+        (with `xmin` greater than `xmax` for a box that crosses the antimeridian), or a polygon
+        (WKT, GeoJSON, or a shapely geometry). Each geometry is inside the region, so the data
+        passes `col_vals_geo_in_region()` with the same region. Default is `None` (in the bounds
+        of the row's city).
+    size
+        The extent of a line or polygon, in degrees (up to `90`). A polygon's vertices are up to
+        `size / 2` from its centre, and the parts of a multi-geometry together span about `size`.
+        Has no effect on points. Default is `None` (`0.01`, about 1 km).
+    n_points
+        The number of vertices of each line or polygon (or of each part of a multi-geometry), as
+        a number or a `(min, max)` tuple (each geometry takes a number at random between them). A
+        polygon's closing point isn't counted, and a polygon has at least 3 vertices. Default is
+        `None` (2 to 5 for a line, and 4 to 8 for a polygon).
+    format
+        `"wkt"` (the default) gives a `String` column of WKT, and `"wkb"` a `Binary` column of WKB.
+        A WKT column is checked by the geospatial steps with their `format="wkt"`.
+    nullable
+        Whether the column can contain null values. Default is `False`.
+    null_probability
+        Probability of generating a null value for each row when `nullable=True`. Must be
+        between `0.0` and `1.0`. Default is `0.0`.
+    unique
+        Whether all values must be unique. Default is `False`.
+    generator
+        Custom callable that generates values. When provided, it's used instead of the other
+        constraints, while `unique=` and `nullable=` still apply. The callable should take no
+        arguments and return a single value (WKT text for `format="wkt"`, WKB bytes for
+        `format="wkb"`). It isn't controlled by the `seed=` of `generate_dataset()`, so it needs
+        its own seeded random number generator for reproducible data.
+
+    Returns
+    -------
+    GeoField
+        A geometry field specification that can be passed to `Schema()`.
+
+    Raises
+    ------
+    ValueError
+        If `types` has an unknown geometry type, if `size` isn't a number greater than `0` and at
+        most `90`, if `n_points` isn't a number of at least 2 or a `(min, max)` tuple of them (at
+        least 3 for a polygon), if the vertices would be too close together for 6 decimals, if
+        `format` isn't `"wkt"` or `"wkb"`, if `region` can't be read, or if `null_probability` is
+        not between `0.0` and `1.0`. When the data is generated, a `ValueError` is raised if a
+        line or polygon of `size` can't be placed inside `region`.
+    ImportError
+        When the data is generated, if `format="wkb"` or a `region=` of countries or of a polygon
+        is used without shapely 2.1.1 or later. Points and shapes as WKT, with no `region=` or a
+        bounding box, need nothing installed.
+
+    Examples
+    --------
+    With no `region=`, the points are near each row's city, in the country given to
+    `generate_dataset()`:
+
+    ```{python}
+    import pointblank as pb
+
+    schema = pb.Schema(
+        depot=pb.string_field(preset="city"),
+        location=pb.geo_field(),
+    )
+
+    depots = pb.generate_dataset(schema, n=20, seed=23, country="CA")
+
+    pb.preview(depots)
+    ```
+
+    Each point is in the bounds of its depot's city, so the points also pass a check against
+    Canada's boundary (with `format="wkt"`, since the column is WKT text). In a larger dataset, a
+    few points of a city on a coast or a border can fall just outside it; a `region=` of the
+    country keeps every geometry inside.
+
+    ```{python}
+    (
+        pb.Validate(data=depots)
+        .col_vals_geo_in_region(columns="location", region="CA", format="wkt")
+        .interrogate()
+    )
+    ```
+
+    A `region=` places the geometries anywhere inside it. Here, polygons of about half a degree
+    are inside Portugal's boundary, and lines with 3 to 6 vertices are inside a bounding box:
+
+    ```{python}
+    schema = pb.Schema(
+        zone=pb.geo_field(types="Polygon", region="PT", size=0.5),
+        route=pb.geo_field(
+            types="LineString", region=(-9.5, 38.6, -8.9, 38.9), size=0.05, n_points=(3, 6)
+        ),
+    )
+
+    zones = pb.generate_dataset(schema, n=10, seed=23)
+
+    (
+        pb.Validate(data=zones)
+        .col_vals_geo_valid(columns=["zone", "route"], format="wkt")
+        .col_vals_geo_in_region(columns="zone", region="PT", format="wkt")
+        .col_vals_geo_in_region(columns="route", region=(-9.5, 38.6, -8.9, 38.9), format="wkt")
+        .interrogate()
+    )
+    ```
+
+    Several geometry types can share a column, and `format="wkb"` gives a `Binary` column, which
+    the geospatial steps read as geometry without a `format=`:
+
+    ```{python}
+    schema = pb.Schema(
+        site=pb.geo_field(
+            types=["Point", "MultiPoint", "MultiPolygon"],
+            region="NZ",
+            format="wkb",
+            nullable=True,
+            null_probability=0.2,
+        ),
+    )
+
+    sites = pb.generate_dataset(schema, n=20, seed=10)
+
+    (
+        pb.Validate(data=sites)
+        .col_vals_geo_type(
+            columns="site", types=["Point", "MultiPoint", "MultiPolygon"], na_pass=True
+        )
+        .col_vals_geo_in_region(columns="site", region="NZ", na_pass=True)
+        .interrogate()
+    )
+    ```
+
+    Faulty geometries can come from a `generator=`. This one gives a polygon that crosses itself
+    (a bow tie) in about one row in ten, which `col_vals_geo_valid()` finds:
+
+    ```{python}
+    import random
+
+    rng = random.Random(0)
+
+    def parcel():
+        if rng.random() < 0.1:
+            return "POLYGON ((0 0, 1 1, 1 0, 0 1, 0 0))"
+        x, y = rng.uniform(-9, -8), rng.uniform(39, 40)
+        return f"POLYGON (({x} {y}, {x + 0.01} {y}, {x + 0.01} {y + 0.01}, {x} {y}))"
+
+    schema = pb.Schema(parcel=pb.geo_field(types="Polygon", generator=parcel))
+
+    parcels = pb.generate_dataset(schema, n=50, seed=23)
+
+    pb.Validate(data=parcels).col_vals_geo_valid(columns="parcel", format="wkt").interrogate()
+    ```
+
+    The bow ties fail the step, and the other parcels pass. The generator has its own seeded
+    `random.Random(0)`, since the `seed=` of `generate_dataset()` doesn't reach it.
+    """
+    return GeoField(
+        types=types,
+        region=region,
+        size=size,
+        n_points=n_points,
+        format=format,
         nullable=nullable,
         null_probability=null_probability,
         unique=unique,
