@@ -15,8 +15,9 @@ from typing import TYPE_CHECKING, Any, Callable, cast
 
 from pointblank._utils import _is_lib_present
 from pointblank.countries import LocaleGenerator
-from pointblank.field import Field
+from pointblank.field import Field, GeoField
 from pointblank.generate.base import GeneratorConfig
+from pointblank.generate.geometry import generate_geometry
 from pointblank.generate.regex import generate_from_regex
 
 if TYPE_CHECKING:
@@ -78,6 +79,15 @@ def _generate_integer(field: Field, rng: random.Random, generator: Any | None = 
 
 def _generate_float(field: Field, rng: random.Random, generator: Any | None = None) -> float:
     """Generate a random float value respecting field constraints."""
+    # A latitude or longitude preset comes from the locale generator (the row's city)
+    preset = getattr(field, "preset", None)
+    if preset is not None:
+        if generator is None:
+            raise ValueError("LocaleGenerator instance required for preset generation")
+        value = float(_generate_from_preset(preset, generator))
+        precision = getattr(field, "precision", None)
+        return value if precision is None else round(value, precision)
+
     min_val = getattr(field, "min_val", None)
     max_val = getattr(field, "max_val", None)
     precision = getattr(field, "precision", None)
@@ -376,6 +386,10 @@ def _generate_value(field: Field, rng: random.Random, locale_gen: Any | None = N
     if allowed is not None:
         return rng.choice(allowed)
 
+    # A geometry field has its own generator (its dtype is that of its format)
+    if isinstance(field, GeoField):
+        return generate_geometry(field, rng, locale_gen)
+
     # Use dtype-specific generator
     generator = DTYPE_GENERATORS.get(field.dtype)
     if generator is None:
@@ -464,7 +478,7 @@ def generate_column(
     # Set up locale generator if needed
     locale_gen = None
     preset = getattr(field, "preset", None)
-    if preset is not None:
+    if preset is not None or _follows_row_location(field):
         # Use config country
         locale_gen = _get_locale_generator(cast(Any, config.country), config.seed, config.weighted)
 
@@ -515,6 +529,11 @@ _WORKING_AGE_MAX = 65
 _AGE_COLUMN_RE = re.compile(r"(?:^|_)age(?:$|_)", re.IGNORECASE)
 
 
+def _follows_row_location(field: Field) -> bool:
+    """Whether a field's values are near the row's city (a geometry field with no region)."""
+    return isinstance(field, GeoField) and field.region is None
+
+
 def _get_coherence_needs(fields: dict[str, Field]) -> tuple[bool, bool, bool, bool]:
     """Check what coherence is needed for the given fields."""
     needs_address = False
@@ -529,7 +548,7 @@ def _get_coherence_needs(fields: dict[str, Field]) -> tuple[bool, bool, bool, bo
 
     for field in fields.values():
         preset = getattr(field, "preset", None)
-        if preset in ADDRESS_RELATED_PRESETS:
+        if preset in ADDRESS_RELATED_PRESETS or _follows_row_location(field):
             needs_address = True
         if preset in PERSON_RELATED_PRESETS:
             needs_person = True
@@ -689,7 +708,8 @@ def generate_dataframe(
 
 def _get_coherence_groups(fields: dict[str, Field]) -> dict[str | None, dict[str, Field]]:
     """
-    Split the preset fields into groups that each share one row context.
+    Split the preset fields (and the geometry fields that follow the row's city) into groups that
+    each share one row context.
 
     Fields from a `profile_fields(prefix=)` call form a group keyed by the prefix, and other
     preset fields whose column names start with one of those prefixes join that group (e.g., a
@@ -708,7 +728,7 @@ def _get_coherence_groups(fields: dict[str, Field]) -> dict[str | None, dict[str
 
     groups: dict[str | None, dict[str, Field]] = {}
     for col_name, field in fields.items():
-        if getattr(field, "preset", None) is None:
+        if getattr(field, "preset", None) is None and not _follows_row_location(field):
             continue
         group = getattr(field, "_coherence_group", None)
         if group is None:
@@ -765,6 +785,7 @@ def _generate_coherent_group(
         col_name: field
         for col_name, field in fields.items()
         if getattr(field, "preset", None) in coherent_presets
+        or (needs_address and _follows_row_location(field))
     }
 
     # Coherent columns with `unique=True` must be generated together, row by row, so that a
@@ -1032,6 +1053,7 @@ def _to_output_format(
         # it can be given its field's dtype as there's no value that could conflict with it
         empty_dtypes = {
             "String": pl.String,
+            "Binary": pl.Binary,
             "Boolean": pl.Boolean,
             "Date": pl.Date,
             "Datetime": pl.Datetime("us"),
