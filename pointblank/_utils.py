@@ -1042,28 +1042,23 @@ def _null_only_object_column_as_nulls(
     """
     Read a pandas object column that holds only nulls as a column of nulls.
 
-    Narwhals reports a pandas ``object`` column as a string column, so a column
-    that only holds ``None`` was refused by numeric checks with "Column 'x' is a
-    string". It is not a string: it has no values at all. Casting it to a null
-    numeric column lets the check count those nulls the way the pandas float,
-    Polars and PyArrow backends already do, instead of skipping the step.
+    Narwhals infers an `object` column's type from its non-null values and reports one with none
+    as a string column, which a numeric check would refuse. Such a column has no values at all, so
+    it's replaced with an all-null `Float64` column for a check that takes numbers but not strings.
+    The check then counts the nulls the way it does for a pandas float column or a Polars or
+    PyArrow column.
     """
 
     if "numeric" not in allowed_types or "str" in allowed_types:
         return dfn
 
-    if is_narwhals_lazyframe(dfn):
+    if is_narwhals_lazyframe(dfn) or not dfn.implementation.is_pandas():
         return dfn
 
     if str(dfn.collect_schema().get(column)).lower() != "string":
         return dfn
 
-    native = dfn.to_native()
-
-    if not type(native).__module__.startswith("pandas"):
-        return dfn
-
-    if str(native.dtypes[column]) != "object":
+    if str(dfn.to_native()[column].dtype) != "object":
         return dfn
 
     if int(dfn.select(nw.col(column).is_null().sum()).item()) != len(dfn):

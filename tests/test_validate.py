@@ -2811,23 +2811,36 @@ def test_col_vals_gt(request, tbl_fixture) -> None:
     assert validation_2.n_failed(i=1, scalar=True) == 0
 
 
-def test_col_vals_gt_all_null_object_column_counts_the_nulls() -> None:
-    import pandas as pd
-
-    # A pandas `object` column that only holds `None` was reported as a string,
-    # so the numeric check was skipped instead of failing. It holds no values,
-    # and the nulls should count as failures, as they do for a float column of
-    # NaN values and for the Polars and PyArrow backends.
+@pytest.mark.parametrize(
+    "step",
+    [
+        lambda v, na_pass: v.col_vals_gt(columns="x", value=0, na_pass=na_pass),
+        lambda v, na_pass: v.col_vals_between(columns="x", left=0, right=1, na_pass=na_pass),
+    ],
+    ids=["col_vals_gt", "col_vals_between"],
+)
+@pytest.mark.parametrize("na_pass", [False, True])
+def test_numeric_check_counts_the_nulls_in_an_all_null_object_column(step, na_pass) -> None:
+    # Narwhals reports a pandas `object` column with no non-null values as a string column, but
+    # the column holds no values at all, so its nulls are counted as they are for a float column
     df = pd.DataFrame({"x": [None, None]})
 
-    validation = Validate(df).col_vals_gt(columns="x", value=0).interrogate()
+    info = step(Validate(df), na_pass).interrogate().validation_info[0]
 
-    info = validation.validation_info[0]
-    assert info.n == 2
-    assert info.n_passed == 0
-    assert info.n_failed == 2
-    assert info.all_passed is False
     assert info.eval_error is None
+    assert info.n == 2
+    assert info.n_passed == (2 if na_pass else 0)
+    assert info.n_failed == (0 if na_pass else 2)
+
+
+def test_numeric_check_still_refuses_an_object_column_of_strings() -> None:
+    df = pd.DataFrame({"x": ["a", "b"]})
+
+    info = Validate(df).col_vals_gt(columns="x", value=0).interrogate().validation_info[0]
+
+    assert info.eval_error is True
+    assert info.active is False
+    assert info.n_passed is None
 
 
 @pytest.mark.parametrize("tbl_fixture", TBL_MISSING_LIST)
