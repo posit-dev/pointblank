@@ -788,6 +788,7 @@ reference:
         - datetime_field
         - time_field
         - duration_field
+        - geo_field
         - profile_fields
 
     - title: Prebuilt Actions
