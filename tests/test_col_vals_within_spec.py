@@ -1066,3 +1066,15 @@ def test_vin_validation_ibis_numeric_check_digit(backend, na_pass):
 
     failed = validation.get_data_extracts(i=1, frame=True)
     assert set(failed["id"]) == expected_failed_ids
+
+
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+@pytest.mark.parametrize("spec", ["ipv4", "ipv6", "email", "mac", "url"])
+def test_a_trailing_newline_fails_on_every_backend(frame, spec):
+    """Python's `$` matches before a final newline and the Polars regex engine's does not, so a value
+    ending in one used to pass on pandas and fail on Polars."""
+    tbl = frame({"value": ["1.2.3.4\n", "::1\n", "a@b.co\n", "00:1A:2B:3C:4D:5E\n", "https://a.co\n"]})
+
+    validation = Validate(data=tbl).col_vals_within_spec(columns="value", spec=spec).interrogate()
+
+    assert validation.n_failed(i=1, scalar=True) == 5

@@ -2120,9 +2120,15 @@ def interrogate_within_spec(
         if spec_lower in ("swift", "swift_bic", "bic"):
             col_expr = col_expr.str.to_uppercase()
 
+        # Python's `$` also matches before a final newline, and the Polars regex engine's does not, so
+        # a value ending in a newline would pass on pandas and fail on Polars. None of these specs
+        # allows a newline anywhere, so rule it out for every backend.
         result_tbl = nw_tbl.with_columns(
             pb_is_good_1=nw.col(column).is_null() & na_pass,
-            pb_is_good_2=col_expr.str.contains(f"^{pattern}$", literal=False).fill_null(False),
+            pb_is_good_2=(
+                col_expr.str.contains(f"^{pattern}$", literal=False)
+                & ~col_expr.str.contains("\n", literal=True)
+            ).fill_null(False),
         )
 
         result_tbl = result_tbl.with_columns(
