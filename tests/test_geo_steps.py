@@ -6729,6 +6729,125 @@ def test_geo_noded_of_a_line_that_meets_others_at_more_than_one_point():
     )
 
 
+# A loop with no vertex where it crosses; a pass through its own vertex; a closed ring; a lollipop
+# that ends at its own vertex, and one that ends in the middle of a segment; a line that doubles
+# back; a repeated vertex; a multiline with a loop whose other part ends where the loop crosses;
+# and a line that meets itself at its start and at 3 points away from its vertices
+SELF_WKT = [
+    "LINESTRING (0 0, 10 10, 10 0, 0 10)",
+    "LINESTRING (20 0, 25 5, 30 0, 30 10, 25 5, 20 10)",
+    "LINESTRING (40 0, 50 0, 50 10, 40 10, 40 0)",
+    "LINESTRING (65 0, 65 5, 70 10, 60 10, 65 5)",
+    "LINESTRING (85 0, 85 10, 90 10, 90 5, 85 5)",
+    "LINESTRING (100 0, 110 0, 104 0)",
+    "LINESTRING (120 0, 125 0, 125 0, 130 0)",
+    "MULTILINESTRING ((140 0, 150 10, 150 0, 140 10), (140 -5, 145 5))",
+    "LINESTRING (160 0, 170 10, 170 0, 160 10, 160 0, 170 5)",
+]
+
+SELF_REASONS = {
+    0: "crossing: crosses itself at (5, 5)",
+    4: "crossing: crosses itself at (85, 5)",
+    5: "crossing: overlaps itself for 6, from (104, 0)",
+    7: "crossing: meets a line at (145, 5), not at a vertex",
+    8: "crossing: crosses itself at 3 points, first at (165, 5)",
+}
+
+SELF_NOTE = (
+    "1 row has a line that meets another line away from its {1}. {0} have a line that meets "
+    "itself away from its {1}. To fix a crossing, add a vertex to the lines where they meet, or "
+    "split them there: shapely's `node()`, and `ST_Node()` in DuckDB (from 1.5) and PostGIS, "
+    "split a set of lines wherever they meet."
+)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_noded_of_lines_that_meet_themselves(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=SELF_WKT))
+        .col_vals_geo_noded("geom", format=format)
+        .col_vals_geo_noded("geom", at="ends", format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the pass through its own vertex, the ring, the lollipop that ends at its own vertex, and
+    # the repeated vertex pass; a line that meets another line gives that first)
+    assert [_units(validation, i) for i in (1, 2)] == [(4, 5), (2, 7)]
+    assert _failing_reasons(validation) == SELF_REASONS
+    assert _noded_note(validation, 1) == SELF_NOTE.format("5 rows", "vertices")
+    # (with `at="ends"`, a line that meets itself anywhere but at its ends fails)
+    assert _failing_reasons(validation, 2) == {
+        **SELF_REASONS,
+        1: "crossing: crosses itself at (25, 5)",
+        3: "crossing: crosses itself at (65, 5)",
+        7: "crossing: meets a line at (145, 5), not at an end",
+        8: "crossing: crosses itself at 4 points, first at (160, 0)",
+    }
+    assert _noded_note(validation, 2) == SELF_NOTE.format("7 rows", "ends")
+    info = validation.validation_info[0].val_info
+    assert (info["n_crossing"], info["n_meeting"], info["n_self"]) == (5, 1, 5)
+
+
+def test_geo_noded_of_lines_that_meet_only_themselves():
+    tbl = pl.DataFrame({"id": [0, 1], "geom": [SELF_WKT[0], "LINESTRING (20 0, 30 0)"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_noded("geom", format="wkt")
+        .col_vals_geo_noded("geom", at="ends", format="wkt")
+        .interrogate()
+    )
+    assert _note(validation, "geo_noded") == (
+        "1 row has a line that meets itself away from its vertices. To fix a crossing, add a "
+        "vertex to the lines where they meet, or split them there: shapely's `node()`, and "
+        "`ST_Node()` in DuckDB (from 1.5) and PostGIS, split a set of lines wherever they meet."
+    )
+    validation = pb.Validate(tbl, lang="fr").col_vals_geo_noded("geom", format="wkt")
+    validation = validation.col_vals_geo_noded("geom", at="ends", format="wkt").interrogate()
+    fix = (
+        "Pour corriger un croisement, ajoutez un sommet aux polylignes là où elles se rencontrent, "
+        "ou coupez-les à cet endroit : `node()` de shapely, et `ST_Node()` dans DuckDB (à partir "
+        "de 1.5) et PostGIS, coupent un ensemble de polylignes partout où elles se rencontrent."
+    )
+    assert [_note(validation, "geo_noded", i) for i in (1, 2)] == [
+        f"Lignes dont la polyligne se rencontre elle-même ailleurs qu'en ses {where} : 1. {fix}"
+        for where in ("sommets", "extrémités")
+    ]
+
+
+def test_geo_noded_of_many_lines_that_meet_themselves():
+    # (random walks, nearly all of which cross themselves, against a check of every pair of
+    # segments of each)
+    import numpy as np
+
+    from pointblank._geo_pairs import _self_meetings
+
+    rng = np.random.default_rng(23)
+    walks = shapely.linestrings(rng.normal(size=(200, 12, 2)).cumsum(axis=1))
+    for at in ("vertices", "ends"):
+        part, kind, length, x, y = _self_meetings(walks, at)
+        for k, walk in enumerate(walks):
+            xy = shapely.get_coordinates(walk)
+            segments = [shapely.LineString(xy[s : s + 2]) for s in range(len(xy) - 1)]
+            points, stretches = set(), []
+            for s in range(len(segments)):
+                for t in range(s + 1, len(segments)):
+                    for piece in shapely.get_parts(segments[s].intersection(segments[t])):
+                        if piece.geom_type == "LineString":
+                            stretches.append(piece)
+                        elif t > s + 1:
+                            point = (piece.x, piece.y)
+                            ends = [tuple(xy[v]) for v in (s, s + 1, t, t + 1)]
+                            if at == "ends" or not (point in ends[:2] and point in ends[2:]):
+                                points.add(point)
+            own = part == k
+            assert set(zip(x[own & (kind == 1)], y[own & (kind == 1)])) == points
+            found = length[own & (kind == 0)]
+            assert (found.max() if len(found) else 0.0) == pytest.approx(
+                shapely.union_all(stretches).length if stretches else 0.0
+            )
+
+
 def test_geo_noded_undecodable_values():
     tbl = pl.DataFrame(
         {"id": [0, 1, 2], "geom": ["LINESTRING (0 0, 10 0)", "LINESTRING (3 0, 3 5)", "POINT (1"]}
