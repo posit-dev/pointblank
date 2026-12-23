@@ -26131,7 +26131,10 @@ class Validate:
             # Determine table type
             # ------------------------------------------------
 
-            if tbl_type not in IBIS_BACKENDS:
+            if (
+                tbl_type not in IBIS_BACKENDS
+                or "ibis.expr.types.relations.Table" not in str(type(data_tbl_step))
+            ):
                 tbl_type = "local"
 
             # ------------------------------------------------

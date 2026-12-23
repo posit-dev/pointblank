@@ -483,9 +483,20 @@ class Schema:
             self.columns = list(schema_dict.items())
 
         else:
-            raise ValueError(  # pragma: no cover
-                "The provided table object cannot be converted to a Narwhals DataFrame."
-            )
+            # Handle other Narwhals-compatible tables (e.g., DuckDBPyRelation) without
+            # assuming they are eager DataFrames
+            try:
+                nw_df = nw.from_native(cast("Any", self.tbl))
+            except Exception as e:
+                raise ValueError(
+                    "The provided table object cannot be converted to a Narwhals DataFrame."
+                ) from e
+            if _is_lazy_frame(data=nw_df):
+                schema_dict = dict(nw_df.collect_schema())
+            else:
+                schema_dict = dict(nw_df.schema.items())
+            schema_dict = {k: str(v) for k, v in schema_dict.items()}
+            self.columns = list(schema_dict.items())
 
         # Geometry columns get the same short dtype names on every backend (e.g.,
         # `geometry[EPSG:4326]`, rather than an extension type with the whole CRS in it)

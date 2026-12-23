@@ -773,3 +773,30 @@ def test_pyarrow_dtype_names_consistent_with_schema_from_tbl():
     # a schema collected from a PyArrow table validates an equivalent polars table
     schema_pa = Schema(tbl=tbl_pa)
     assert Validate(tbl_pl).col_schema_match(schema_pa).interrogate().all_passed()
+
+
+def test_schema_from_duckdb_relation():
+    """Test schema extraction from a raw DuckDB relation (#753)."""
+    duckdb = pytest.importorskip("duckdb")
+    rel = duckdb.sql("SELECT * FROM (VALUES (1, 'x'), (2, 'y')) AS v(a, b)")
+
+    schema = Schema(tbl=rel)
+
+    assert schema.columns == [("a", "Int32"), ("b", "String")]
+    assert isinstance(schema.tbl, duckdb.DuckDBPyRelation)
+
+
+@pytest.mark.parametrize("ibis_present", [True, False])
+def test_col_schema_match_duckdb_relation(ibis_present):
+    """Test col_schema_match() and value checks on a raw DuckDB relation (#753)."""
+    duckdb = pytest.importorskip("duckdb")
+    rel = duckdb.sql("SELECT * FROM (VALUES (1, 'x'), (2, 'y')) AS v(a, b)")
+    matching = Schema(columns=[("a", "Int32"), ("b", "String")], complete=True)
+    mismatch = Schema(columns=[("a", "Float64"), ("b", "String")], complete=True)
+
+    with patch("pointblank._utils._is_lib_present", return_value=ibis_present):
+        assert Validate(data=rel).col_schema_match(schema=matching).interrogate().all_passed()
+        assert not Validate(data=rel).col_schema_match(schema=mismatch).interrogate().all_passed()
+        val_check = Validate(data=rel).col_vals_gt(columns="a", value=0).interrogate()
+        assert val_check.n_passed(i=1, scalar=True) == 2
+        assert val_check.n_failed(i=1, scalar=True) == 0
