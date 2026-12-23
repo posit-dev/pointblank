@@ -4,7 +4,7 @@ Validate whether geometries (or points) are valid.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19066-L19364)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19066-L19366)
 
 ```python
 Validate.col_vals_geo_valid(
@@ -30,7 +30,9 @@ The `col_vals_geo_valid()` validation method checks that each geometry of a colu
 decoded, is valid, and isn't empty, and that it isn't at (0, 0). A geometry is valid if
 it's valid in the sense of the OGC Simple Features standard, as `shapely.is_valid()` and
 the database's `ST_IsValid()` say: a polygon with a ring that crosses itself, for example,
-isn't. In a geographic CRS (such as WGS 84), the coordinates must also be in
+isn't. A line that crosses itself is valid, though; use
+[`col_vals_geo_noded()`](Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded) to find it. In a
+geographic CRS (such as WGS 84), the coordinates must also be in
 \[-180, 180\] for the longitude and \[-90, 90\] for the latitude, and no segment can jump
 across the antimeridian. Each row is a test unit.
 
