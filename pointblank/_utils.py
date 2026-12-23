@@ -1028,9 +1028,7 @@ def _column_test_prep(
 
     # Check if the column is of the allowed types. Raise a TypeError if not.
     if allowed_types:
-        dfn = _null_only_object_column_as_nulls(
-            dfn=dfn, column=column, allowed_types=allowed_types
-        )
+        dfn = _null_only_object_column_as_nulls(dfn=dfn, column=column, allowed_types=allowed_types)
         _check_column_type(dfn=dfn, column=column, allowed_types=allowed_types)
 
     return dfn
