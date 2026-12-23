@@ -4,7 +4,7 @@ Get a detailed report for a single validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32732-L33223)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32732-L33266)
 
 ```python
 Validate.get_step_report(
@@ -45,10 +45,13 @@ in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues
   - Options for customizing the header of the step report. The default is the `":default:"`
     value which produces a header with a standard title and set of details underneath. Aside
     from this default, free text can be provided for the header. This will be interpreted as
-    Markdown text and transformed internally to HTML. You can provide one of two templating
-    elements: `{title}` and `{details}`. The default header has the template
-    `"{title}{details}"` so you can easily start from that and modify as you see fit. If you
-    don't want a header at all, you can set `header=None` to remove it entirely.
+    Markdown text and transformed internally to HTML. You can provide any of three templating
+    elements: `{title}`, `{details}`, and `{map}`. The default header has the template
+    `"{title}{details}"` so you can easily start from that and modify as you see fit. The
+    report of a geospatial step with failing rows has the template `"{title}{details}{map}"`
+    instead, where `{map}` is a map of the failing rows (see the *Maps of Geospatial Steps*
+    section); use `header="{title}{details}"` to leave the map out. If you don't want a
+    header at all, you can set `header=None` to remove it entirely.
 * `limit: int | None = 10`
   - The number of rows to display for those validation steps that check values in rows (the
     `col_vals_*()` validation steps). The default is `10` rows and the limit can be removed
@@ -132,6 +135,31 @@ summary report with the measured value(s) beside the expected value(s):
   value and its age
 * [`specially()`](Validate.specially.md#pointblank.Validate.specially): the number of passing and failing test
   units
+
+## Maps Of Geospatial Steps
+
+The report of a geospatial step that checks each row (e.g.,
+[`col_vals_geo_valid()`](Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) or
+[`col_vals_geo_in_region()`](Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region)) has, when the
+step has failing rows, a map of them under the header. It's a static SVG image:
+
+* the failing rows are in red, with the row numbers of those shown in the table, and the
+  other rows near them are in grey
+* the locations that the reasons in the `pb_reason_` column name (e.g., where a polygon
+  intersects itself) are small crosses
+* longitudes and latitudes are drawn over the country boundaries, and projected
+  coordinates have a scale bar in the units of their CRS
+
+The map covers the bulk of the table, so that a far-off row doesn't shrink the rest to a
+dot. A failing row outside it is a marker at the map's edge that points towards it, with its
+distance. Longitudes are shifted to \[0, 360) when that's narrower (as for tracks across the
+Pacific).
+
+A map of a geometry column needs shapely, and one of a `pb.geo.point()` is drawn without it
+(but with no country boundaries). The geometries of an in-memory table are all drawn (up to
+5,000 other rows, sampled if there are more). For a DuckDB or PostGIS table, the map's
+bounds are computed in the database, which sends only the rows in the map; other lazy
+tables send their first 10,000 rows.
 
 ## Examples
 

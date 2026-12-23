@@ -8,7 +8,6 @@ Usage
 
 ```python
 MultiValidate.get_tabular_report(
-    self,
     mode: Literal["long"] = "long",
     title: str | None = ":default:",
     lang: str | None = None,
@@ -24,7 +23,6 @@ MultiValidate.get_tabular_report(
     values: Literal["fraction", "measure"] = "fraction",
 ) -> MultiValidateReport
 MultiValidate.get_tabular_report(
-    self,
     mode: Literal["wide", "summary"],
     title: str | None = ":default:",
     lang: str | None = None,

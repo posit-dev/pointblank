@@ -127,6 +127,11 @@ Types Of Step Reports
 </a>
 </li>
 <li>
+<a href="#maps-of-geospatial-steps" class="nav-link" data-scroll-target="#maps-of-geospatial-steps">
+Maps Of Geospatial Steps
+</a>
+</li>
+<li>
 <a href="#examples" class="nav-link" data-scroll-target="#examples">
 Examples
 </a>
@@ -154,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32732-L33223" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32732-L33266" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">get_step_report</span>(</span>
@@ -207,10 +212,13 @@ column selector expressions don’t resolve to any columns.
 Options for customizing the header of the step report. The default is the <code>&quot;:default:&quot;</code>
 value which produces a header with a standard title and set of details underneath. Aside
 from this default, free text can be provided for the header. This will be interpreted as
-Markdown text and transformed internally to HTML. You can provide one of two templating
-elements: <code>{title}</code> and <code>{details}</code>. The default header has the template
-<code>&quot;{title}{details}&quot;</code> so you can easily start from that and modify as you see fit. If you
-don’t want a header at all, you can set <code>header=None</code> to remove it entirely.
+Markdown text and transformed internally to HTML. You can provide any of three templating
+elements: <code>{title}</code>, <code>{details}</code>, and <code>{map}</code>. The default header has the template
+<code>&quot;{title}{details}&quot;</code> so you can easily start from that and modify as you see fit. The
+report of a geospatial step with failing rows has the template <code>&quot;{title}{details}{map}&quot;</code>
+instead, where <code>{map}</code> is a map of the failing rows (see the <em>Maps of Geospatial Steps</em>
+section); use <code>header=&quot;{title}{details}&quot;</code> to leave the map out. If you don’t want a
+header at all, you can set <code>header=None</code> to remove it entirely.
 </dd>
 <dt><code><span class="doc-parameter-name">limit</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">10</span></span></code></dt>
 <dd>
@@ -297,6 +305,30 @@ value and its age</li>
 <li><a href="Validate.specially.html#pointblank.Validate.specially" class="gdls-link"><code>specially()</code></a>: the number of passing and failing test
 units</li>
 </ul>
+</section>
+<section id="maps-of-geospatial-steps" class="section level2 doc-maps-of-geospatial-steps">
+<h2 class="doc-maps-of-geospatial-steps anchored" data-anchor-id="maps-of-geospatial-steps">Maps Of Geospatial Steps</h2>
+<p>The report of a geospatial step that checks each row (e.g.,
+<a href="Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link"><code>col_vals_geo_valid()</code></a> or
+<a href="Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link"><code>col_vals_geo_in_region()</code></a>) has, when the
+step has failing rows, a map of them under the header. It’s a static SVG image:</p>
+<ul>
+<li>the failing rows are in red, with the row numbers of those shown in the table, and the
+other rows near them are in grey</li>
+<li>the locations that the reasons in the <code>pb_reason_</code> column name (e.g., where a polygon
+intersects itself) are small crosses</li>
+<li>longitudes and latitudes are drawn over the country boundaries, and projected
+coordinates have a scale bar in the units of their CRS</li>
+</ul>
+<p>The map covers the bulk of the table, so that a far-off row doesn’t shrink the rest to a
+dot. A failing row outside it is a marker at the map’s edge that points towards it, with its
+distance. Longitudes are shifted to [0, 360) when that’s narrower (as for tracks across the
+Pacific).</p>
+<p>A map of a geometry column needs shapely, and one of a <code>pb.geo.point()</code> is drawn without it
+(but with no country boundaries). The geometries of an in-memory table are all drawn (up to
+5,000 other rows, sampled if there are more). For a DuckDB or PostGIS table, the map’s
+bounds are computed in the database, which sends only the rows in the map; other lazy
+tables send their first 10,000 rows.</p>
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
