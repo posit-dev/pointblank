@@ -865,7 +865,8 @@ fails when it overlaps another row, when its edges don't fit with its neighbours
 rows are near it, when one of its ends dangles, when it crosses another line away from a vertex, or
 when too few rows are near it, so a row's result depends on the other rows. The steps first find
 the pairs of rows that are near each other (with a spatial index in memory, by their bounds in
-DuckDB, and with the column's spatial index in PostGIS), so that a table with many thousands of
+DuckDB, with the column's spatial index in PostGIS, and by a grid join in PySpark, as in
+[In PySpark](#in-pyspark)), so that a table with many thousands of
 rows doesn't have each row compared to every other one; the check of isolated points puts the
 points in the cells of a grid instead. With `segments=`, the rows of each segment are compared
 apart.
@@ -1524,10 +1525,63 @@ depots_db = con.create_table("depots", depots)
 A region in each row, the land, and the checks across rows run in the database too: the regions
 are sent to the database as the cells of a grid, and the rows are joined to them (or to each other)
 there. A PostGIS table works in the same way, and its `geometry` and `geography` columns keep their
-CRS (their SRID). The steps on another database table, or on a PySpark DataFrame, collect the
-distinct points (or geometries) and check them in memory, but for those of
+CRS (their SRID). The steps on another database table collect the distinct points (or
+geometries) and check them in memory, but for those of
 [`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) on a
 [`geo.point()`](../../reference/geo.point.md#pointblank.geo.point), whose join runs in any backend.
+
+# In PySpark
+
+A PySpark DataFrame can hold geometries as WKB, in a `binary` column (as Spark reads the geometry
+column of a GeoParquet file), or as WKT, in a `string` column (checked with `format="wkt"`). The
+steps check them on the executors, so the geometries aren't collected to the driver:
+
+```python
+from pyspark.sql import SparkSession
+
+spark = SparkSession.builder.getOrCreate()
+zones_spark = spark.read.parquet("zones.parquet")
+
+(
+    pb.Validate(data=zones_spark, tbl_name="zones")
+    .col_vals_geo_valid(columns="geometry")
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+    .col_vals_geo_not_overlapping(columns="geometry")
+    .interrogate()
+)
+```
+
+The steps fail the same rows as they do on the GeoDataFrame. Spark doesn't read the file's CRS, so
+check the CRS on the file itself, as in [Checking the CRS](#checking-the-crs). Here's what runs
+where:
+
+* **The checks of each row**, which are those of
+  [`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid),
+  [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type),
+  [`Validate.col_vals_geo_in_region()`](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) (with a region in each
+  row too), [`Validate.col_vals_geo_precision()`](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision), and the
+  measures of `pb.geo`, decode the geometries and check them with shapely in pandas UDFs, a batch
+  of rows at a time. So do the x and y of the points of
+  [`Validate.col_vals_geo_not_stacked()`](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked),
+  [`Validate.col_vals_geo_speed()`](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed), and
+  [`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated), whose checks then
+  run in Spark, as they do for a [`geo.point()`](../../reference/geo.point.md#pointblank.geo.point).
+* **The checks across rows**, which are those of
+  [`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping),
+  [`Validate.col_vals_geo_not_dangling()`](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling),
+  [`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded), and the near copies and the
+  isolated geometries other than points, put the distinct geometries in groups of those near each
+  other, by a grid join of their bounds in Spark. Each group is checked with shapely in a pandas
+  UDF, with every geometry that its own geometries\' results depend on.
+* **The coverage** of [`Validate.col_vals_geo_coverage()`](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage) is of
+  all the polygons at once, so its distinct polygons are collected and checked on the driver.
+
+Only the counts of each step and the few examples of its note come back to the driver otherwise.
+
+The executors need shapely (2.1.1 or later) and pointblank installed in their Python environment, as
+the driver does, since the UDFs call pointblank's own functions. If shapely is missing there, the
+interrogation stops with an error that says so. A Spark Connect session takes the slower path of a
+database table without spatial functions, with the distinct geometries collected.
 
 # In YAML and CI
 
