@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Sequence
@@ -16,12 +17,15 @@ from pointblank._constants import SVG_ICONS_FOR_DATA_TYPES
 from pointblank._interrogation import _string_expr
 from pointblank._utils import transpose_dicts
 from pointblank.scan_profile_stats import (
+    CRSStat,
     FreqStat,
     IQRStat,
     MaxStat,
     MeanStat,
     MedianStat,
     MinStat,
+    NEmptyStat,
+    NInvalidStat,
     NMissing,
     NUnique,
     P05Stat,
@@ -30,6 +34,10 @@ from pointblank.scan_profile_stats import (
     Q3Stat,
     Stat,
     StdStat,
+    XMaxStat,
+    XMinStat,
+    YMaxStat,
+    YMinStat,
 )
 
 if TYPE_CHECKING:
@@ -38,12 +46,21 @@ if TYPE_CHECKING:
     from narwhals.typing import Frame
 
 
+# The type of a geometry column, as it's given in a profile: `geometry`, or a GeoPolars type (e.g.,
+# `PointXY` or `MultiPolygonXYZ`)
+_GEOMETRY_TYPE = re.compile(
+    r"geometry|(?:Multi)?(?:Point|LineString|Polygon)(?:XY|XYZ|XYM|XYZM)?|GeometryCollection\w*"
+    r"|Geometry(?:XY|XYZ|XYM|XYZM)?|Wkb|Wkt|Box(?:XY|XYZ)?"
+)
+
+
 class _TypeMap(Enum):
     # TODO: consolidate w/other stats?
     NUMERIC = "numeric"
     STRING = "string"
     DATE = "date"
     BOOL = "bool"
+    GEOMETRY = "geometry"
 
     @classmethod
     def from_dtype(cls, dtype: Any) -> _TypeMap | None:
@@ -54,8 +71,14 @@ class _TypeMap(Enum):
         `Enum(categories=['a'])`), which is matched on its class name only. Matching on the dtype
         class, rather than on substrings of its name, keeps nested types such as `List(Int64)` and
         the category names of an `Enum` from picking the profile.
+
+        A geometry column has a dtype that other columns have too (e.g., `Binary`), so it's found
+        from its values by `_GeometryProfile.from_column()`; only its `coltype` (`geometry`, or a
+        GeoPolars type) is matched here.
         """
         if isinstance(dtype, str):
+            if _GEOMETRY_TYPE.fullmatch(dtype):
+                return cls.GEOMETRY
             dtype = getattr(nw.dtypes, dtype.split("(")[0].strip(), None)
         base = dtype if isinstance(dtype, type) else type(dtype)
         if not issubclass(base, nw.dtypes.DType):
@@ -80,6 +103,7 @@ class _TypeMap(Enum):
             cls.NUMERIC: _NumericProfile,
             cls.STRING: _StringProfile,
             cls.DATE: _DateProfile,
+            cls.GEOMETRY: _GeometryProfile,
         }
         return default | implemented_dict
 
@@ -97,6 +121,7 @@ class _TypeMap(Enum):
             cls.STRING: "string",
             cls.DATE: "date",
             cls.BOOL: "boolean",
+            cls.GEOMETRY: "geometry",
         }
         icon_key = icon_map.get(_type) if _type is not None else None
         if icon_key is None:
@@ -197,9 +222,21 @@ class _StringProfile(ColumnProfile):
 
         # TODO: We should get an FreqStat here; estimate cardinality first
 
-        summarized = (
-            str_data.rename({self.colname: "_col"})
-            .select(
+        self.statistics.extend(_distribution_stats(str_data.rename({self.colname: "_col"})))
+
+
+class _NumericProfile(ColumnProfile):
+    _type: ClassVar[_TypeMap] = _TypeMap.NUMERIC
+
+    def calc_stats(self, data: Frame) -> None:
+        self.statistics.extend(_distribution_stats(data.rename({self.colname: "_col"})))
+
+
+def _distribution_stats(col: Frame) -> list[Stat]:
+    """The mean, SD, median, quantiles and range of the numbers of the column `_col`."""
+    try:
+        res = (
+            col.select(
                 _mean=MeanStat.expr,
                 _median=MedianStat.expr,
                 _std=StdStat.expr,
@@ -210,78 +247,256 @@ class _StringProfile(ColumnProfile):
                 _q_3=Q3Stat.expr,
                 _p_95=P95Stat.expr,
             )
-            .with_columns(
-                _iqr=IQRStat.expr,
-            )
+            # TODO: need a consistent way to indicate this
+            .with_columns(_iqr=IQRStat.expr)
+        )
+    except NotImplementedError:
+        # Narwhals before 2.21 has no quantiles for PySpark, so those statistics are left empty
+        res = col.select(
+            _mean=MeanStat.expr,
+            _median=MedianStat.expr,
+            _std=StdStat.expr,
+            _min=MinStat.expr,
+            _max=MaxStat.expr,
+            **{
+                name: nw.lit(None, dtype=nw.Float64())
+                for name in ("_p_05", "_q_1", "_q_3", "_p_95", "_iqr")
+            },
         )
 
-        physical = _as_physical(summarized).to_dict()
-        self.statistics.extend(
-            [
-                MeanStat(physical["_mean"].item()),
-                MedianStat(physical["_median"].item()),
-                StdStat(physical["_std"].item()),
-                MinStat(physical["_min"].item()),
-                MaxStat(physical["_max"].item()),
-                P05Stat(physical["_p_05"].item()),
-                Q1Stat(physical["_q_1"].item()),
-                Q3Stat(physical["_q_3"].item()),
-                P95Stat(physical["_p_95"].item()),
-                IQRStat(physical["_iqr"].item()),
-            ]
-        )
+    summarized = _as_physical(res).to_dict()
+    return [
+        MeanStat(summarized["_mean"].item()),
+        MedianStat(summarized["_median"].item()),
+        StdStat(summarized["_std"].item()),
+        MinStat(summarized["_min"].item()),
+        MaxStat(summarized["_max"].item()),
+        P05Stat(summarized["_p_05"].item()),
+        Q1Stat(summarized["_q_1"].item()),
+        Q3Stat(summarized["_q_3"].item()),
+        P95Stat(summarized["_p_95"].item()),
+        IQRStat(summarized["_iqr"].item()),
+    ]
 
 
-class _NumericProfile(ColumnProfile):
-    _type: ClassVar[_TypeMap] = _TypeMap.NUMERIC
+# The names of the geometry types, by shapely's type ID
+_GEOMETRY_TYPE_NAMES = (
+    "Point",
+    "LineString",
+    "LinearRing",
+    "Polygon",
+    "MultiPoint",
+    "MultiLineString",
+    "MultiPolygon",
+    "GeometryCollection",
+)
 
-    def calc_stats(self, data: Frame) -> None:
-        col = data.rename({self.colname: "_col"})
-        try:
-            res = (
-                col.select(
-                    _mean=MeanStat.expr,
-                    _median=MedianStat.expr,
-                    _std=StdStat.expr,
-                    _min=MinStat.expr,
-                    _max=MaxStat.expr,
-                    _p_05=P05Stat.expr,
-                    _q_1=Q1Stat.expr,
-                    _q_3=Q3Stat.expr,
-                    _p_95=P95Stat.expr,
+# The columns computed from each geometry by `_geometry_facts()` (with their types), and the names
+# that the statistics' expressions have them by
+_GEOMETRY_FACTS = {
+    "pb_geo_type_": ("string", "_type"),
+    "pb_geo_undecodable_": ("boolean", "_undecodable"),
+    "pb_geo_empty_": ("boolean", "_empty"),
+    "pb_geo_invalid_": ("boolean", "_invalid"),
+    "pb_geo_n_points_": ("int64", "_col"),
+    "pb_geo_x_min_": ("float64", "_x_min"),
+    "pb_geo_y_min_": ("float64", "_y_min"),
+    "pb_geo_x_max_": ("float64", "_x_max"),
+    "pb_geo_y_max_": ("float64", "_y_max"),
+}
+
+
+def _geometry_facts(geometries: Any) -> dict[str, Any]:
+    """
+    The type, emptiness, validity, number of points and bounds of each geometry (of the
+    `Geometries` of a column); a value that isn't a geometry is invalid, with no type, points or
+    bounds.
+    """
+    from pointblank._geo import _shapely_or_none
+
+    shapely = _shapely_or_none()
+    values = geometries.values
+    decoded = ~geometries.undecodable
+    type_ids = shapely.get_type_id(values).tolist()
+    n_points = shapely.get_num_coordinates(values).tolist()
+    bounds = shapely.bounds(values)
+
+    def floats(column: Any) -> list[float | None]:
+        # (an empty geometry has NaN bounds)
+        return [None if value != value else float(value) for value in column.tolist()]
+
+    return {
+        "pb_geo_type_": [
+            _GEOMETRY_TYPE_NAMES[k] if 0 <= k < len(_GEOMETRY_TYPE_NAMES) else None
+            for k in type_ids
+        ],
+        "pb_geo_undecodable_": geometries.undecodable,
+        "pb_geo_empty_": shapely.is_empty(values),
+        "pb_geo_invalid_": ~shapely.is_valid(values),
+        "pb_geo_n_points_": [int(n) if ok else None for n, ok in zip(n_points, decoded)],
+        "pb_geo_x_min_": floats(bounds[:, 0]),
+        "pb_geo_y_min_": floats(bounds[:, 1]),
+        "pb_geo_x_max_": floats(bounds[:, 2]),
+        "pb_geo_y_max_": floats(bounds[:, 3]),
+    }
+
+
+class _GeometryProfile(ColumnProfile):
+    """
+    The profile of a geometry column: the count of each geometry type (as `freqs`), the number of
+    empty and invalid geometries, the bounds and the CRS, and the statistics of the number of points
+    of each geometry. Without shapely, only `n_missing`, `n_unique` and the CRS.
+    """
+
+    _type: ClassVar[_TypeMap] = _TypeMap.GEOMETRY
+
+    @classmethod
+    def from_column(cls, tbl: Frame, column: str, dtype: Any) -> _GeometryProfile | None:
+        """
+        The profile of a column of the table, or `None` if it isn't a geometry column. A column
+        whose type is a geometry type is one, and so is a plain binary column if all of its values
+        are WKB (which needs shapely to find out); a string column isn't, even if it holds WKT.
+        """
+        from pointblank import _geo
+
+        kind = _geo._native_kind(tbl, column)
+        if kind in (None, "text"):
+            return None
+        known = kind != _geo.WKB or column in _geo.geometry_dtype_names(tbl)
+        shapely = _geo._shapely_or_none()
+        if shapely is None and not known:
+            return None
+
+        data = tbl.select(column)
+        statistics: list[Stat] = []
+        if shapely is not None:
+            try:
+                facts = _geo.with_geo_values(
+                    data,
+                    column,
+                    step="DataScan",
+                    added={name: dtype for name, (dtype, _) in _GEOMETRY_FACTS.items()},
+                    compute=_geometry_facts,
                 )
-                # TODO: need a consistent way to indicate this
-                .with_columns(_iqr=IQRStat.expr)
-            )
-        except NotImplementedError:
-            # Narwhals before 2.21 has no quantiles for PySpark, so those statistics are left empty
-            res = col.select(
-                _mean=MeanStat.expr,
-                _median=MedianStat.expr,
-                _std=StdStat.expr,
-                _min=MinStat.expr,
-                _max=MaxStat.expr,
-                **{
-                    name: nw.lit(None, dtype=nw.Float64())
-                    for name in ("_p_05", "_q_1", "_q_3", "_p_95", "_iqr")
-                },
-            )
+            except _geo.StepEvaluationError:
+                # (e.g., a GeoPolars column without GeoPolars, or a table of a lazy backend that
+                # the values can't be joined back to)
+                if not known:
+                    return None
+            else:
+                facts = facts.select(
+                    *[nw.col(name).alias(short) for name, (_, short) in _GEOMETRY_FACTS.items()]
+                )
+                counts = _as_physical(
+                    facts.select(
+                        _n_values=nw.col("_col").count(),
+                        _undecodable=nw.col("_undecodable").cast(nw.Int64).sum(),
+                        _n_empty=NEmptyStat.expr,
+                        _n_invalid=NInvalidStat.expr,
+                        _x_min=XMinStat.expr,
+                        _y_min=YMinStat.expr,
+                        _x_max=XMaxStat.expr,
+                        _y_max=YMaxStat.expr,
+                    )
+                ).to_dict()
+                # A plain binary column is a geometry column if it has values, all of them WKB
+                if not known and (counts["_undecodable"].item() or not counts["_n_values"].item()):
+                    return None
+                statistics.append(FreqStat(_geometry_type_counts(facts)))
+                statistics.extend(
+                    [
+                        # (a sum over no rows is missing in some backends, e.g., PySpark)
+                        NEmptyStat(_zero_if_none(counts["_n_empty"].item())),
+                        NInvalidStat(_zero_if_none(counts["_n_invalid"].item())),
+                        # (the bounds of no geometries are NaN in some backends, e.g., pandas)
+                        XMinStat(_none_if_nan(counts["_x_min"].item())),
+                        YMinStat(_none_if_nan(counts["_y_min"].item())),
+                        XMaxStat(_none_if_nan(counts["_x_max"].item())),
+                        YMaxStat(_none_if_nan(counts["_y_max"].item())),
+                    ]
+                )
+                if counts["_n_values"].item():
+                    statistics.extend(_distribution_stats(facts.select("_col")))
+        statistics.append(CRSStat(_geo.crs_label(_geo.column_crs(tbl, column))))
 
-        summarized = _as_physical(res).to_dict()
-        self.statistics.extend(
-            [
-                MeanStat(summarized["_mean"].item()),
-                MedianStat(summarized["_median"].item()),
-                StdStat(summarized["_std"].item()),
-                MinStat(summarized["_min"].item()),
-                MaxStat(summarized["_max"].item()),
-                P05Stat(summarized["_p_05"].item()),
-                Q1Stat(summarized["_q_1"].item()),
-                Q3Stat(summarized["_q_3"].item()),
-                P95Stat(summarized["_p_95"].item()),
-                IQRStat(summarized["_iqr"].item()),
-            ]
+        profile = cls(
+            colname=column,
+            coltype=_geometry_coltype(tbl, column, dtype),
+            statistics=[*_geometry_missing_and_unique(data, column, kind), *statistics],
         )
+        profile.sample_data = _geometry_samples(data, column, kind, shapely)
+        return profile
+
+
+def _zero_if_none(value: Any) -> Any:
+    return 0 if value is None else value
+
+
+def _none_if_nan(value: Any) -> Any:
+    return None if value is None or value != value else value
+
+
+def _geometry_type_counts(facts: Frame) -> dict[str, int]:
+    """The number of geometries of each type, in the order of `_GEOMETRY_TYPE_NAMES`."""
+    counts = _as_physical(
+        facts.filter(~nw.col("_type").is_null()).group_by("_type").agg(_freq=FreqStat.expr)
+    ).to_dict()
+    by_type = dict(zip(counts["_type"].to_list(), counts["_freq"].to_list(), strict=True))
+    return {name: int(by_type[name]) for name in _GEOMETRY_TYPE_NAMES if name in by_type}
+
+
+def _geometry_coltype(tbl: Frame, column: str, dtype: Any) -> str:
+    """
+    The `coltype` of a geometry column: its GeoPolars type (e.g., `PointXY`), or `geometry` (for a
+    GeoPandas or binary column, whose type isn't a geometry type of its own).
+    """
+    from pointblank._geo import GEOARROW, _native_kind
+
+    native = tbl.to_native()
+    if _native_kind(tbl, column) == GEOARROW and hasattr(native, "collect_schema"):
+        # (e.g., `PointXY(meta={"crs":"EPSG:4326"})`, without its metadata)
+        name = str(native.collect_schema()[column]).split("(")[0]
+        if _GEOMETRY_TYPE.fullmatch(name):
+            return name
+    return "geometry"
+
+
+def _geometry_missing_and_unique(data: Frame, column: str, kind: str) -> list[Stat]:
+    """
+    The number of missing and distinct values of a geometry column. Those of a GeoPandas column
+    (or a pandas column of shapely geometries) are counted in Python, since pandas counts the
+    distinct values of a GeoPandas column without its missing values.
+    """
+    from pointblank._geo import GEOSERIES, _eager_values
+
+    def counts(frame: Frame) -> list[Stat]:
+        summarized = _as_physical(
+            frame.select(_nmissing=NMissing.expr, _nunique=NUnique.expr)
+        ).to_dict()
+        return [NMissing(summarized["_nmissing"].item()), NUnique(summarized["_nunique"].item())]
+
+    if kind != GEOSERIES:
+        try:
+            return counts(data.select(_col=nw.col(column)))
+        except Exception:  # pragma: no cover
+            # (e.g., a GeoPolars type, which Narwhals has as `Unknown`)
+            pass
+    # The values (a shapely geometry by its WKB) go into a column of the table's backend, so that
+    # the counts have the same types as those of the other columns
+    physical = _as_physical(data)
+    keys = [getattr(value, "wkb", value) for value in _eager_values(physical, column, kind)]
+    return counts(nw.from_dict({"_col": keys}, backend=cast(Any, physical.implementation)))
+
+
+def _geometry_samples(data: Frame, column: str, kind: str, shapely: Any) -> list[str]:
+    """The first five geometries of a column as WKT (abbreviated), or as they are without shapely."""
+    from pointblank._geo import WKB, _eager_values, abbreviate_wkt, decode, geometries_as_text
+
+    values = _eager_values(_as_physical(data.drop_nulls().head(5)), column, kind)
+    if shapely is None:
+        return [value.hex() if kind == WKB else abbreviate_wkt(str(value)) for value in values]
+    geometries = decode(values, kind, shapely).values
+    return [text for text in geometries_as_text(geometries, shapely) if text is not None]
 
 
 class _DataProfile:  # TODO: feels redundant and weird
