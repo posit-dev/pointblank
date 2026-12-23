@@ -7354,8 +7354,8 @@ def test_geo_not_isolated_of_one_location_and_many():
     )
 
 
-# Two points 0.05 apart, a point in 3D and one 0.05 from it, a point in the Atlantic, a line, an
-# empty point, a missing value, and one that can't be decoded
+# Two points 0.05 apart, a point in 3D and one 0.05 from it, a point in the Atlantic, a line from
+# the first point, an empty point, and a missing value
 ISOLATED_WKT = [
     "POINT (0 0)",
     "POINT (0.05 0)",
@@ -7368,8 +7368,7 @@ ISOLATED_WKT = [
 ]
 
 ISOLATED_UNUSABLE = (
-    "1 row had a geometry that isn't a point; like missing values, it {0}. 1 row had an empty "
-    "geometry; like missing values, it {0}. 1 row had a missing value and {0}."
+    "1 row had an empty geometry; like missing values, it {0}. 1 row had a missing value and {0}."
 )
 
 
@@ -7383,14 +7382,14 @@ def test_geo_not_isolated_of_geometries(kind):
         .interrogate()
     )
     assert not any(info.eval_error for info in validation.validation_info)
-    assert [_units(validation, i) for i in (1, 2)] == [(4, 4), (7, 1)]
+    # (the line passes, since it starts at the first point)
+    assert [_units(validation, i) for i in (1, 2)] == [(5, 3), (7, 1)]
     assert _failing_reasons(validation) == {
         4: "isolated: 0 rows within 0.1",
-        5: "not a point",
         6: "empty",
         7: "missing",
     }
-    note = "1 row has no other row within 0.1 of its point. It's at (-40, 30). "
+    note = "1 row has no other row within 0.1 of its geometry. It's at (-40, 30). "
     assert _note(validation, "geo_not_isolated", 1) == note + ISOLATED_UNUSABLE.format("failed")
     assert _note(validation, "geo_not_isolated", 2) == (
         note + ISOLATED_UNUSABLE.format("passed with `na_pass=True`")
@@ -7413,18 +7412,37 @@ def test_geo_not_isolated_undecodable_values():
 
 
 def test_geo_not_isolated_of_lines_and_polygons_only():
-    tbl = pl.DataFrame({"geom": ["LINESTRING (0 0, 1 1)", "POLYGON ((0 0, 1 0, 1 1, 0 0))"]})
+    # (the line runs along the polygon's edge, and the second line is 2 from both)
+    tbl = pl.DataFrame(
+        {
+            "id": [0, 1, 2],
+            "geom": [
+                "LINESTRING (0 0, 1 1)",
+                "POLYGON ((0 0, 1 0, 1 1, 0 0))",
+                "LINESTRING (0 3, 3 3)",
+            ],
+        }
+    )
     validation = (
         pb.Validate(tbl)
         .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt")
-        .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt", na_pass=True)
+        .col_vals_geo_not_isolated("geom", max_distance=2, format="wkt")
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, min_rows=2, format="wkt")
         .interrogate()
     )
-    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (2, 0)]
+    assert [_units(validation, i) for i in (1, 2, 3)] == [(2, 1), (3, 0), (0, 3)]
+    assert _failing_reasons(validation) == {2: "isolated: 0 rows within 0.1"}
     assert _note(validation, "geo_not_isolated", 1) == (
-        "Every point has another row's point within 0.1 of it. 2 rows had a geometry that isn't a "
-        "point; like missing values, they failed."
+        "1 row has no other row within 0.1 of its geometry. It's at LINESTRING (0 3, 3 3)."
     )
+    assert _note(validation, "geo_not_isolated", 2) == (
+        "Every geometry has another row's geometry within 2 of it."
+    )
+    assert _failing_reasons(validation, 3) == {
+        0: "isolated: 1 row within 0.1, needs 2",
+        1: "isolated: 1 row within 0.1, needs 2",
+        2: "isolated: 0 rows within 0.1, needs 2",
+    }
 
 
 def test_geo_not_isolated_of_a_projected_crs_has_no_countries():
@@ -7436,6 +7454,160 @@ def test_geo_not_isolated_of_a_projected_crs_has_no_countries():
     assert _note(validation, "geo_not_isolated") == (
         "1 row has no other row within 60 of its point. It's at (-97, 38)."
     )
+
+
+# A square and a polygon 0.05 from it, a line of one point and a point 0.05 from it, two points
+# as one multipoint, a line 2 above the square, and a polygon whose boundary crosses itself (two
+# triangles, which meet the square and are 0.05 from the second polygon)
+ISOLATED_SHAPES_WKT = [
+    "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))",
+    "POLYGON ((1.05 0, 2 0, 2 1, 1.05 1, 1.05 0))",
+    "LINESTRING (5 5, 5 5)",
+    "POINT (5 5.05)",
+    "MULTIPOINT ((20 20), (30 30))",
+    "LINESTRING (0 3, 3 3)",
+    "POLYGON ((0 0, 1 1, 1 0, 0 1, 0 0))",
+]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_not_isolated_of_shapes(kind):
+    # (a line of one point is near the point, once it's made valid)
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=ISOLATED_SHAPES_WKT))
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format=format)
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, min_rows=2, format=format)
+        .col_vals_geo_not_isolated("geom", max_distance=2, format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert _failing_reasons(validation) == {
+        4: "isolated: 0 rows within 0.1",
+        5: "isolated: 0 rows within 0.1",
+    }
+    assert _failing_reasons(validation, 2) == {
+        2: "isolated: 1 row within 0.1, needs 2",
+        3: "isolated: 1 row within 0.1, needs 2",
+        4: "isolated: 0 rows within 0.1, needs 2",
+        5: "isolated: 0 rows within 0.1, needs 2",
+    }
+    assert _failing_reasons(validation, 3) == {4: "isolated: 0 rows within 2"}
+    assert _note(validation, "geo_not_isolated") == (
+        "2 rows have no other row within 0.1 of their geometry. They're at LINESTRING (0 3, 3 3) "
+        "and MULTIPOINT ((30 30), (20 20))."
+    )
+
+
+def test_geo_not_isolated_of_shapes_matches_the_distances_of_every_pair():
+    np = pytest.importorskip("numpy")
+    rng = np.random.default_rng(22)
+    # (small polygons, lines, and points, with coordinates to 2 decimals, and some copies; the
+    # distances are off the grid of 0.01, since a distance on it rounds either way by the order of
+    # a polygon's vertices)
+    centres = np.round(rng.uniform(0, 3, size=(160, 2)), 2)
+    shapes = []
+    for k, (x, y) in enumerate(centres):
+        if k % 3 == 0:
+            shapes.append(shapely.box(x, y, x + 0.05, y + 0.03))
+        elif k % 3 == 1:
+            shapes.append(shapely.LineString([(x, y), (x + 0.04, y - 0.02)]))
+        else:
+            shapes.append(shapely.Point(x, y))
+    shapes += shapes[:10]
+    wkts = [shape.wkt for shape in shapes]
+    distances = shapely.distance(np.array(shapes)[:, None], np.array(shapes)[None, :])
+    for kind in ("wkt", "duckdb"):
+        tbl = _shapes(kind, wkts=wkts)
+        for max_distance in (0.025, 0.105):
+            others = (distances <= max_distance).sum(axis=1) - 1
+            for min_rows in (1, 3):
+                expected = {i for i in range(len(wkts)) if others[i] < min_rows}
+                validation = (
+                    pb.Validate(tbl)
+                    .col_vals_geo_not_isolated(
+                        "geom", max_distance=max_distance, min_rows=min_rows, format=_format(kind)
+                    )
+                    .interrogate()
+                )
+                reasons = _failing_reasons(validation)
+                assert set(reasons) == expected
+                for i in expected:
+                    assert reasons[i].startswith(f"isolated: {others[i]} row")
+                assert _note(validation, "geo_not_isolated").startswith(f"{len(expected)} row")
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb"])
+def test_geo_not_isolated_of_shapes_lists_the_first_locations(kind):
+    # (7 lines far apart, and one with a copy, listed by their lowest x and y)
+    wkts = [f"LINESTRING ({10 * k} 0, {10 * k} 1)" for k in (6, 2, 5, 0, 4, 1, 3)]
+    wkts += ["LINESTRING (30 0, 30 1)", "POINT (0 50)"]
+    validation = (
+        pb.Validate(_shapes(kind, wkts=wkts))
+        .col_vals_geo_not_isolated("geom", max_distance=1, format=_format(kind))
+        .interrogate()
+    )
+    assert _units(validation) == (2, 7)
+    assert _note(validation, "geo_not_isolated") == (
+        "7 rows have no other row within 1 of their geometry. They're at 7 locations; the first 5 "
+        "by x and y: LINESTRING (0 0, 0 1), (0, 50), LINESTRING (10 0, 10 1), "
+        "LINESTRING (20 0, 20 1), and LINESTRING (40 0, 40 1)."
+    )
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "duckdb", "geopandas"])
+def test_geo_not_isolated_of_lisbon_parcels(tbl_type):
+    # (parcel P046 has longitude and latitude in a CRS of meters, so it's 138 km from the others)
+    validation = (
+        pb.Validate(pb.load_dataset("lisbon_parcels", tbl_type=tbl_type))
+        .col_vals_geo_not_isolated(
+            "geometry", max_distance=1, format="wkt" if tbl_type == "polars" else None
+        )
+        .interrogate()
+    )
+    assert _units(validation) == (84, 1)
+    extract = validation.get_data_extracts(1, frame=True)
+    assert list(extract["parcel"]) == ["P046"]
+    assert list(extract["pb_reason_"]) == ["isolated: 0 rows within 1"]
+
+
+def test_geo_not_isolated_of_shapes_texts():
+    tbl = pl.DataFrame({"id": range(len(ISOLATED_SHAPES_WKT)), "geom": ISOLATED_SHAPES_WKT})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt", brief=True)
+        .col_vals_geo_not_isolated("geom", max_distance=100, format="wkt")
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "Expect that every geometry in `geom` has other rows within 0.1 of it (at least 1)."
+    )
+    assert _note(validation, "geo_not_isolated", 2) == (
+        "Every geometry has another row's geometry within 100 of it."
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "has ≥ 1 other rows within 0.1 of each geometry" in html
+
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt", brief=True)
+        .col_vals_geo_not_isolated("geom", max_distance=100, format="wkt")
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce que chaque géométrie de `geom` ait au moins 1 autres lignes à 0.1 ou "
+        "moins d'elle."
+    )
+    assert _note(validation, "geo_not_isolated", 1) == (
+        "Lignes ayant moins de `min_rows=1` autres lignes à 0.1 ou moins de leur géométrie : 2 "
+        "(emplacements : 2). Les emplacements qui ont le moins d'autres lignes proches : "
+        "LINESTRING (0 3, 3 3): 0; MULTIPOINT ((30 30), (20 20)): 0."
+    )
+    assert _note(validation, "geo_not_isolated", 2) == (
+        "Chaque géométrie a au moins `min_rows=1` autres lignes à 100 ou moins d'elle."
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "a ≥ 1 autres lignes à 0.1 ou moins de chaque géométrie" in html
 
 
 @pytest.mark.parametrize(
