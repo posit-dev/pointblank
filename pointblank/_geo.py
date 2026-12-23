@@ -12,9 +12,10 @@ A geometry column is one of these kinds:
 - `sql`: an Ibis column of a spatial type, checked in the database
 
 In-memory tables are checked with shapely, and an Ibis table with a spatial type with `ST_`
-functions. The binary and text columns of other lazy tables have their distinct values checked in
-Python and the results joined back, as `col_vals_scored()` does. The layer also reads the CRS of a
-column, and gives the text that shows a geometry in tables.
+functions. The binary and text columns of a PySpark DataFrame are checked on its executors, with
+shapely in pandas UDFs (see `pointblank._geo_spark`), and those of other lazy tables have their
+distinct values checked in Python and the results joined back, as `col_vals_scored()` does. The
+layer also reads the CRS of a column, and gives the text that shows a geometry in tables.
 """
 
 from __future__ import annotations
@@ -453,6 +454,9 @@ def with_geo_values(
     sql_lookup: Callable[[Any, str], bool] | None = None,
     counted: bool = False,
     by: str | None = None,
+    reach: float | None = None,
+    found: dict[str, Any] | None = None,
+    merge: Callable[[list[dict[str, Any]]], dict[str, Any]] | None = None,
 ) -> Any:
     """
     Add columns computed from the geometries of `column`.
@@ -474,8 +478,14 @@ def with_geo_values(
     row whose key is missing gets `None`).
 
     An eager table is computed in place, and a Polars LazyFrame collects only the column. The
-    binary and text columns of an Ibis table or a PySpark DataFrame have their distinct values
-    decoded, and the values are joined back to the table on its own backend.
+    binary and text columns of an Ibis table have their distinct values decoded, and the values
+    are joined back to the table on its own backend. Those of a PySpark DataFrame are computed on
+    the executors (see `pointblank._geo_spark`): each row's in a pandas UDF, and, with
+    `counted=True` and a `reach` (the distance within which lie the geometries that a geometry's
+    result depends on, by their bounds), the distinct geometries in groups of those near each
+    other, with `found` (the dictionary that `compute` fills in for the step's note) given by
+    `merge` from each group's. A check across rows with no `reach` (one of the whole column) has
+    the distinct values collected, as an Ibis table has.
 
     Returns the table with the new columns, as Narwhals.
     """
@@ -519,6 +529,16 @@ def with_geo_values(
         keys = None if by is None else nw_tbl[by].to_list()
         computed = _computed_values(compute, decode(values, kind, shapely), added, counts, keys)
         return _with_eager_columns(nw_tbl, computed)
+
+    from pointblank import _geo_spark
+
+    if _geo_spark.on_executors(nw_tbl) and (not counted or reach is not None):
+        _check_step_columns(nw_tbl, [column], step, _geo_spark.VALUES_COLUMN)
+        if not counted:
+            return _geo_spark.spark_values(nw_tbl, column, kind, step, added, compute, by)
+        return _geo_spark.spark_grid_values(
+            nw_tbl, column, kind, step, added, compute, float(reach or 0.0), found, merge
+        )
 
     return _with_lookup_values(nw_tbl, column, kind, step, added, compute, counted, by)
 
