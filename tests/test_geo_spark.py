@@ -44,6 +44,26 @@ def _wkb_frame(geometries, **columns):
     return pl.DataFrame(data | columns)
 
 
+def _spark_table(spark, data):
+    # A PySpark DataFrame of a Polars one, from its rows with a schema (not through pandas, from
+    # whose missing text Spark can make the string "NaN")
+    types = {
+        pl.Int64: "long",
+        pl.Float64: "double",
+        pl.String: "string",
+        pl.Binary: "binary",
+        pl.Datetime: "timestamp",
+    }
+    schema = ", ".join(
+        f"`{name}` {types[dtype.base_type()]}" for name, dtype in data.schema.items()
+    )
+    rows = [
+        tuple(bytearray(value) if isinstance(value, bytes) else value for value in row)
+        for row in data.rows()
+    ]
+    return spark.createDataFrame(rows, schema)
+
+
 def _polygons(n=150, seed=1):
     # Boxes, with copies, near copies, bowties, empty polygons, and some big boxes over the others
     rng = np.random.default_rng(seed)
@@ -174,7 +194,7 @@ def _reasons(validation):
 def _same_as_polars(spark, name, step):
     data = DATA[name]
     expected = step(pb.Validate(data)).interrogate()
-    validation = step(pb.Validate(spark.createDataFrame(data.to_pandas()))).interrogate()
+    validation = step(pb.Validate(_spark_table(spark, data))).interrogate()
     info, expected_info = validation.validation_info[0], expected.validation_info[0]
     assert not info.eval_error and not expected_info.eval_error
     assert (info.n_passed, info.n_failed) == (expected_info.n_passed, expected_info.n_failed)
@@ -203,7 +223,7 @@ def test_wkt_on_the_executors(spark):
     data = POLYGONS.with_columns(
         pl.Series(GEOM, [None if g is None else g.wkt for g in _polygons()]).alias("wkt")
     ).drop(GEOM)
-    tbl = spark.createDataFrame(data.to_pandas())
+    tbl = _spark_table(spark, data)
     validation = (
         pb.Validate(tbl)
         .col_vals_geo_valid("wkt", format="wkt")
@@ -256,7 +276,7 @@ def test_groups_have_the_neighbours_of_their_geometries(
         return _near(geometries, counts, reach)
 
     added = {"pb_near_": "int64"}
-    tbl = spark.createDataFrame(data.to_pandas())
+    tbl = _spark_table(spark, data)
     out = _geo.with_geo_values(
         tbl, GEOM, step="s", added=added, compute=compute, counted=True, reach=reach
     )
@@ -275,7 +295,7 @@ def test_a_column_of_only_missing_geometries_on_the_executors(spark):
     data = pl.DataFrame(
         {"id": [1, 2, 3], GEOM: pl.Series([None, b"\x01\x02junk", None], dtype=pl.Binary)}
     )
-    tbl = spark.createDataFrame(data.to_pandas())
+    tbl = _spark_table(spark, data)
     validation = pb.Validate(tbl).col_vals_geo_not_overlapping(GEOM).interrogate()
     expected = pb.Validate(data).col_vals_geo_not_overlapping(GEOM).interrogate()
     info, expected_info = validation.validation_info[0], expected.validation_info[0]
@@ -330,7 +350,7 @@ def test_a_missing_shapely_on_the_executors(spark, monkeypatch):
             names["_shapely_or_none"] = found
 
     monkeypatch.setattr(_geo_spark, "_executor_shapely", without_shapely)
-    tbl = spark.createDataFrame(POLYGONS.to_pandas())
+    tbl = _spark_table(spark, POLYGONS)
     with pytest.raises(Exception, match=message):
         pb.Validate(tbl).col_vals_geo_valid(GEOM).interrogate()
     with pytest.raises(Exception, match=message.replace("valid", "not_overlapping")):
