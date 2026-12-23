@@ -45,6 +45,7 @@ from pointblank.field import (
     DurationField,
     Field,
     FloatField,
+    GeoField,
     IntField,
     StringField,
     TimeField,
@@ -53,6 +54,7 @@ from pointblank.field import (
     datetime_field,
     duration_field,
     float_field,
+    geo_field,
     int_field,
     profile_fields,
     string_field,
@@ -233,6 +235,7 @@ __all__ = [
     "DatetimeField",
     "TimeField",
     "DurationField",
+    "GeoField",
     # Data generation - helper functions
     "int_field",
     "float_field",
@@ -242,6 +245,7 @@ __all__ = [
     "datetime_field",
     "time_field",
     "duration_field",
+    "geo_field",
     "profile_fields",
     # Data generation - configuration
     "GeneratorConfig",

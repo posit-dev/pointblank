@@ -56,13 +56,14 @@ Pointblank provides helper functions for defining typed columns with constraints
 | Function | Description | Key Parameters |
 |----------|-------------|----------------|
 | `int_field()` | Integer columns | `min_val`, `max_val`, `allowed`, `unique` |
-| `float_field()` | Float columns | `min_val`, `max_val`, `allowed` |
+| `float_field()` | Float columns | `min_val`, `max_val`, `allowed`, `preset` |
 | `string_field()` | String columns | `preset`, `pattern`, `allowed`, `unique` |
 | `bool_field()` | Boolean columns | `p_true` (probability of True) |
 | `date_field()` | Date columns | `min_date`, `max_date` |
 | `datetime_field()` | Datetime columns | `min_date`, `max_date` |
 | `time_field()` | Time columns | `min_time`, `max_time` |
 | `duration_field()` | Duration columns | `min_duration`, `max_duration` |
+| `geo_field()` | Geometry columns (WKT or WKB) | `types`, `region`, `size`, `n_points`, `format` |
 | `profile_fields()` | Bundled person-profile fields | `set`, `split_name`, `include`, `exclude`, `prefix` |
 
 ### Integer Fields
@@ -180,6 +181,45 @@ pb.preview(pb.generate_dataset(schema, n=100, seed=23))
 The same pattern applies to `time_field()` and `duration_field()`, allowing you to generate
 realistic temporal data for any use case.
 
+### Geometry Fields
+
+A `geo_field()` generates points, lines, and polygons (and their multi types) in longitude and
+latitude, as WKT text or, with `format="wkb"`, as WKB. With no `region=`, each geometry is placed
+near the row's city, so it agrees with the address presets and with the `"latitude"` and
+`"longitude"` presets of `float_field()`. With a `region=` (a country code, a bounding box, or a
+polygon), the geometries are placed anywhere inside it:
+
+```{python}
+schema = pb.Schema(
+    city=pb.string_field(preset="city"),
+    lat=pb.float_field(preset="latitude"),
+    lon=pb.float_field(preset="longitude"),
+    depot=pb.geo_field(),
+    zone=pb.geo_field(types="Polygon", region="CA", size=0.5),
+)
+
+depots = pb.generate_dataset(schema, n=100, seed=23, country="CA")
+
+pb.preview(depots)
+```
+
+The lines and polygons are valid by construction, and the geometries of a `region=` are inside it,
+so the data passes the geospatial validation steps:
+
+```{python}
+(
+    pb.Validate(data=depots)
+    .col_vals_geo_valid(columns="zone", format="wkt")
+    .col_vals_geo_in_region(columns="zone", region="CA", format="wkt")
+    .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
+    .interrogate()
+)
+```
+
+Shapes as WKT need nothing beyond Pointblank itself, while WKB and a `region=` of countries or of a
+polygon need shapely (installed with `pip install "pointblank[geo]"`). A custom `generator=` can
+give faulty geometries, to check that a validation catches them.
+
 ## Available Presets
 
 The `preset=` parameter in `string_field()` supports many data types:
@@ -203,8 +243,8 @@ The `preset=` parameter in `string_field()` supports many data types:
 - `country_code_2`: ISO 3166-1 alpha-2 country code (e.g., `"US"`)
 - `country_code_3`: ISO 3166-1 alpha-3 country code (e.g., `"USA"`)
 - `postcode`: postal/ZIP code
-- `latitude`: latitude coordinate
-- `longitude`: longitude coordinate
+- `latitude`: latitude coordinate (also a preset of `float_field()`, as a number)
+- `longitude`: longitude coordinate (also a preset of `float_field()`, as a number)
 
 **Business Data:**
 

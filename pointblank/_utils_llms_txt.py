@@ -327,6 +327,7 @@ def _get_api_text() -> str:
         "datetime_field",
         "time_field",
         "duration_field",
+        "geo_field",
         "profile_fields",
     ]
 
