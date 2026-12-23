@@ -761,8 +761,14 @@ def _reconcile(
         if count_rows:
             exprs.append(nw.len().alias("n_rows"))
         if keys_list:
-            return frame.group_by(keys_list).agg(*exprs)
-        return frame.select(*exprs).with_columns(nw.lit("all").alias(_TOTAL_KEY))
+            totals = frame.group_by(keys_list).agg(*exprs)
+        else:
+            totals = frame.select(*exprs).with_columns(nw.lit("all").alias(_TOTAL_KEY))
+        counts = ["n_rows"] if count_rows else [f"{m}_count" for m in plan if "count" in plan[m]]
+        if counts:
+            # Polars counts in unsigned integers, where 5 - 6 isn't -1 (as a tolerance needs)
+            totals = totals.with_columns(*[nw.col(n).cast(nw.Int64) for n in counts])
+        return totals
 
     # Tolerances are given per measure; apply them to each of the measure's aggregates
     agg_tolerance = tolerance
