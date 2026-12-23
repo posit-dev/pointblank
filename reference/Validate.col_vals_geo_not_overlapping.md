@@ -4,7 +4,7 @@ Validate whether the polygons of a column overlap each other.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20923-L21159)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20823-L21046)
 
 ```python
 Validate.col_vals_geo_not_overlapping(
@@ -142,34 +142,19 @@ PostGIS), and its binary or text columns have their distinct values decoded and 
 
 ## Examples
 
-For the examples here, we'll use a small table of land parcels, with their outlines in a
-local survey grid in metres. Parcel `B` was drawn 5 m over parcel `A`, and parcel `E`
-was digitized 0.1 m over its neighbour `D`.
+For the examples here, we'll use the `toronto_districts` dataset, of the 8 delivery
+districts of Toronto, with their polygons as WKT text in the `geometry` column, in UTM
+zone 17N, whose coordinates are in metres. The districts should tile the city with no
+overlaps. Let's validate that no two districts overlap:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-parcels = pl.DataFrame(
-    {
-        "parcel": ["A", "B", "C", "D", "E"],
-        "outline": [
-            "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
-            "POLYGON ((1095 2000, 1200 2000, 1200 2050, 1095 2050, 1095 2000))",
-            "POLYGON ((1200 2000, 1300 2000, 1300 2050, 1200 2050, 1200 2000))",
-            "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
-            "POLYGON ((1099.9 2050, 1200 2050, 1200 2100, 1099.9 2100, 1099.9 2050))",
-        ],
-    }
-)
-```
+toronto_districts = pb.load_dataset(dataset="toronto_districts")
 
-Let's validate that no two parcels overlap:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=parcels)
-    .col_vals_geo_not_overlapping(columns="outline", format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_not_overlapping(columns="geometry", format="wkt")
     .interrogate()
 )
 
@@ -178,10 +163,11 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Four parcels fail: `A` and `B`, which share 250 m², and `D` and `E`, which share a
-sliver of 5 m². Parcel `C` only touches `B`, so it passes. The step report shows the
-number of other parcels that each failing parcel overlaps, and the area of its largest
-overlap:
+Six rows fail. The Centre district was redrawn 200 m into the East district, so they
+share 1 km², and the boundary between North and North-East was digitized twice, 2 cm
+apart, so they share a sliver of 100 m². North-West was loaded twice, and the note says
+that its two rows have the same polygon. The step report shows the number of other rows
+that each failing row overlaps, and the area of its largest overlap:
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
@@ -189,18 +175,19 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-A sliver as small as that of `D` and `E` usually comes from a boundary digitized twice
-rather than from two claims to the same ground. With `max_overlap=10`, overlaps of up to
-10 m² pass:
+A sliver as thin as that of North and North-East usually comes from a boundary digitized
+twice rather than from two claims to the same ground. With `max_overlap=500`, overlaps
+of up to 500 m² pass:
 
 ```{.python .cell-code}
 (
-    pb.Validate(data=parcels)
-    .col_vals_geo_not_overlapping(columns="outline", max_overlap=10, format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_not_overlapping(columns="geometry", max_overlap=500, format="wkt")
     .interrogate()
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Only `A` and `B` fail now, since their overlap of 250 m² is more than the tolerance.
+Only Centre, East, and the two rows of North-West fail now, since their overlaps are more
+than the tolerance.

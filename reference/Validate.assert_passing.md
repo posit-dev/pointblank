@@ -4,7 +4,7 @@ Raise an `AssertionError` if all tests are not passing.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28113-L28190)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27958-L28035)
 
 ```python
 Validate.assert_passing()
@@ -74,12 +74,12 @@ Cell In[1], line 20
      19 # No need to call `interrogate()` explicitly
 ---> 20 validation.assert_passing()
 
-File ~/work/pointblank/pointblank/pointblank/validate.py:28190, in Validate.assert_passing(self)
-  28186                     reason = f": {note['text']}" if note else ""
-  28187                     line += f" (couldn't be evaluated{reason})"
-  28188                 failed_steps.append(line)
-  28189             msg = "The following assertions failed:\n" + "\n".join(failed_steps)
-> 28190             raise AssertionError(msg)
+File ~/work/pointblank/pointblank/pointblank/validate.py:28035, in Validate.assert_passing(self)
+  28031                     reason = f": {note['text']}" if note else ""
+  28032                     line += f" (couldn't be evaluated{reason})"
+  28033                 failed_steps.append(line)
+  28034             msg = "The following assertions failed:\n" + "\n".join(failed_steps)
+> 28035             raise AssertionError(msg)
 
 AssertionError: The following assertions failed:
 - Step 2: Expect that values in `b` should be < `9`.

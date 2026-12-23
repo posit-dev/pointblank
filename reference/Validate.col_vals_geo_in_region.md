@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19605-L19910)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19578-L19871)
 
 ```python
 Validate.col_vals_geo_in_region(
@@ -200,27 +200,17 @@ error. (Two CRSs in longitude and latitude, such as WGS 84 and NAD83, are taken 
 
 ## Examples
 
-For the examples here, we'll use a small table of stores in Canada, with their longitudes
-and latitudes. One of them has its coordinates in the wrong order.
+For the examples here, we'll use the `depots` dataset, of 40 delivery depots in Ontario
+and Québec, with their longitudes and latitudes. Let's validate that each depot is in
+Canada, by its country code:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-stores = pl.DataFrame(
-    {
-        "store": ["Toronto", "Montréal", "Vancouver", "Halifax"],
-        "lon": [-79.38, -73.57, 49.28, -63.57],
-        "lat": [43.65, 45.50, -123.12, 44.65],
-    }
-)
-```
+depots = pb.load_dataset(dataset="depots")
 
-Let's validate that each store is in Canada, by its country code:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=stores)
+    pb.Validate(data=depots)
     .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
     .interrogate()
 )
@@ -230,17 +220,19 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The Vancouver store fails, and the step's note says that it would be in Canada with its
-latitude and longitude swapped.
+Six depots fail, and the step's note says that two of them would be in Canada with their
+latitude and longitude swapped, and one with the sign of a coordinate changed. Of the
+other three, one is at (0, 0), one has a latitude past the pole, and one (Burlington) was
+put in Burlington, Vermont, rather than in Burlington, Ontario.
 
-A bounding box is a quicker check, and needs nothing installed. Here, the stores are
-checked to be in the box of southern Ontario and Québec:
+A bounding box is a quicker check, and needs nothing installed. Here, the depots are
+checked to be in the box of Ontario and Québec:
 
 ```{.python .cell-code}
 validation = (
-    pb.Validate(data=stores)
+    pb.Validate(data=depots)
     .col_vals_geo_in_region(
-        columns=pb.geo.point(lon="lon", lat="lat"), region=(-83, 41.5, -70, 47.5)
+        columns=pb.geo.point(lon="lon", lat="lat"), region=(-95.2, 41.6, -57.1, 62.6)
     )
     .interrogate()
 )
@@ -250,24 +242,18 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Toronto and Montréal are in the box, while Vancouver and Halifax are outside it.
+Five depots fail now: Burlington passes, since Vermont is inside the box, which doesn't
+follow the border.
 
 When each row has its own region, give its column with [`col()`](col.md#pointblank.col). Here,
-each customer's location is checked against the country they gave, which can be an
-alpha-2 or an alpha-3 code:
+with the `eu_shipments` dataset, each shipment's location is checked against the country
+of its address, which can be an alpha-2 or an alpha-3 code:
 
 ```{.python .cell-code}
-customers = pl.DataFrame(
-    {
-        "customer": ["A", "B", "C", "D"],
-        "country": ["CA", "US", "FRA", "DE"],
-        "lon": [-79.38, -87.63, 2.35, 2.35],
-        "lat": [43.65, 41.88, 48.86, 48.86],
-    }
-)
+eu_shipments = pb.load_dataset(dataset="eu_shipments")
 
 validation = (
-    pb.Validate(data=customers)
+    pb.Validate(data=eu_shipments)
     .col_vals_geo_in_region(
         columns=pb.geo.point(lon="lon", lat="lat"), region=pb.col("country")
     )
@@ -279,5 +265,7 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Customer D, who gave Germany, is in Paris, and the step's note says that the row given
-`DE` is in `FR`.
+Nine of the 300 shipments fail. Four were geocoded to a town of the same name in another
+country, and the step's note says which country each one is in (Valencia, given `ES`, is
+in `VE`). Porto lost the minus sign of its longitude, three have the EU's code for Greece
+(`EL`) rather than ISO's (`GR`), and one has no country code.

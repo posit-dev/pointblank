@@ -4,7 +4,7 @@ Validate whether geometries (or points) are valid.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19066-L19373)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19066-L19364)
 
 ```python
 Validate.col_vals_geo_valid(
@@ -193,33 +193,20 @@ need nothing installed.
 
 ## Examples
 
-For the examples here, we'll use a small table of parcels, with their outlines as WKT
-text.
+For the first example, we'll use the `service_zones` dataset, of 12 service zones in
+Ontario and Québec, with their polygons as WKT text in the `geometry` column. Let's
+validate that each zone is a valid geometry. The column is text, so it's given
+`format="wkt"`.
 
 ```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
-tbl = pl.DataFrame(
-    {
-        "parcel": ["A", "B", "C", "D"],
-        "outline": [
-            "POLYGON ((0 50, 1 50, 1 51, 0 51, 0 50))",
-            "POLYGON ((0 50, 1 51, 1 50, 0 51, 0 50))",
-            "POLYGON EMPTY",
-            "POLYGON ((2 50, 3 50, 3 51, 2 50",
-        ],
-    }
-)
-```
+service_zones = pb.load_dataset(dataset="service_zones")
 
-Let's validate that each outline is a valid geometry. The column is text, so it's given
-`format="wkt"`.
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=tbl)
-    .col_vals_geo_valid(columns="outline", format="wkt")
+    pb.Validate(data=service_zones)
+    .col_vals_geo_valid(columns="geometry", format="wkt")
     .interrogate()
 )
 
@@ -228,15 +215,19 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Three of the four outlines fail: the second is a bow tie (its ring crosses itself), the
-third is empty, and the last can't be read as WKT. The step report shows the reason for
-each failing row in the `pb_reason_` column.
+Two of the zones fail: the Kingston zone is a bow tie (its ring crosses itself), and the
+Mauricie zone is empty. The step report shows the reason for each failing row in the
+`pb_reason_` column.
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
+
+The Estrie zone passes, though it's a `GeometryCollection` of a polygon and a stray line,
+since a valid geometry can be of any type. A check of its type, with
+[`col_vals_geo_type()`](Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type), fails it.
 
 Only the first parcel, a simple square, passes.
 

@@ -4,7 +4,7 @@ Validate whether coordinates have enough decimals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20107-L20351)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20052-L20288)
 
 ```python
 Validate.col_vals_geo_precision(
@@ -150,29 +150,21 @@ values decoded and checked.
 
 ## Examples
 
-For the examples here, we'll use a small table of delivery addresses, with their
-longitudes and latitudes in two columns. Two of the addresses were geocoded by a service
-that rounds to 2 decimals.
+For the first example, we'll use the `china_rail_stations` dataset, of 125 stations of
+China's high-speed rail network, with their longitudes and latitudes in two columns. One
+of them, Chengdu East, was put at the centre of its city, to 2 decimals, rather than at
+the station. Let's validate that each location has 3 decimals or more, which is about
+110 m:
 
 ```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
-addresses = pl.DataFrame(
-    {
-        "address": ["12 King St", "40 Bay St", "7 Elm Ave", "88 Front St"],
-        "lon": [-79.38412, -79.38, -79.39856, -79.37],
-        "lat": [43.64885, 43.65, 43.67123, 43.64],
-    }
-)
-```
+china_rail_stations = pb.load_dataset(dataset="china_rail_stations")
 
-Let's validate that each location has 4 decimals or more, which is about 11 m:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=addresses)
-    .col_vals_geo_precision(columns=pb.geo.point(lon="lon", lat="lat"), min_decimals=4)
+    pb.Validate(data=china_rail_stations)
+    .col_vals_geo_precision(columns=pb.geo.point(lon="lon", lat="lat"), min_decimals=3)
     .interrogate()
 )
 
@@ -181,8 +173,8 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The two rounded addresses fail, and the step's note says that both have 2 decimals. The
-step report shows the reason for each failing row in the `pb_reason_` column.
+Chengdu East fails, and the step's note says that it has 2 decimals. The step report
+shows the reason for the failing row in the `pb_reason_` column.
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)

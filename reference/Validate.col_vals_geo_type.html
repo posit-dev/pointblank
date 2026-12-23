@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19375-L19603" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19366-L19576" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_type</span>(</span>
@@ -307,29 +307,18 @@ isn’t <code>None</code>, <code>&quot;xy&quot;</code>, <code>&quot;xyz&quot;</c
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>For the examples here, we’ll use a small table of parks, with their outlines as WKT text.
-One of them was drawn as a line instead of a polygon.</p>
+<p>For the first example, we’ll use the <code>service_zones</code> dataset, of 12 service zones in
+Ontario and Québec, with their polygons as WKT text in the <code>geometry</code> column. Let’s
+validate that each zone is a polygon or a multipolygon:</p>
 <div class="cell">
 <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
-<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
 
-<span class="hl-variable">parks</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
-    {
-        <span class="hl-string">&quot;park&quot;</span>: [<span class="hl-string">&quot;Riverside&quot;</span>, <span class="hl-string">&quot;Harbour Islands&quot;</span>, <span class="hl-string">&quot;Hilltop&quot;</span>],
-        <span class="hl-string">&quot;outline&quot;</span>: [
-            <span class="hl-string">&quot;POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))&quot;</span>,
-            <span class="hl-string">&quot;MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7)))&quot;</span>,
-            <span class="hl-string">&quot;LINESTRING (3 3, 4 3, 4 4, 3 4)&quot;</span>,
-        ],
-    }
-)</code></pre></div>
-</div>
-<p>Let’s validate that each outline is a polygon or a multipolygon:</p>
-<div class="cell">
-<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
-    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">parks</span>)
+<span class="hl-variable">service_zones</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">load_dataset</span>(<span class="hl-variable">dataset</span><span class="hl-operator">=</span><span class="hl-string">&quot;service_zones&quot;</span>)
+
+<span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">service_zones</span>)
     .<span class="hl-property">col_vals_geo_type</span>(
-        <span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;outline&quot;</span>, <span class="hl-variable">types</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;Polygon&quot;</span>, <span class="hl-string">&quot;MultiPolygon&quot;</span>], <span class="hl-variable">format</span><span class="hl-operator">=</span><span class="hl-string">&quot;wkt&quot;</span>
+        <span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>, <span class="hl-variable">types</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;Polygon&quot;</span>, <span class="hl-string">&quot;MultiPolygon&quot;</span>], <span class="hl-variable">format</span><span class="hl-operator">=</span><span class="hl-string">&quot;wkt&quot;</span>
     )
     .<span class="hl-property">interrogate</span>()
 )
@@ -489,7 +478,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </div>
         
         </td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">outline</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">Polygon, MultiPolygon<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>WKT</span></td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
@@ -501,43 +490,38 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     </g>
 </svg></td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">3</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">2<br />0.67</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.33</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">12</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">10<br />0.83</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br />0.17</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
-    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHBhcmssb3V0bGluZQozLEhpbGx0b3AsIkxJTkVTVFJJTkcgKDMgMywgNCAzLCA0IDQsIDMgNCkiCg==" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHpvbmUsZ2VvbWV0cnkKOSxNYXVyaWNpZSxQT0xZR09OIEVNUFRZCjExLEVzdHJpZSwiR0VPTUVUUllDT0xMRUNUSU9OIChQT0xZR09OICgoLTcxLjcgNDUuNSwgLTcxLjc0NTY3MiA0NS4yNzAzOSwgLTcxLjg3NTczNiA0NS4wNzU3MzYsIC03Mi4wNzAzOSA0NC45NDU2NzIsIC03Mi4zIDQ0LjksIC03Mi41Mjk2MSA0NC45NDU2NzIsIC03Mi43MjQyNjQgNDUuMDc1NzM2LCAtNzIuODU0MzI4IDQ1LjI3MDM5LCAtNzIuOSA0NS41LCAtNzIuODU0MzI4IDQ1LjcyOTYxLCAtNzIuNzI0MjY0IDQ1LjkyNDI2NCwgLTcyLjUyOTYxIDQ2LjA1NDMyOCwgLTcyLjMgNDYuMSwgLTcyLjA3MDM5IDQ2LjA1NDMyOCwgLTcxLjg3NTczNiA0NS45MjQyNjQsIC03MS43NDU2NzIgNDUuNzI5NjEsIC03MS43IDQ1LjUpKSwgTElORVNUUklORyAoLTcyLjMgNDUuNSwgLTcxLjUgNDUuMykpIgo=" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
 </tbody>
 <tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
 <strong>Notes</strong>
-<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_type)</span> 1 geometry has another type: 1 LineString.</span></td></tr></tfoot>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_type)</span> 1 geometry has another type: 1 GeometryCollection. 1 row had an empty geometry; like missing values, it failed.</span></td></tr></tfoot>
 </table>
 
 </div>
 
 </div>
 </div>
-<p>The Hilltop park fails, and the step’s note says that its outline is a LineString. With
-<code>types=&quot;Polygon&quot;</code> alone, the Harbour Islands park would fail too.</p>
-<p>Next, a table of survey plots, two of which came from a GPS export that wrote each corner
-with a height of 0. Let’s validate that each plot is a 2D polygon, with <code>dims=&quot;xy&quot;</code>:</p>
+<p>Two zones fail. The Estrie zone is a <code>GeometryCollection</code> of a polygon and a stray line,
+and the step’s note says so. The Mauricie zone is empty, and an empty geometry fails like
+a missing value.</p>
+<p>Next, the <code>australia_roads</code> dataset, of 433 rural roads in Victoria as lines. The 9
+sections of Myrtle Creek Rd came from an export that wrote each vertex with a height of 0.
+Let’s validate that each road is a 2D line, with <code>dims=&quot;xy&quot;</code>:</p>
 <div class="cell">
-<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">plots</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
-    {
-        <span class="hl-string">&quot;plot&quot;</span>: [<span class="hl-string">&quot;A&quot;</span>, <span class="hl-string">&quot;B&quot;</span>, <span class="hl-string">&quot;C&quot;</span>],
-        <span class="hl-string">&quot;boundary&quot;</span>: [
-            <span class="hl-string">&quot;POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))&quot;</span>,
-            <span class="hl-string">&quot;POLYGON Z ((5 0 0, 9 0 0, 9 4 0, 5 4 0, 5 0 0))&quot;</span>,
-            <span class="hl-string">&quot;POLYGON Z ((10 0 0, 14 0 0, 14 4 0, 10 4 0, 10 0 0))&quot;</span>,
-        ],
-    }
-)
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">australia_roads</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">load_dataset</span>(<span class="hl-variable">dataset</span><span class="hl-operator">=</span><span class="hl-string">&quot;australia_roads&quot;</span>)
 
 <span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
-    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">plots</span>)
-    .<span class="hl-property">col_vals_geo_type</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;boundary&quot;</span>, <span class="hl-variable">types</span><span class="hl-operator">=</span><span class="hl-string">&quot;Polygon&quot;</span>, <span class="hl-variable">dims</span><span class="hl-operator">=</span><span class="hl-string">&quot;xy&quot;</span>, <span class="hl-variable">format</span><span class="hl-operator">=</span><span class="hl-string">&quot;wkt&quot;</span>)
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">australia_roads</span>)
+    .<span class="hl-property">col_vals_geo_type</span>(
+        <span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>, <span class="hl-variable">types</span><span class="hl-operator">=</span><span class="hl-string">&quot;LineString&quot;</span>, <span class="hl-variable">dims</span><span class="hl-operator">=</span><span class="hl-string">&quot;xy&quot;</span>, <span class="hl-variable">format</span><span class="hl-operator">=</span><span class="hl-string">&quot;wkt&quot;</span>
+    )
     .<span class="hl-property">interrogate</span>()
 )
 
@@ -696,8 +680,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </div>
         
         </td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">boundary</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">Polygon (XY)<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>WKT</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">LineString (XY)<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>WKT</span></td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
@@ -708,27 +692,27 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     </g>
 </svg></td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">3</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">1<br />0.33</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br />0.67</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">433</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">424<br />0.98</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">9<br />0.02</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
-    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHBsb3QsYm91bmRhcnkKMixCLCJQT0xZR09OIFogKCg1IDAgMCwgOSAwIDAsIDkgNCAwLCA1IDQgMCwgNSAwIDApKSIKMyxDLCJQT0xZR09OIFogKCgxMCAwIDAsIDE0IDAgMCwgMTQgNCAwLCAxMCA0IDAsIDEwIDAgMCkpIgo=" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHJvYWQsY2xhc3MsbGF5ZXIsZ2VvbWV0cnkKMzQ3LE15cnRsZSBDcmVlayBSZCxsb2NhbCByb2FkLDAsIkxJTkVTVFJJTkcgWiAoMjYyNDI0IDU4OTY5ODIgMCwgMjYyMzk0IDU4OTg2MTIgMCkiCjM0OCxNeXJ0bGUgQ3JlZWsgUmQsbG9jYWwgcm9hZCwwLCJMSU5FU1RSSU5HIFogKDI2MjM5NCA1ODk4NjEyIDAsIDI2MjQxOCA1OTAwMTg4IDApIgozNDksTXlydGxlIENyZWVrIFJkLGxvY2FsIHJvYWQsMCwiTElORVNUUklORyBaICgyNjI0MTggNTkwMDE4OCAwLCAyNjIzODggNTkwMTgxOCAwKSIKMzUwLE15cnRsZSBDcmVlayBSZCxsb2NhbCByb2FkLDAsIkxJTkVTVFJJTkcgWiAoMjYyMzgyIDU5MDUwMjQgMCwgMjYyNDA2IDU5MDY2MDAgMCkiCjM1MSxNeXJ0bGUgQ3JlZWsgUmQsbG9jYWwgcm9hZCwwLCJMSU5FU1RSSU5HIFogKDI2MjQwNiA1OTA2NjAwIDAsIDI2MjM3NiA1OTA4MTc2IDApIgozNTIsTXlydGxlIENyZWVrIFJkLGxvY2FsIHJvYWQsMCwiTElORVNUUklORyBaICgyNjIzNzYgNTkwODE3NiAwLCAyNjI0MDAgNTkwOTgwNiAwKSIKMzUzLE15cnRsZSBDcmVlayBSZCxsb2NhbCByb2FkLDAsIkxJTkVTVFJJTkcgWiAoMjYyNDAwIDU5MDk4MDYgMCwgMjYyNDI0IDU5MTEzODIgMCkiCjM1NCxNeXJ0bGUgQ3JlZWsgUmQsbG9jYWwgcm9hZCwwLCJMSU5FU1RSSU5HIFogKDI2MjQyNCA1OTExMzgyIDAsIDI2MjQwOC4xNiA1OTEyMjQyLjUxIDApIgozNTUsTXlydGxlIENyZWVrIFJkLGxvY2FsIHJvYWQsMCwiTElORVNUUklORyBaICgyNjI0MDguMTYgNTkxMjI0Mi41MSAwLCAyNjIzOTQgNTkxMzAxMiAwKSIK" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
 </tbody>
 <tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
 <strong>Notes</strong>
-<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_type)</span> No geometry has another type. 2 geometries of an allowed type have dimensions other than XY: 2 XYZ.</span></td></tr></tfoot>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_type)</span> No geometry has another type. 9 geometries of an allowed type have dimensions other than XY: 9 XYZ.</span></td></tr></tfoot>
 </table>
 
 </div>
 
 </div>
 </div>
-<p>Plots B and C fail, and the note says that they’re XYZ. Without <code>dims=</code>, all three plots
-would pass, but the note would say that every Z value of the geometries with Z is 0, which
-is the sign of 2D geometries written as 3D.</p>
+<p>The sections of Myrtle Creek Rd fail, and the note says that they’re XYZ. Without
+<code>dims=</code>, every road would pass, but the note would say that every Z value of the
+geometries with Z is 0, which is the sign of 2D geometries written as 3D.</p>
 </section>
 
 </main>

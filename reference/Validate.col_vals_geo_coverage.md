@@ -4,7 +4,7 @@ Validate whether the polygons of a column form a valid coverage.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21161-L21448)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21048-L21324)
 
 ```python
 Validate.col_vals_geo_coverage(
@@ -174,34 +174,19 @@ of an earlier version, have their distinct values decoded and checked.
 
 ## Examples
 
-For the examples here, we'll use a small table of four land parcels in a 2 × 2 block, with
-their outlines in a local survey grid in metres. Parcel `D` was digitized apart from the
-others: its west edge stops 0.2 m short of parcel `C`, so its corner at (1100.2, 2050)
-lies on the edge of parcel `B` without being one of its vertices.
+For the first examples, we'll use the `toronto_districts` dataset, of the 8 delivery
+districts of Toronto, with their polygons as WKT text in the `geometry` column, in UTM
+zone 17N, whose coordinates are in metres. The districts should tile the city. Let's
+validate that they form a valid coverage:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-parcels = pl.DataFrame(
-    {
-        "parcel": ["A", "B", "C", "D"],
-        "outline": [
-            "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
-            "POLYGON ((1100 2000, 1200 2000, 1200 2050, 1100 2050, 1100 2000))",
-            "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
-            "POLYGON ((1100.2 2050, 1200 2050, 1200 2100, 1100.2 2100, 1100.2 2050))",
-        ],
-    }
-)
-```
+toronto_districts = pb.load_dataset(dataset="toronto_districts")
 
-Let's validate that the parcels form a valid coverage:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=parcels)
-    .col_vals_geo_coverage(columns="outline", format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_coverage(columns="geometry", format="wkt")
     .interrogate()
 )
 
@@ -210,10 +195,11 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Two parcels fail: `D`, whose edges don't share the vertices of `B`\'s, and `B`, whose edge
-along `D` has no vertex where `D`\'s corner is. Parcel `C` passes, since the gap between
-it and `D` isn't checked by default. The step report shows the length of each failing
-parcel's invalid edges, and where they start:
+Six rows fail. The Centre district was redrawn 200 m into the East district, the boundary
+between North and North-East was digitized twice, 2 cm apart, and North-West was loaded
+twice. Waterfront stops 30 cm short of West, but they pass, since gaps aren't checked by
+default. The step report shows the length of each failing row's invalid edges, and where
+they start:
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
@@ -221,28 +207,32 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-With `gap_width=0.5`, the edges that border a gap narrower than 0.5 m are invalid too:
+With `gap_width=1`, the edges that border a gap narrower than 1 m are invalid too:
 
 ```{.python .cell-code}
 (
-    pb.Validate(data=parcels)
-    .col_vals_geo_coverage(columns="outline", gap_width=0.5, format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_coverage(columns="geometry", gap_width=1, format="wkt")
     .interrogate()
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+West and Waterfront fail now as well, since their edges border the 30 cm gap.
 
 If the vertices don't have to match, use `match_vertices=False`, which checks only for
-overlaps and for gaps narrower than `gap_width=`:
+overlaps and for gaps narrower than `gap_width=`. The parcels of the `lisbon_parcels`
+dataset were digitized apart, so their vertices don't match from one strip of parcels to
+the next, and 84 of the 85 parcels would fail by default:
 
 ```{.python .cell-code}
+lisbon_parcels = pb.load_dataset(dataset="lisbon_parcels")
+
 (
-    pb.Validate(data=parcels)
+    pb.Validate(data=lisbon_parcels)
     .col_vals_geo_coverage(
-        columns="outline", gap_width=0.5, match_vertices=False, format="wkt"
+        columns="geometry", gap_width=1, match_vertices=False, format="wkt"
     )
     .interrogate()
 )
@@ -250,6 +240,5 @@ overlaps and for gaps narrower than `gap_width=`:
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Parcels `B`, `C`, and `D` fail, since each borders the 0.2 m gap (`B` along its end, which
-is as long as the gap is wide), while `A` touches it only at its corner. With the default `gap_width=0`, all four would pass, since no parcel
-overlaps another.
+Seven parcels fail: three that overlap by up to 1.5 m, and four along a gap 30 cm wide.
+The note gives the width of the widest gap and the areas of the largest overlaps.

@@ -4,7 +4,7 @@ Validate whether the lines of a column have dangling ends.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21450-L21695)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21326-L21556)
 
 ```python
 Validate.col_vals_geo_not_dangling(
@@ -150,35 +150,20 @@ compared.
 
 ## Examples
 
-For the examples here, we'll use a small table of road centrelines, in a local survey grid
-in metres. Oak Ave meets Main St at a T-junction, and Pine Rd carries on from the end of
-Main St. Elm St was digitized to stop 0.4 m short of Main St, and Birch Ln runs 0.3 m past
-Pine Rd.
+For the examples here, we'll use the `toronto_roads` dataset, of nine roads of downtown
+Toronto, with their lines as WKT text in the `geometry` column, in UTM zone 17N, whose
+coordinates are in metres. Yonge St was digitized to stop 30 cm short of King St, and
+Sherbourne St runs 20 cm past King St E. Let's validate that no road has an end within
+1 m of another road that it doesn't meet:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-roads = pl.DataFrame(
-    {
-        "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Birch Ln"],
-        "centreline": [
-            "LINESTRING (1000 2000, 1500 2000)",
-            "LINESTRING (1200 2000, 1200 2300)",
-            "LINESTRING (1350 2000.4, 1350 2250)",
-            "LINESTRING (1500 2000, 1800 2000)",
-            "LINESTRING (1650 2200, 1650 1999.7)",
-        ],
-    }
-)
-```
+toronto_roads = pb.load_dataset(dataset="toronto_roads")
 
-Let's validate that no road has an end within 1 m of another road that it doesn't meet:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=roads)
-    .col_vals_geo_not_dangling(columns="centreline", tolerance=1, format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=1, format="wkt")
     .interrogate()
 )
 
@@ -187,10 +172,10 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Two roads fail: Elm St, which undershoots Main St, and Birch Ln, which overshoots Pine Rd.
-The far ends of the roads (such as that of Oak Ave, 300 m from Main St) are dead ends, so
-they pass. The step report shows where each failing road's dangling end is, and how far it
-is from the nearest road:
+Two roads fail: Yonge St, which undershoots King St, and Sherbourne St, which overshoots
+King St E. The ends of the roads at the edge of the map are dead ends, far from any other
+road, so they pass. The step report shows where each failing road's dangling end is, and
+how far it is from the nearest road:
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
@@ -198,17 +183,17 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The tolerance decides which gaps are mistakes. With `tolerance=0.35`, the 0.4 m gap at the
-end of Elm St is taken to be a real dead end:
+The tolerance decides which gaps are mistakes. With `tolerance=0.25`, the 30 cm gap at
+the end of Yonge St is taken to be a real dead end:
 
 ```{.python .cell-code}
 (
-    pb.Validate(data=roads)
-    .col_vals_geo_not_dangling(columns="centreline", tolerance=0.35, format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=0.25, format="wkt")
     .interrogate()
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Only Birch Ln fails now, since its end is 0.3 m past Pine Rd.
+Only Sherbourne St fails now, since its end is 20 cm past King St E.

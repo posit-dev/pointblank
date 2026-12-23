@@ -21846,46 +21846,37 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of parcels, with their outlines as WKT
-text.
+For the first example, we'll use the `service_zones` dataset, of 12 service zones in
+Ontario and Québec, with their polygons as WKT text in the `geometry` column. Let's
+validate that each zone is a valid geometry. The column is text, so it's given
+`format="wkt"`.
 
 ```{python}
 import pointblank as pb
 import polars as pl
 
-tbl = pl.DataFrame(
-    {
-        "parcel": ["A", "B", "C", "D"],
-        "outline": [
-            "POLYGON ((0 50, 1 50, 1 51, 0 51, 0 50))",
-            "POLYGON ((0 50, 1 51, 1 50, 0 51, 0 50))",
-            "POLYGON EMPTY",
-            "POLYGON ((2 50, 3 50, 3 51, 2 50",
-        ],
-    }
-)
-```
+service_zones = pb.load_dataset(dataset="service_zones")
 
-Let's validate that each outline is a valid geometry. The column is text, so it's given
-`format="wkt"`.
-
-```{python}
 validation = (
-    pb.Validate(data=tbl)
-    .col_vals_geo_valid(columns="outline", format="wkt")
+    pb.Validate(data=service_zones)
+    .col_vals_geo_valid(columns="geometry", format="wkt")
     .interrogate()
 )
 
 validation
 ```
 
-Three of the four outlines fail: the second is a bow tie (its ring crosses itself), the
-third is empty, and the last can't be read as WKT. The step report shows the reason for
-each failing row in the `pb_reason_` column.
+Two of the zones fail: the Kingston zone is a bow tie (its ring crosses itself), and the
+Mauricie zone is empty. The step report shows the reason for each failing row in the
+`pb_reason_` column.
 
 ```{python}
 validation.get_step_report(i=1)
 ```
+
+The Estrie zone passes, though it's a `GeometryCollection` of a polygon and a stray line,
+since a valid geometry can be of any type. A check of its type, with
+[`col_vals_geo_type()`](`pointblank.Validate.col_vals_geo_type`), fails it.
 
 Only the first parcel, a simple square, passes.
 
@@ -22136,27 +22127,17 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of stores in Canada, with their longitudes
-and latitudes. One of them has its coordinates in the wrong order.
+For the examples here, we'll use the `depots` dataset, of 40 delivery depots in Ontario
+and Québec, with their longitudes and latitudes. Let's validate that each depot is in
+Canada, by its country code:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-stores = pl.DataFrame(
-    {
-        "store": ["Toronto", "Montréal", "Vancouver", "Halifax"],
-        "lon": [-79.38, -73.57, 49.28, -63.57],
-        "lat": [43.65, 45.50, -123.12, 44.65],
-    }
-)
-```
+depots = pb.load_dataset(dataset="depots")
 
-Let's validate that each store is in Canada, by its country code:
-
-```{python}
 validation = (
-    pb.Validate(data=stores)
+    pb.Validate(data=depots)
     .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
     .interrogate()
 )
@@ -22164,17 +22145,19 @@ validation = (
 validation
 ```
 
-The Vancouver store fails, and the step's note says that it would be in Canada with its
-latitude and longitude swapped.
+Six depots fail, and the step's note says that two of them would be in Canada with their
+latitude and longitude swapped, and one with the sign of a coordinate changed. Of the
+other three, one is at (0, 0), one has a latitude past the pole, and one (Burlington) was
+put in Burlington, Vermont, rather than in Burlington, Ontario.
 
-A bounding box is a quicker check, and needs nothing installed. Here, the stores are
-checked to be in the box of southern Ontario and Québec:
+A bounding box is a quicker check, and needs nothing installed. Here, the depots are
+checked to be in the box of Ontario and Québec:
 
 ```{python}
 validation = (
-    pb.Validate(data=stores)
+    pb.Validate(data=depots)
     .col_vals_geo_in_region(
-        columns=pb.geo.point(lon="lon", lat="lat"), region=(-83, 41.5, -70, 47.5)
+        columns=pb.geo.point(lon="lon", lat="lat"), region=(-95.2, 41.6, -57.1, 62.6)
     )
     .interrogate()
 )
@@ -22182,24 +22165,18 @@ validation = (
 validation
 ```
 
-Toronto and Montréal are in the box, while Vancouver and Halifax are outside it.
+Five depots fail now: Burlington passes, since Vermont is inside the box, which doesn't
+follow the border.
 
 When each row has its own region, give its column with [`col()`](`pointblank.col`). Here,
-each customer's location is checked against the country they gave, which can be an
-alpha-2 or an alpha-3 code:
+with the `eu_shipments` dataset, each shipment's location is checked against the country
+of its address, which can be an alpha-2 or an alpha-3 code:
 
 ```{python}
-customers = pl.DataFrame(
-    {
-        "customer": ["A", "B", "C", "D"],
-        "country": ["CA", "US", "FRA", "DE"],
-        "lon": [-79.38, -87.63, 2.35, 2.35],
-        "lat": [43.65, 41.88, 48.86, 48.86],
-    }
-)
+eu_shipments = pb.load_dataset(dataset="eu_shipments")
 
 validation = (
-    pb.Validate(data=customers)
+    pb.Validate(data=eu_shipments)
     .col_vals_geo_in_region(
         columns=pb.geo.point(lon="lon", lat="lat"), region=pb.col("country")
     )
@@ -22209,8 +22186,10 @@ validation = (
 validation
 ```
 
-Customer D, who gave Germany, is in Paris, and the step's note says that the row given
-`DE` is in `FR`.
+Nine of the 300 shipments fail. Four were geocoded to a town of the same name in another
+country, and the step's note says which country each one is in (Valencia, given `ES`, is
+in `VE`). Porto lost the minus sign of its longitude, three have the EU's code for Greece
+(`EL`) rather than ISO's (`GR`), and one has no country code.
 
 col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], dims: Literal['xy', 'xyz', 'xym', 'xyzm'] | None = None, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -22354,32 +22333,19 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of parks, with their outlines as WKT text.
-One of them was drawn as a line instead of a polygon.
+For the first example, we'll use the `service_zones` dataset, of 12 service zones in
+Ontario and Québec, with their polygons as WKT text in the `geometry` column. Let's
+validate that each zone is a polygon or a multipolygon:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-parks = pl.DataFrame(
-    {
-        "park": ["Riverside", "Harbour Islands", "Hilltop"],
-        "outline": [
-            "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))",
-            "MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7)))",
-            "LINESTRING (3 3, 4 3, 4 4, 3 4)",
-        ],
-    }
-)
-```
+service_zones = pb.load_dataset(dataset="service_zones")
 
-Let's validate that each outline is a polygon or a multipolygon:
-
-```{python}
 validation = (
-    pb.Validate(data=parks)
+    pb.Validate(data=service_zones)
     .col_vals_geo_type(
-        columns="outline", types=["Polygon", "MultiPolygon"], format="wkt"
+        columns="geometry", types=["Polygon", "MultiPolygon"], format="wkt"
     )
     .interrogate()
 )
@@ -22387,36 +22353,31 @@ validation = (
 validation
 ```
 
-The Hilltop park fails, and the step's note says that its outline is a LineString. With
-`types="Polygon"` alone, the Harbour Islands park would fail too.
+Two zones fail. The Estrie zone is a `GeometryCollection` of a polygon and a stray line,
+and the step's note says so. The Mauricie zone is empty, and an empty geometry fails like
+a missing value.
 
-Next, a table of survey plots, two of which came from a GPS export that wrote each corner
-with a height of 0. Let's validate that each plot is a 2D polygon, with `dims="xy"`:
+Next, the `australia_roads` dataset, of 433 rural roads in Victoria as lines. The 9
+sections of Myrtle Creek Rd came from an export that wrote each vertex with a height of 0.
+Let's validate that each road is a 2D line, with `dims="xy"`:
 
 ```{python}
-plots = pl.DataFrame(
-    {
-        "plot": ["A", "B", "C"],
-        "boundary": [
-            "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
-            "POLYGON Z ((5 0 0, 9 0 0, 9 4 0, 5 4 0, 5 0 0))",
-            "POLYGON Z ((10 0 0, 14 0 0, 14 4 0, 10 4 0, 10 0 0))",
-        ],
-    }
-)
+australia_roads = pb.load_dataset(dataset="australia_roads")
 
 validation = (
-    pb.Validate(data=plots)
-    .col_vals_geo_type(columns="boundary", types="Polygon", dims="xy", format="wkt")
+    pb.Validate(data=australia_roads)
+    .col_vals_geo_type(
+        columns="geometry", types="LineString", dims="xy", format="wkt"
+    )
     .interrogate()
 )
 
 validation
 ```
 
-Plots B and C fail, and the note says that they're XYZ. Without `dims=`, all three plots
-would pass, but the note would say that every Z value of the geometries with Z is 0, which
-is the sign of 2D geometries written as 3D.
+The sections of Myrtle Creek Rd fail, and the note says that they're XYZ. Without
+`dims=`, every road would pass, but the note would say that every Z value of the
+geometries with Z is 0, which is the sign of 2D geometries written as 3D.
 
 col_geo_crs_match(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, crs: Any, exact: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -22548,46 +22509,30 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a PyArrow table of stores, with their locations as WKB
-in a `geoarrow.wkb` column whose CRS is OGC:CRS84 (longitude and latitude in WGS 84), as
-a GeoParquet file has it.
+For the examples here, we'll use the `lisbon_parcels` dataset, of 85 land parcels in
+Lisbon, as a GeoPandas GeoDataFrame, whose `geometry` column has the dataset's CRS: the
+Portuguese TM06 (EPSG:3763), in metres. Let's validate that the parcels are in TM06, and
+then that they're in WGS 84:
 
 ```{python}
 import pointblank as pb
-import pyarrow as pa
-import shapely
 
-location = pa.field(
-    "location",
-    pa.binary(),
-    metadata={
-        "ARROW:extension:name": "geoarrow.wkb",
-        "ARROW:extension:metadata": '{"crs": "OGC:CRS84"}',
-    },
-)
-stores = pa.Table.from_arrays(
-    [
-        pa.array(["Toronto", "Ottawa"]),
-        pa.array([shapely.Point(-79.38, 43.65).wkb, shapely.Point(-75.70, 45.42).wkb]),
-    ],
-    schema=pa.schema([pa.field("store", pa.string()), location]),
-)
-```
+lisbon_parcels = pb.load_dataset(dataset="lisbon_parcels", tbl_type="geopandas")
 
-Let's validate that the locations are in WGS 84:
-
-```{python}
 validation = (
-    pb.Validate(data=stores)
-    .col_geo_crs_match(columns="location", crs="EPSG:4326")
+    pb.Validate(data=lisbon_parcels)
+    .col_geo_crs_match(columns="geometry", crs="EPSG:3763")
+    .col_geo_crs_match(columns="geometry", crs="EPSG:4326")
     .interrogate()
 )
 
 validation
 ```
 
-The step passes, since OGC:CRS84 matches EPSG:4326, and its note says so. A check that
-the locations are in Web Mercator (`crs="EPSG:3857"`) would fail.
+The first step passes, and the second fails, with a note that says that the CRS of
+`geometry` is EPSG:3763, not EPSG:4326. The default Polars table of the dataset has its
+geometries as WKT text, which has no CRS, so with it both steps would fail, and their
+notes would say why.
 
 col_vals_geo_precision(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, min_decimals: int, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -22748,37 +22693,29 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of delivery addresses, with their
-longitudes and latitudes in two columns. Two of the addresses were geocoded by a service
-that rounds to 2 decimals.
+For the first example, we'll use the `china_rail_stations` dataset, of 125 stations of
+China's high-speed rail network, with their longitudes and latitudes in two columns. One
+of them, Chengdu East, was put at the centre of its city, to 2 decimals, rather than at
+the station. Let's validate that each location has 3 decimals or more, which is about
+110 m:
 
 ```{python}
 import pointblank as pb
 import polars as pl
 
-addresses = pl.DataFrame(
-    {
-        "address": ["12 King St", "40 Bay St", "7 Elm Ave", "88 Front St"],
-        "lon": [-79.38412, -79.38, -79.39856, -79.37],
-        "lat": [43.64885, 43.65, 43.67123, 43.64],
-    }
-)
-```
+china_rail_stations = pb.load_dataset(dataset="china_rail_stations")
 
-Let's validate that each location has 4 decimals or more, which is about 11 m:
-
-```{python}
 validation = (
-    pb.Validate(data=addresses)
-    .col_vals_geo_precision(columns=pb.geo.point(lon="lon", lat="lat"), min_decimals=4)
+    pb.Validate(data=china_rail_stations)
+    .col_vals_geo_precision(columns=pb.geo.point(lon="lon", lat="lat"), min_decimals=3)
     .interrogate()
 )
 
 validation
 ```
 
-The two rounded addresses fail, and the step's note says that both have 2 decimals. The
-step report shows the reason for each failing row in the `pb_reason_` column.
+Chengdu East fails, and the step's note says that it has 2 decimals. The step report
+shows the reason for the failing row in the `pb_reason_` column.
 
 ```{python}
 validation.get_step_report(i=1)
@@ -22995,84 +22932,60 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of customers, with the locations that a
-geocoder gave for their addresses. The geocoder couldn't find three of the addresses,
-and gave each of them its fallback point for the United States, at (-97, 38).
+For the examples here, we'll use the `german_wind_turbines` dataset, of 503 wind
+turbines in Germany, with their points as WKT text in the `geometry` column, in ETRS89 /
+UTM zone 32N, whose coordinates are in metres. One turbine was registered twice, and
+another has a second record 2 m away. Let's validate that no two turbines are at the same
+location:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-customers = pl.DataFrame(
-    {
-        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
-        "lon": [-93.61981, -97.0, -96.79702, -97.0, -97.0, -95.36938],
-        "lat": [42.03471, 38.0, 32.77666, 38.0, 38.0, 29.76043],
-    }
-)
-```
+german_wind_turbines = pb.load_dataset(dataset="german_wind_turbines")
 
-Let's validate that no two customers are at the same location:
-
-```{python}
 validation = (
-    pb.Validate(data=customers)
-    .col_vals_geo_not_stacked(columns=pb.geo.point(lon="lon", lat="lat"))
+    pb.Validate(data=german_wind_turbines)
+    .col_vals_geo_not_stacked(columns="geometry", format="wkt")
     .interrogate()
 )
 
 validation
 ```
 
-The three customers at the fallback point fail, and the step's note says that they're
-at (-97, 38), in the US. The step report shows the number of rows at each failing row's
-location in the `pb_reason_` column.
+The two rows of the turbine registered twice fail, and the step's note says where they
+are. The step report shows the number of rows at each failing row's location in the
+`pb_reason_` column.
 
 ```{python}
 validation.get_step_report(i=1)
 ```
 
-For a table of addresses, where the flats of a building share its point, a few rows at
-one location are expected. With `max_rows=2`, two customers can share a location, and
-with `decimals=3`, points within about 100 m of each other count as one:
+The two records 2 m apart pass, since their coordinates differ. With `decimals=-1`, the
+coordinates are rounded to 10 m before they're compared:
 
 ```{python}
 (
-    pb.Validate(data=customers)
-    .col_vals_geo_not_stacked(
-        columns=pb.geo.point(lon="lon", lat="lat"), max_rows=2, decimals=3
-    )
+    pb.Validate(data=german_wind_turbines)
+    .col_vals_geo_not_stacked(columns="geometry", decimals=-1, format="wkt")
     .interrogate()
 )
 ```
 
-The three customers at the fallback point still fail, since three rows are more than
-`max_rows=2`.
-
-Some geocoders move their fallback point by a few metres each time, so the rows aren't
-at exactly one point, and rounding can split them: `-97.0004` and `-97.0006` round to
-different values with `decimals=3`. Here, three customers are within about 50 m of
-(-97, 38). With `within=0.001` (about 100 m), each row counts the rows within that
-distance of it:
+Both pairs fail now. Rounding can split two points that are near each other, though, when
+a multiple of 10 m falls between them. With `within=5`, each row counts the rows within
+5 m of it instead:
 
 ```{python}
-jittered = pl.DataFrame(
-    {
-        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
-        "lon": [-93.61981, -97.0004, -96.79702, -97.0006, -97.0001, -95.36938],
-        "lat": [42.03471, 38.0002, 32.77666, 37.9998, 38.0, 29.76043],
-    }
-)
-
 (
-    pb.Validate(data=jittered)
-    .col_vals_geo_not_stacked(columns=pb.geo.point(lon="lon", lat="lat"), within=0.001)
+    pb.Validate(data=german_wind_turbines)
+    .col_vals_geo_not_stacked(columns="geometry", within=5, format="wkt")
     .interrogate()
 )
 ```
 
-The three customers near the fallback point fail, each with three rows within 0.001
-degrees of it, and the note lists the location with the most rows near it.
+The same four rows fail, each with two rows within 5 m of it (itself included), and the
+note lists both locations. With `max_rows=2`, two rows could share a location, as the
+flats of one building share its point in a table of addresses, and all four would pass.
 
 col_vals_geo_speed(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, max_speed: float, order_by: str, by: str | list[str] | None = None, units: Literal['km/h', 'm/s', 'mph', 'kn'] = 'km/h', format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -23245,41 +23158,22 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of pings from two delivery vans in
-Toronto, one a minute. The third ping of van `A` is a bad fix, about 34 km east of the
-others, and van `B` sent two pings with the same time.
+For the examples here, we'll use the `pacific_tracks` dataset, of 2,302 GPS pings of three
+ships crossing the Pacific, one every 20 minutes, with their longitudes and latitudes. A
+ship goes well under 60 km/h, so let's validate that no ship goes faster than that:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-pings = pl.DataFrame(
-    {
-        "van": ["A", "A", "A", "A", "A", "B", "B", "B", "B"],
-        "time": [
-            "08:00", "08:01", "08:02", "08:03", "08:04", "08:00", "08:01", "08:01", "08:02"
-        ],
-        "lon": [
-            -79.3832, -79.3700, -78.9500, -79.3450, -79.3320,
-            -79.4000, -79.3900, -79.3850, -79.3800,
-        ],
-        "lat": [43.6532, 43.6560, 43.6600, 43.6610, 43.6640, 43.7000, 43.7050, 43.7080, 43.7100],
-    }
-).with_columns(
-    pl.concat_str(pl.lit("2024-05-01 "), pl.col("time")).str.to_datetime().alias("time")
-)
-```
+pacific_tracks = pb.load_dataset(dataset="pacific_tracks")
 
-Let's validate that no van goes faster than 150 km/h:
-
-```{python}
 validation = (
-    pb.Validate(data=pings)
+    pb.Validate(data=pacific_tracks)
     .col_vals_geo_speed(
         columns=pb.geo.point(lon="lon", lat="lat"),
-        max_speed=150,
+        max_speed=60,
         order_by="time",
-        by="van",
+        by="vessel",
     )
     .interrogate()
 )
@@ -23287,17 +23181,23 @@ validation = (
 validation
 ```
 
-Three rows fail: the jump out to the bad fix of van `A` and the jump back from it, which
-the step's note counts as a spike, and the second of van `B`'s two pings at 08:01. The
-step report shows the point before each failing row, the distance to it, the time since
-it, and the speed:
+Each ship's pings make a track (with `by="vessel"`), in the order of their times, and
+each ship crosses the antimeridian, where the distance between two pings is the short
+one across it, so the crossings pass. Six pings fail. A ping of Aroha is half a degree off
+its track, so it fails with the ping after it, which the step's note counts as a spike.
+Kaiyo Maru has a ping with a longitude out of range, and another stamped 50 minutes late,
+so in the order of the times the ship goes back along its track and then forward again,
+and that ping fails with the one after it. Coral Star has two pings at the same time,
+2 km apart. The step report shows the point before each failing row, the
+distance to it, the time since it, and the speed:
 
 ```{python}
 validation.get_step_report(i=1)
 ```
 
-The speed of the jumps is about 2,000 km/h, and that of the ping at the same time as the
-one before is missing, since it has no time to cover its distance in.
+The speed of the ping at the same time as the one before is missing, since it has no time
+to cover its distance in, and the ping out of range has no speed, since it's left off its
+track.
 
 col_vals_geo_not_overlapping(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, max_overlap: float = 0, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -23450,62 +23350,49 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of land parcels, with their outlines in a
-local survey grid in metres. Parcel `B` was drawn 5 m over parcel `A`, and parcel `E`
-was digitized 0.1 m over its neighbour `D`.
+For the examples here, we'll use the `toronto_districts` dataset, of the 8 delivery
+districts of Toronto, with their polygons as WKT text in the `geometry` column, in UTM
+zone 17N, whose coordinates are in metres. The districts should tile the city with no
+overlaps. Let's validate that no two districts overlap:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-parcels = pl.DataFrame(
-    {
-        "parcel": ["A", "B", "C", "D", "E"],
-        "outline": [
-            "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
-            "POLYGON ((1095 2000, 1200 2000, 1200 2050, 1095 2050, 1095 2000))",
-            "POLYGON ((1200 2000, 1300 2000, 1300 2050, 1200 2050, 1200 2000))",
-            "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
-            "POLYGON ((1099.9 2050, 1200 2050, 1200 2100, 1099.9 2100, 1099.9 2050))",
-        ],
-    }
-)
-```
+toronto_districts = pb.load_dataset(dataset="toronto_districts")
 
-Let's validate that no two parcels overlap:
-
-```{python}
 validation = (
-    pb.Validate(data=parcels)
-    .col_vals_geo_not_overlapping(columns="outline", format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_not_overlapping(columns="geometry", format="wkt")
     .interrogate()
 )
 
 validation
 ```
 
-Four parcels fail: `A` and `B`, which share 250 m², and `D` and `E`, which share a
-sliver of 5 m². Parcel `C` only touches `B`, so it passes. The step report shows the
-number of other parcels that each failing parcel overlaps, and the area of its largest
-overlap:
+Six rows fail. The Centre district was redrawn 200 m into the East district, so they
+share 1 km², and the boundary between North and North-East was digitized twice, 2 cm
+apart, so they share a sliver of 100 m². North-West was loaded twice, and the note says
+that its two rows have the same polygon. The step report shows the number of other rows
+that each failing row overlaps, and the area of its largest overlap:
 
 ```{python}
 validation.get_step_report(i=1)
 ```
 
-A sliver as small as that of `D` and `E` usually comes from a boundary digitized twice
-rather than from two claims to the same ground. With `max_overlap=10`, overlaps of up to
-10 m² pass:
+A sliver as thin as that of North and North-East usually comes from a boundary digitized
+twice rather than from two claims to the same ground. With `max_overlap=500`, overlaps
+of up to 500 m² pass:
 
 ```{python}
 (
-    pb.Validate(data=parcels)
-    .col_vals_geo_not_overlapping(columns="outline", max_overlap=10, format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_not_overlapping(columns="geometry", max_overlap=500, format="wkt")
     .interrogate()
 )
 ```
 
-Only `A` and `B` fail now, since their overlap of 250 m² is more than the tolerance.
+Only Centre, East, and the two rows of North-West fail now, since their overlaps are more
+than the tolerance.
 
 col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, match_vertices: bool = True, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -23691,77 +23578,66 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of four land parcels in a 2 × 2 block, with
-their outlines in a local survey grid in metres. Parcel `D` was digitized apart from the
-others: its west edge stops 0.2 m short of parcel `C`, so its corner at (1100.2, 2050)
-lies on the edge of parcel `B` without being one of its vertices.
+For the first examples, we'll use the `toronto_districts` dataset, of the 8 delivery
+districts of Toronto, with their polygons as WKT text in the `geometry` column, in UTM
+zone 17N, whose coordinates are in metres. The districts should tile the city. Let's
+validate that they form a valid coverage:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-parcels = pl.DataFrame(
-    {
-        "parcel": ["A", "B", "C", "D"],
-        "outline": [
-            "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
-            "POLYGON ((1100 2000, 1200 2000, 1200 2050, 1100 2050, 1100 2000))",
-            "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
-            "POLYGON ((1100.2 2050, 1200 2050, 1200 2100, 1100.2 2100, 1100.2 2050))",
-        ],
-    }
-)
-```
+toronto_districts = pb.load_dataset(dataset="toronto_districts")
 
-Let's validate that the parcels form a valid coverage:
-
-```{python}
 validation = (
-    pb.Validate(data=parcels)
-    .col_vals_geo_coverage(columns="outline", format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_coverage(columns="geometry", format="wkt")
     .interrogate()
 )
 
 validation
 ```
 
-Two parcels fail: `D`, whose edges don't share the vertices of `B`'s, and `B`, whose edge
-along `D` has no vertex where `D`'s corner is. Parcel `C` passes, since the gap between
-it and `D` isn't checked by default. The step report shows the length of each failing
-parcel's invalid edges, and where they start:
+Six rows fail. The Centre district was redrawn 200 m into the East district, the boundary
+between North and North-East was digitized twice, 2 cm apart, and North-West was loaded
+twice. Waterfront stops 30 cm short of West, but they pass, since gaps aren't checked by
+default. The step report shows the length of each failing row's invalid edges, and where
+they start:
 
 ```{python}
 validation.get_step_report(i=1)
 ```
 
-With `gap_width=0.5`, the edges that border a gap narrower than 0.5 m are invalid too:
+With `gap_width=1`, the edges that border a gap narrower than 1 m are invalid too:
 
 ```{python}
 (
-    pb.Validate(data=parcels)
-    .col_vals_geo_coverage(columns="outline", gap_width=0.5, format="wkt")
+    pb.Validate(data=toronto_districts)
+    .col_vals_geo_coverage(columns="geometry", gap_width=1, format="wkt")
     .interrogate()
 )
 ```
 
-Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+West and Waterfront fail now as well, since their edges border the 30 cm gap.
 
 If the vertices don't have to match, use `match_vertices=False`, which checks only for
-overlaps and for gaps narrower than `gap_width=`:
+overlaps and for gaps narrower than `gap_width=`. The parcels of the `lisbon_parcels`
+dataset were digitized apart, so their vertices don't match from one strip of parcels to
+the next, and 84 of the 85 parcels would fail by default:
 
 ```{python}
+lisbon_parcels = pb.load_dataset(dataset="lisbon_parcels")
+
 (
-    pb.Validate(data=parcels)
+    pb.Validate(data=lisbon_parcels)
     .col_vals_geo_coverage(
-        columns="outline", gap_width=0.5, match_vertices=False, format="wkt"
+        columns="geometry", gap_width=1, match_vertices=False, format="wkt"
     )
     .interrogate()
 )
 ```
 
-Parcels `B`, `C`, and `D` fail, since each borders the 0.2 m gap (`B` along its end, which
-is as long as the gap is wide), while `A` touches it only at its corner. With the default `gap_width=0`, all four would pass, since no parcel
-overlaps another.
+Seven parcels fail: three that overlap by up to 1.5 m, and four along a gap 30 cm wide.
+The note gives the width of the widest gap and the areas of the largest overlaps.
 
 col_vals_geo_not_dangling(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, tolerance: float, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -23923,62 +23799,47 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of road centrelines, in a local survey grid
-in metres. Oak Ave meets Main St at a T-junction, and Pine Rd carries on from the end of
-Main St. Elm St was digitized to stop 0.4 m short of Main St, and Birch Ln runs 0.3 m past
-Pine Rd.
+For the examples here, we'll use the `toronto_roads` dataset, of nine roads of downtown
+Toronto, with their lines as WKT text in the `geometry` column, in UTM zone 17N, whose
+coordinates are in metres. Yonge St was digitized to stop 30 cm short of King St, and
+Sherbourne St runs 20 cm past King St E. Let's validate that no road has an end within
+1 m of another road that it doesn't meet:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-roads = pl.DataFrame(
-    {
-        "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Birch Ln"],
-        "centreline": [
-            "LINESTRING (1000 2000, 1500 2000)",
-            "LINESTRING (1200 2000, 1200 2300)",
-            "LINESTRING (1350 2000.4, 1350 2250)",
-            "LINESTRING (1500 2000, 1800 2000)",
-            "LINESTRING (1650 2200, 1650 1999.7)",
-        ],
-    }
-)
-```
+toronto_roads = pb.load_dataset(dataset="toronto_roads")
 
-Let's validate that no road has an end within 1 m of another road that it doesn't meet:
-
-```{python}
 validation = (
-    pb.Validate(data=roads)
-    .col_vals_geo_not_dangling(columns="centreline", tolerance=1, format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=1, format="wkt")
     .interrogate()
 )
 
 validation
 ```
 
-Two roads fail: Elm St, which undershoots Main St, and Birch Ln, which overshoots Pine Rd.
-The far ends of the roads (such as that of Oak Ave, 300 m from Main St) are dead ends, so
-they pass. The step report shows where each failing road's dangling end is, and how far it
-is from the nearest road:
+Two roads fail: Yonge St, which undershoots King St, and Sherbourne St, which overshoots
+King St E. The ends of the roads at the edge of the map are dead ends, far from any other
+road, so they pass. The step report shows where each failing road's dangling end is, and
+how far it is from the nearest road:
 
 ```{python}
 validation.get_step_report(i=1)
 ```
 
-The tolerance decides which gaps are mistakes. With `tolerance=0.35`, the 0.4 m gap at the
-end of Elm St is taken to be a real dead end:
+The tolerance decides which gaps are mistakes. With `tolerance=0.25`, the 30 cm gap at
+the end of Yonge St is taken to be a real dead end:
 
 ```{python}
 (
-    pb.Validate(data=roads)
-    .col_vals_geo_not_dangling(columns="centreline", tolerance=0.35, format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=0.25, format="wkt")
     .interrogate()
 )
 ```
 
-Only Birch Ln fails now, since its end is 0.3 m past Pine Rd.
+Only Sherbourne St fails now, since its end is 20 cm past King St E.
 
 col_vals_geo_noded(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, at: str = 'vertices', format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -24140,44 +24001,33 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of road centrelines, in a local survey grid
-in metres. Oak Ave crosses Main St at a vertex of both, and Pine Rd carries on from the end
-of Main St. Elm St crosses Main St where neither has a vertex, and Cedar Ct ends on Pine Rd,
-which has no vertex there.
+For the examples here, we'll use the `toronto_roads` dataset, of nine roads of downtown
+Toronto, with their lines as WKT text in the `geometry` column, in UTM zone 17N, whose
+coordinates are in metres. Gardiner Expy is on a bridge (its `layer` is 1), so the roads
+that it crosses don't meet it, and `pre=` leaves it out. Let's validate that the other
+roads meet only at their vertices:
 
 ```{python}
 import pointblank as pb
 import polars as pl
 
-roads = pl.DataFrame(
-    {
-        "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Cedar Ct"],
-        "centreline": [
-            "LINESTRING (1000 2000, 1200 2000, 1500 2000)",
-            "LINESTRING (1200 1800, 1200 2000, 1200 2300)",
-            "LINESTRING (1350 1900, 1350 2250)",
-            "LINESTRING (1500 2000, 1800 2000)",
-            "LINESTRING (1650 2000, 1650 2200)",
-        ],
-    }
-)
-```
+toronto_roads = pb.load_dataset(dataset="toronto_roads")
 
-Let's validate that the roads meet only at their vertices:
-
-```{python}
 validation = (
-    pb.Validate(data=roads)
-    .col_vals_geo_noded(columns="centreline", format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_noded(
+        columns="geometry", pre=lambda df: df.filter(pl.col("layer") == 0), format="wkt"
+    )
     .interrogate()
 )
 
 validation
 ```
 
-Three roads fail: Main St and Elm St, which cross with no vertex on either, and Pine Rd,
-which Cedar Ct ends on. Cedar Ct passes, since it meets Pine Rd at its own end, a vertex.
-The step report shows where each failing road meets another:
+Four roads fail: Queen St and Church St, which cross with no vertex on either, Bay St,
+which Queen St crosses with no vertex on Bay St, and King St E, which Jarvis St ends on.
+Jarvis St passes, since it meets King St E at its own end, a vertex. The step report shows
+where each failing road meets another:
 
 ```{python}
 validation.get_step_report(i=1)
@@ -24187,14 +24037,20 @@ For a routing graph, whose roads should meet only at their ends, we can use `at=
 
 ```{python}
 (
-    pb.Validate(data=roads)
-    .col_vals_geo_noded(columns="centreline", at="ends", format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_noded(
+        columns="geometry",
+        at="ends",
+        pre=lambda df: df.filter(pl.col("layer") == 0),
+        format="wkt",
+    )
     .interrogate()
 )
 ```
 
-Main St and Oak Ave fail now as well: they cross at a vertex of both, but in the middle of
-each, so neither is split where they meet. Only Cedar Ct passes.
+King St, Yonge St, and Sherbourne St fail now as well: they cross other roads at vertices,
+but in the middle of their lines, so they aren't split where they meet. Only Jarvis St
+passes.
 
 col_vals_geo_not_isolated(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, max_distance: float, min_rows: int = 1, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -24354,37 +24210,28 @@ import pointblank as pb
 pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-For the examples here, we'll use a small table of the customers of a shop in London, with
-the locations that a geocoder gave for their addresses. The geocoder put Diaz in London,
-Ontario, rather than in London, England.
+For the examples here, we'll use the `depots` dataset, of 40 delivery depots in Ontario
+and Québec, with their longitudes and latitudes. The depots are all near one another, so
+let's validate that each one has another depot within 2 degrees of it:
 
 ```{python}
 import pointblank as pb
-import polars as pl
 
-customers = pl.DataFrame(
-    {
-        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
-        "lon": [-0.1276, -0.1410, -0.0877, -81.2453, -0.1180, -0.1050],
-        "lat": [51.5072, 51.5155, 51.5079, 42.9849, 51.5090, 51.5200],
-    }
-)
-```
+depots = pb.load_dataset(dataset="depots")
 
-Let's validate that each customer has another customer within 0.1 degrees (about 11 km
-from north to south, and 7 km from east to west in London):
-
-```{python}
 validation = (
-    pb.Validate(data=customers)
-    .col_vals_geo_not_isolated(columns=pb.geo.point(lon="lon", lat="lat"), max_distance=0.1)
+    pb.Validate(data=depots)
+    .col_vals_geo_not_isolated(columns=pb.geo.point(lon="lon", lat="lat"), max_distance=2)
     .interrogate()
 )
 
 validation
 ```
 
-Diaz fails, and the step's note says that the point is at (-81.2453, 42.9849), in Canada.
+Five depots fail: North Bay, whose latitude is past the pole, Rouyn-Noranda, at (0, 0),
+Kingston and Sherbrooke, with their coordinates swapped, and London, whose longitude lost
+its minus sign. The step's note lists where the failing points are, with the country that
+each one is in, so London's point is in China and the swapped points are in Antarctica.
 The step report has the number of other rows near each failing row's point in the
 `pb_reason_` column:
 
@@ -24397,17 +24244,15 @@ fails too, we can use `min_rows=`:
 
 ```{python}
 (
-    pb.Validate(data=customers)
+    pb.Validate(data=depots)
     .col_vals_geo_not_isolated(
-        columns=pb.geo.point(lon="lon", lat="lat"), max_distance=0.1, min_rows=3
+        columns=pb.geo.point(lon="lon", lat="lat"), max_distance=2, min_rows=3
     )
     .interrogate()
 )
 ```
 
-The customers in London each have four others near them, so only Diaz fails. Had the
-geocoder put two customers at the same point in Ontario, they'd each have one row near
-them: they'd pass with `min_rows=1`, and fail with `min_rows=3`.
+Windsor (with only Sarnia near it) and Saguenay (with Québec and Lévis) fail as well.
 
 point(*, lon: str, lat: str) -> GeoPoint
 

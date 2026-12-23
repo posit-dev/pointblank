@@ -4,7 +4,7 @@ Validate whether the lines of a column meet only at their vertices.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21697-L21936)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21558-L21792)
 
 ```python
 Validate.col_vals_geo_noded(
@@ -149,35 +149,23 @@ and its binary or text columns have their distinct values decoded and compared.
 
 ## Examples
 
-For the examples here, we'll use a small table of road centrelines, in a local survey grid
-in metres. Oak Ave crosses Main St at a vertex of both, and Pine Rd carries on from the end
-of Main St. Elm St crosses Main St where neither has a vertex, and Cedar Ct ends on Pine Rd,
-which has no vertex there.
+For the examples here, we'll use the `toronto_roads` dataset, of nine roads of downtown
+Toronto, with their lines as WKT text in the `geometry` column, in UTM zone 17N, whose
+coordinates are in metres. Gardiner Expy is on a bridge (its `layer` is 1), so the roads
+that it crosses don't meet it, and `pre=` leaves it out. Let's validate that the other
+roads meet only at their vertices:
 
 ```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
-roads = pl.DataFrame(
-    {
-        "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Cedar Ct"],
-        "centreline": [
-            "LINESTRING (1000 2000, 1200 2000, 1500 2000)",
-            "LINESTRING (1200 1800, 1200 2000, 1200 2300)",
-            "LINESTRING (1350 1900, 1350 2250)",
-            "LINESTRING (1500 2000, 1800 2000)",
-            "LINESTRING (1650 2000, 1650 2200)",
-        ],
-    }
-)
-```
+toronto_roads = pb.load_dataset(dataset="toronto_roads")
 
-Let's validate that the roads meet only at their vertices:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=roads)
-    .col_vals_geo_noded(columns="centreline", format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_noded(
+        columns="geometry", pre=lambda df: df.filter(pl.col("layer") == 0), format="wkt"
+    )
     .interrogate()
 )
 
@@ -186,9 +174,10 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Three roads fail: Main St and Elm St, which cross with no vertex on either, and Pine Rd,
-which Cedar Ct ends on. Cedar Ct passes, since it meets Pine Rd at its own end, a vertex.
-The step report shows where each failing road meets another:
+Four roads fail: Queen St and Church St, which cross with no vertex on either, Bay St,
+which Queen St crosses with no vertex on Bay St, and King St E, which Jarvis St ends on.
+Jarvis St passes, since it meets King St E at its own end, a vertex. The step report shows
+where each failing road meets another:
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
@@ -200,13 +189,19 @@ For a routing graph, whose roads should meet only at their ends, we can use `at=
 
 ```{.python .cell-code}
 (
-    pb.Validate(data=roads)
-    .col_vals_geo_noded(columns="centreline", at="ends", format="wkt")
+    pb.Validate(data=toronto_roads)
+    .col_vals_geo_noded(
+        columns="geometry",
+        at="ends",
+        pre=lambda df: df.filter(pl.col("layer") == 0),
+        format="wkt",
+    )
     .interrogate()
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Main St and Oak Ave fail now as well: they cross at a vertex of both, but in the middle of
-each, so neither is split where they meet. Only Cedar Ct passes.
+King St, Yonge St, and Sherbourne St fail now as well: they cross other roads at vertices,
+but in the middle of their lines, so they aren't split where they meet. Only Jarvis St
+passes.

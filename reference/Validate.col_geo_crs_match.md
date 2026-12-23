@@ -4,7 +4,7 @@ Validate whether the CRS of a geometry column is the expected one.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19912-L20105)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19873-L20050)
 
 ```python
 Validate.col_geo_crs_match(
@@ -121,38 +121,20 @@ or with `exact=True`, needs pyproj.
 
 ## Examples
 
-For the examples here, we'll use a PyArrow table of stores, with their locations as WKB
-in a `geoarrow.wkb` column whose CRS is OGC:CRS84 (longitude and latitude in WGS 84), as
-a GeoParquet file has it.
+For the examples here, we'll use the `lisbon_parcels` dataset, of 85 land parcels in
+Lisbon, as a GeoPandas GeoDataFrame, whose `geometry` column has the dataset's CRS: the
+Portuguese TM06 (EPSG:3763), in metres. Let's validate that the parcels are in TM06, and
+then that they're in WGS 84:
 
 ```{.python .cell-code}
 import pointblank as pb
-import pyarrow as pa
-import shapely
 
-location = pa.field(
-    "location",
-    pa.binary(),
-    metadata={
-        "ARROW:extension:name": "geoarrow.wkb",
-        "ARROW:extension:metadata": '{"crs": "OGC:CRS84"}',
-    },
-)
-stores = pa.Table.from_arrays(
-    [
-        pa.array(["Toronto", "Ottawa"]),
-        pa.array([shapely.Point(-79.38, 43.65).wkb, shapely.Point(-75.70, 45.42).wkb]),
-    ],
-    schema=pa.schema([pa.field("store", pa.string()), location]),
-)
-```
+lisbon_parcels = pb.load_dataset(dataset="lisbon_parcels", tbl_type="geopandas")
 
-Let's validate that the locations are in WGS 84:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=stores)
-    .col_geo_crs_match(columns="location", crs="EPSG:4326")
+    pb.Validate(data=lisbon_parcels)
+    .col_geo_crs_match(columns="geometry", crs="EPSG:3763")
+    .col_geo_crs_match(columns="geometry", crs="EPSG:4326")
     .interrogate()
 )
 
@@ -161,5 +143,7 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The step passes, since OGC:CRS84 matches EPSG:4326, and its note says so. A check that
-the locations are in Web Mercator (`crs="EPSG:3857"`) would fail.
+The first step passes, and the second fails, with a note that says that the CRS of
+`geometry` is EPSG:3763, not EPSG:4326. The default Polars table of the dataset has its
+geometries as WKT text, which has no CRS, so with it both steps would fail, and their
+notes would say why.

@@ -4,7 +4,7 @@ Validate whether too many rows share a location.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20353-L20649)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20290-L20562)
 
 ```python
 Validate.col_vals_geo_not_stacked(
@@ -175,29 +175,20 @@ decoded and compared.
 
 ## Examples
 
-For the examples here, we'll use a small table of customers, with the locations that a
-geocoder gave for their addresses. The geocoder couldn't find three of the addresses,
-and gave each of them its fallback point for the United States, at (-97, 38).
+For the examples here, we'll use the `german_wind_turbines` dataset, of 503 wind
+turbines in Germany, with their points as WKT text in the `geometry` column, in ETRS89 /
+UTM zone 32N, whose coordinates are in metres. One turbine was registered twice, and
+another has a second record 2 m away. Let's validate that no two turbines are at the same
+location:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-customers = pl.DataFrame(
-    {
-        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
-        "lon": [-93.61981, -97.0, -96.79702, -97.0, -97.0, -95.36938],
-        "lat": [42.03471, 38.0, 32.77666, 38.0, 38.0, 29.76043],
-    }
-)
-```
+german_wind_turbines = pb.load_dataset(dataset="german_wind_turbines")
 
-Let's validate that no two customers are at the same location:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=customers)
-    .col_vals_geo_not_stacked(columns=pb.geo.point(lon="lon", lat="lat"))
+    pb.Validate(data=german_wind_turbines)
+    .col_vals_geo_not_stacked(columns="geometry", format="wkt")
     .interrogate()
 )
 
@@ -206,9 +197,9 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The three customers at the fallback point fail, and the step's note says that they're
-at (-97, 38), in the US. The step report shows the number of rows at each failing row's
-location in the `pb_reason_` column.
+The two rows of the turbine registered twice fail, and the step's note says where they
+are. The step report shows the number of rows at each failing row's location in the
+`pb_reason_` column.
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
@@ -216,48 +207,33 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-For a table of addresses, where the flats of a building share its point, a few rows at
-one location are expected. With `max_rows=2`, two customers can share a location, and
-with `decimals=3`, points within about 100 m of each other count as one:
+The two records 2 m apart pass, since their coordinates differ. With `decimals=-1`, the
+coordinates are rounded to 10 m before they're compared:
 
 ```{.python .cell-code}
 (
-    pb.Validate(data=customers)
-    .col_vals_geo_not_stacked(
-        columns=pb.geo.point(lon="lon", lat="lat"), max_rows=2, decimals=3
-    )
+    pb.Validate(data=german_wind_turbines)
+    .col_vals_geo_not_stacked(columns="geometry", decimals=-1, format="wkt")
     .interrogate()
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The three customers at the fallback point still fail, since three rows are more than
-`max_rows=2`.
-
-Some geocoders move their fallback point by a few metres each time, so the rows aren't
-at exactly one point, and rounding can split them: `-97.0004` and `-97.0006` round to
-different values with `decimals=3`. Here, three customers are within about 50 m of
-(-97, 38). With `within=0.001` (about 100 m), each row counts the rows within that
-distance of it:
+Both pairs fail now. Rounding can split two points that are near each other, though, when
+a multiple of 10 m falls between them. With `within=5`, each row counts the rows within
+5 m of it instead:
 
 ```{.python .cell-code}
-jittered = pl.DataFrame(
-    {
-        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
-        "lon": [-93.61981, -97.0004, -96.79702, -97.0006, -97.0001, -95.36938],
-        "lat": [42.03471, 38.0002, 32.77666, 37.9998, 38.0, 29.76043],
-    }
-)
-
 (
-    pb.Validate(data=jittered)
-    .col_vals_geo_not_stacked(columns=pb.geo.point(lon="lon", lat="lat"), within=0.001)
+    pb.Validate(data=german_wind_turbines)
+    .col_vals_geo_not_stacked(columns="geometry", within=5, format="wkt")
     .interrogate()
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The three customers near the fallback point fail, each with three rows within 0.001
-degrees of it, and the note lists the location with the most rows near it.
+The same four rows fail, each with two rows within 5 m of it (itself included), and the
+note lists both locations. With `max_rows=2`, two rows could share a location, as the
+flats of one building share its point in a table of addresses, and all four would pass.

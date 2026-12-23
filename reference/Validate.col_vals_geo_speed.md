@@ -4,7 +4,7 @@ Validate whether the points of a track move faster than they can.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20651-L20921)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20564-L20821)
 
 ```python
 Validate.col_vals_geo_speed(
@@ -158,41 +158,22 @@ read in the database, and its binary or text columns have their distinct values 
 
 ## Examples
 
-For the examples here, we'll use a small table of pings from two delivery vans in
-Toronto, one a minute. The third ping of van `A` is a bad fix, about 34 km east of the
-others, and van `B` sent two pings with the same time.
+For the examples here, we'll use the `pacific_tracks` dataset, of 2,302 GPS pings of three
+ships crossing the Pacific, one every 20 minutes, with their longitudes and latitudes. A
+ship goes well under 60 km/h, so let's validate that no ship goes faster than that:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-pings = pl.DataFrame(
-    {
-        "van": ["A", "A", "A", "A", "A", "B", "B", "B", "B"],
-        "time": [
-            "08:00", "08:01", "08:02", "08:03", "08:04", "08:00", "08:01", "08:01", "08:02"
-        ],
-        "lon": [
-            -79.3832, -79.3700, -78.9500, -79.3450, -79.3320,
-            -79.4000, -79.3900, -79.3850, -79.3800,
-        ],
-        "lat": [43.6532, 43.6560, 43.6600, 43.6610, 43.6640, 43.7000, 43.7050, 43.7080, 43.7100],
-    }
-).with_columns(
-    pl.concat_str(pl.lit("2024-05-01 "), pl.col("time")).str.to_datetime().alias("time")
-)
-```
+pacific_tracks = pb.load_dataset(dataset="pacific_tracks")
 
-Let's validate that no van goes faster than 150 km/h:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=pings)
+    pb.Validate(data=pacific_tracks)
     .col_vals_geo_speed(
         columns=pb.geo.point(lon="lon", lat="lat"),
-        max_speed=150,
+        max_speed=60,
         order_by="time",
-        by="van",
+        by="vessel",
     )
     .interrogate()
 )
@@ -202,10 +183,15 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Three rows fail: the jump out to the bad fix of van `A` and the jump back from it, which
-the step's note counts as a spike, and the second of van `B`\'s two pings at 08:01. The
-step report shows the point before each failing row, the distance to it, the time since
-it, and the speed:
+Each ship's pings make a track (with `by="vessel"`), in the order of their times, and
+each ship crosses the antimeridian, where the distance between two pings is the short
+one across it, so the crossings pass. Six pings fail. A ping of Aroha is half a degree off
+its track, so it fails with the ping after it, which the step's note counts as a spike.
+Kaiyo Maru has a ping with a longitude out of range, and another stamped 50 minutes late,
+so in the order of the times the ship goes back along its track and then forward again,
+and that ping fails with the one after it. Coral Star has two pings at the same time,
+2 km apart. The step report shows the point before each failing row, the
+distance to it, the time since it, and the speed:
 
 ```{.python .cell-code}
 validation.get_step_report(i=1)
@@ -213,5 +199,6 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The speed of the jumps is about 2,000 km/h, and that of the ping at the same time as the
-one before is missing, since it has no time to cover its distance in.
+The speed of the ping at the same time as the one before is missing, since it has no time
+to cover its distance in, and the ping out of range has no speed, since it's left off its
+track.

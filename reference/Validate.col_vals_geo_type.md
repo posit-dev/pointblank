@@ -4,7 +4,7 @@ Validate whether geometries are of the given types.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19375-L19603)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19366-L19576)
 
 ```python
 Validate.col_vals_geo_type(
@@ -132,32 +132,19 @@ and checked.
 
 ## Examples
 
-For the examples here, we'll use a small table of parks, with their outlines as WKT text.
-One of them was drawn as a line instead of a polygon.
+For the first example, we'll use the `service_zones` dataset, of 12 service zones in
+Ontario and Québec, with their polygons as WKT text in the `geometry` column. Let's
+validate that each zone is a polygon or a multipolygon:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-parks = pl.DataFrame(
-    {
-        "park": ["Riverside", "Harbour Islands", "Hilltop"],
-        "outline": [
-            "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))",
-            "MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7)))",
-            "LINESTRING (3 3, 4 3, 4 4, 3 4)",
-        ],
-    }
-)
-```
+service_zones = pb.load_dataset(dataset="service_zones")
 
-Let's validate that each outline is a polygon or a multipolygon:
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=parks)
+    pb.Validate(data=service_zones)
     .col_vals_geo_type(
-        columns="outline", types=["Polygon", "MultiPolygon"], format="wkt"
+        columns="geometry", types=["Polygon", "MultiPolygon"], format="wkt"
     )
     .interrogate()
 )
@@ -167,27 +154,22 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The Hilltop park fails, and the step's note says that its outline is a LineString. With
-`types="Polygon"` alone, the Harbour Islands park would fail too.
+Two zones fail. The Estrie zone is a `GeometryCollection` of a polygon and a stray line,
+and the step's note says so. The Mauricie zone is empty, and an empty geometry fails like
+a missing value.
 
-Next, a table of survey plots, two of which came from a GPS export that wrote each corner
-with a height of 0. Let's validate that each plot is a 2D polygon, with `dims="xy"`:
+Next, the `australia_roads` dataset, of 433 rural roads in Victoria as lines. The 9
+sections of Myrtle Creek Rd came from an export that wrote each vertex with a height of 0.
+Let's validate that each road is a 2D line, with `dims="xy"`:
 
 ```{.python .cell-code}
-plots = pl.DataFrame(
-    {
-        "plot": ["A", "B", "C"],
-        "boundary": [
-            "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
-            "POLYGON Z ((5 0 0, 9 0 0, 9 4 0, 5 4 0, 5 0 0))",
-            "POLYGON Z ((10 0 0, 14 0 0, 14 4 0, 10 4 0, 10 0 0))",
-        ],
-    }
-)
+australia_roads = pb.load_dataset(dataset="australia_roads")
 
 validation = (
-    pb.Validate(data=plots)
-    .col_vals_geo_type(columns="boundary", types="Polygon", dims="xy", format="wkt")
+    pb.Validate(data=australia_roads)
+    .col_vals_geo_type(
+        columns="geometry", types="LineString", dims="xy", format="wkt"
+    )
     .interrogate()
 )
 
@@ -196,6 +178,6 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Plots B and C fail, and the note says that they're XYZ. Without `dims=`, all three plots
-would pass, but the note would say that every Z value of the geometries with Z is 0, which
-is the sign of 2D geometries written as 3D.
+The sections of Myrtle Creek Rd fail, and the note says that they're XYZ. Without
+`dims=`, every road would pass, but the note would say that every Z value of the
+geometries with Z is 0, which is the sign of 2D geometries written as 3D.

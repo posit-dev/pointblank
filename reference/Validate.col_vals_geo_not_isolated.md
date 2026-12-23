@@ -4,7 +4,7 @@ Validate whether each point has other rows\' points near it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21938-L22177)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21794-L22022)
 
 ```python
 Validate.col_vals_geo_not_isolated(
@@ -148,30 +148,18 @@ table in the database.
 
 ## Examples
 
-For the examples here, we'll use a small table of the customers of a shop in London, with
-the locations that a geocoder gave for their addresses. The geocoder put Diaz in London,
-Ontario, rather than in London, England.
+For the examples here, we'll use the `depots` dataset, of 40 delivery depots in Ontario
+and Québec, with their longitudes and latitudes. The depots are all near one another, so
+let's validate that each one has another depot within 2 degrees of it:
 
 ```{.python .cell-code}
 import pointblank as pb
-import polars as pl
 
-customers = pl.DataFrame(
-    {
-        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
-        "lon": [-0.1276, -0.1410, -0.0877, -81.2453, -0.1180, -0.1050],
-        "lat": [51.5072, 51.5155, 51.5079, 42.9849, 51.5090, 51.5200],
-    }
-)
-```
+depots = pb.load_dataset(dataset="depots")
 
-Let's validate that each customer has another customer within 0.1 degrees (about 11 km
-from north to south, and 7 km from east to west in London):
-
-```{.python .cell-code}
 validation = (
-    pb.Validate(data=customers)
-    .col_vals_geo_not_isolated(columns=pb.geo.point(lon="lon", lat="lat"), max_distance=0.1)
+    pb.Validate(data=depots)
+    .col_vals_geo_not_isolated(columns=pb.geo.point(lon="lon", lat="lat"), max_distance=2)
     .interrogate()
 )
 
@@ -180,7 +168,10 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Diaz fails, and the step's note says that the point is at (-81.2453, 42.9849), in Canada.
+Five depots fail: North Bay, whose latitude is past the pole, Rouyn-Noranda, at (0, 0),
+Kingston and Sherbrooke, with their coordinates swapped, and London, whose longitude lost
+its minus sign. The step's note lists where the failing points are, with the country that
+each one is in, so London's point is in China and the swapped points are in Antarctica.
 The step report has the number of other rows near each failing row's point in the
 `pb_reason_` column:
 
@@ -195,9 +186,9 @@ fails too, we can use `min_rows=`:
 
 ```{.python .cell-code}
 (
-    pb.Validate(data=customers)
+    pb.Validate(data=depots)
     .col_vals_geo_not_isolated(
-        columns=pb.geo.point(lon="lon", lat="lat"), max_distance=0.1, min_rows=3
+        columns=pb.geo.point(lon="lon", lat="lat"), max_distance=2, min_rows=3
     )
     .interrogate()
 )
@@ -205,6 +196,4 @@ fails too, we can use `min_rows=`:
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The customers in London each have four others near them, so only Diaz fails. Had the
-geocoder put two customers at the same point in Ontario, they'd each have one row near
-them: they'd pass with `min_rows=1`, and fail with `min_rows=3`.
+Windsor (with only Sarnia near it) and Saguenay (with Québec and Lévis) fail as well.
