@@ -465,17 +465,6 @@ class Schema:
             schema_dict = {k: str(v) for k, v in schema_dict.items()}
             self.columns = list(schema_dict.items())
 
-        elif table_type == "pyspark":  # pragma: no cover
-            # Convert PySpark DataFrame to Narwhals to get schema
-            # pyrefly: ignore[no-matching-overload]  # `self.tbl` is a PySpark DataFrame in this branch
-            nw_df = nw.from_native(self.tbl)  # pragma: no cover
-            if _is_lazy_frame(data=nw_df):  # pragma: no cover
-                schema_dict = dict(nw_df.collect_schema())  # pragma: no cover
-            else:  # pragma: no cover
-                schema_dict = dict(nw_df.schema.items())  # pragma: no cover
-            schema_dict = {k: str(v) for k, v in schema_dict.items()}  # pragma: no cover
-            self.columns = list(schema_dict.items())  # pragma: no cover
-
         elif table_type == "pyarrow":
             # A PyArrow table gets Narwhals's dtype names (the same as for a Polars DataFrame)
             schema_dict = dict(nw.from_native(cast("Any", self.tbl)).schema.items())
@@ -483,9 +472,16 @@ class Schema:
             self.columns = list(schema_dict.items())
 
         else:
-            raise ValueError(  # pragma: no cover
-                "The provided table object cannot be converted to a Narwhals DataFrame."
-            )
+            # Any other table that Narwhals reads (e.g., a PySpark DataFrame or a DuckDB relation,
+            # which are lazy) gets Narwhals's dtype names; `_get_tbl_type()` has already raised for
+            # one that it can't read
+            nw_df = nw.from_native(cast("Any", self.tbl))
+            if _is_lazy_frame(data=nw_df):
+                schema_dict = dict(nw_df.collect_schema())
+            else:
+                schema_dict = dict(nw_df.schema.items())
+            schema_dict = {k: str(v) for k, v in schema_dict.items()}
+            self.columns = list(schema_dict.items())
 
         # Geometry columns get the same short dtype names on every backend (e.g.,
         # `geometry[EPSG:4326]`, rather than an extension type with the whole CRS in it)
