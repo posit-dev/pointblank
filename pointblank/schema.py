@@ -351,6 +351,14 @@ class Schema:
         inspects the actual values in the table to infer rich constraints suitable for
         synthetic data generation via `schema.generate()`.
 
+        A numeric latitude or longitude column (matched by its name and the bounds of its values)
+        gets the `"latitude"` or `"longitude"` preset of `float_field()`, so its coordinates stay
+        numbers. A geometry column (a GeoPandas or Ibis geometry column, or a column of shapely
+        geometries or of WKB bytes) gets a `geo_field()` of WKB with its geometry types and the
+        number of vertices of its lines and polygons, and, for geometries in longitude and
+        latitude, a bounding box around them and their typical size. Reading a geometry column
+        needs shapely; without it, and for WKT text, the column is inferred as usual.
+
         Parameters
         ----------
         tbl
@@ -1456,7 +1464,10 @@ def generate_dataset(
       cities, postal codes, phone numbers, and license plates formatted for the specified
       country. For example, `country="DE"` yields German street names and PLZ postal codes,
       while `country="JP"` yields Japanese addresses. License plates for CA, US, DE, AU, and
-      GB use province/state-specific formats when location fields are present.
+      GB use province/state-specific formats when location fields are present. The
+      `"latitude"` and `"longitude"` presets of `float_field()` give the same coordinates as
+      numbers, and a `geo_field()` with no `region=` places its geometries in the bounds of the
+      row's city.
     - **Person-related presets** (`"name"`, `"name_full"`, `"first_name"`, `"last_name"`,
       `"email"`, `"user_name"`) produce culturally appropriate names for the specified country.
       For example, `country="FR"` produces French names, while `country="KR"` produces Korean
@@ -1676,6 +1687,14 @@ def schema_from_tbl(
     This is the functional form of `Schema.from_table()`. It inspects the actual values in the
     table to infer rich constraints (min/max, uniqueness, null rates, allowed values, presets)
     suitable for synthetic data generation via `schema.generate()` or `generate_dataset()`.
+
+    A numeric latitude or longitude column (matched by its name and the bounds of its values) gets
+    the `"latitude"` or `"longitude"` preset of `float_field()`, so its coordinates stay numbers. A
+    geometry column (a GeoPandas or Ibis geometry column, or a column of shapely geometries or of
+    WKB bytes) gets a `geo_field()` of WKB with its geometry types and the number of vertices of its
+    lines and polygons, and, for geometries in longitude and latitude, a bounding box around them
+    and their typical size. Reading a geometry column needs shapely; without it, and for WKT text,
+    the column is inferred as usual.
 
     Parameters
     ----------
