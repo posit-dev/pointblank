@@ -1191,6 +1191,13 @@ The points where lines meet are compared exactly. To fix a crossing, add a verte
 meet, or split the lines there: shapely's `node()`, and `ST_Node()` in DuckDB (from 1.5) and
 PostGIS, node a set of lines.
 
+Each line is checked against itself as well. A line that loops across itself where it has no vertex
+fails, and so does one that runs back over itself, while one that passes through one of its own
+vertices passes, and so does a ring, which meets itself at its ends. Such lines are valid, so
+[`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) doesn't find them. The reason in
+the step report says that a line crosses or overlaps itself, but only when it doesn't also meet
+another line, whose reason comes first.
+
 For a routing graph, whose edges join only at their nodes, `at="ends"` checks that the lines meet
 only at their ends:
 

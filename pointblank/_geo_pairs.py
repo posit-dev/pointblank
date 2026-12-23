@@ -57,6 +57,12 @@ copies, for a line of more than one row). A part fails where the intersection of
 stretch, or a point that isn't one of the part's vertices (or ends), so each side of a pair is
 tested against its own vertices. A row's reason gives its longest stretch, from its lowest vertex,
 or else the number of its points and the lowest of them.
+
+A part that isn't simple (by `is_simple()`, and `ST_IsSimple()` in the database, whose lines are
+read from their keys) is also checked against itself: its segments go into an `STRtree`, and two
+of them that meet fail as two lines do, other than consecutive ones at their shared vertex (or the
+first and last of a closed line, at its ends). A row's reason gives where it meets itself only if
+it meets no other line.
 """
 
 from __future__ import annotations
@@ -2589,10 +2595,19 @@ def interrogate_geo_not_dangling(
 # ---------------------------------------------------------------------------------------------
 
 # The columns that the crossings give, with their types: whether a line's reason is a stretch that
-# it shares with another line (1 if so), and whether it's one of the copies of a line (for the
-# step's note), which are taken off with the status
+# it shares with another line (1 if so), whether it's one of the copies of a line, whether it
+# meets another line, and whether it meets itself (for the step's note), which are taken off with
+# the status
 _STRETCH_COLUMN = "pb_geo_stretch_"
-_CROSSING_COLUMNS = {REASON_COLUMN: "string", _STRETCH_COLUMN: "int64", _COPY_COLUMN: "int64"}
+_MEETS_COLUMN = "pb_geo_meets_"
+_SELF_COLUMN = "pb_geo_self_"
+_CROSSING_COLUMNS = {
+    REASON_COLUMN: "string",
+    _STRETCH_COLUMN: "int64",
+    _COPY_COLUMN: "int64",
+    _MEETS_COLUMN: "int64",
+    _SELF_COLUMN: "int64",
+}
 
 # What a line meets another at, in its reason, for each setting of `at=`
 _CROSSING_AT = {"vertices": "a vertex", "ends": "an end"}
@@ -2609,6 +2624,107 @@ def _stretch_reason(length: float, x: float, y: float) -> str:
     return (
         f"crossing: shares {_area_text(length)} of a line, "
         f"from ({_coordinate_text(x)}, {_coordinate_text(y)})"
+    )
+
+
+def _self_crossing_reason(points: int, x: float, y: float) -> str:
+    where = f"({_coordinate_text(x)}, {_coordinate_text(y)})"
+    if points == 1:
+        return f"crossing: crosses itself at {where}"
+    return f"crossing: crosses itself at {points} points, first at {where}"
+
+
+def _self_stretch_reason(length: float, x: float, y: float) -> str:
+    return (
+        f"crossing: overlaps itself for {_area_text(length)}, "
+        f"from ({_coordinate_text(x)}, {_coordinate_text(y)})"
+    )
+
+
+def _self_meetings(parts: Any, at: str) -> tuple[Any, Any, Any, Any, Any]:
+    """
+    Where each of `parts` (lines, none empty) meets itself, as marks: the part of each, its kind
+    (0 for a vertex of a stretch that the part runs over twice, with the part's length of them,
+    and 1 for a point), the length, and the x and y. A part meets itself where two of its
+    segments meet, other than consecutive ones at their shared vertex (or the first and last of
+    a closed line, at its ends); a point passes if it's an end of both segments (and so a vertex
+    of the part), unless `at="ends"`. Only the parts that aren't simple are checked.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    suspects = np.flatnonzero(~shapely.is_simple(parts))
+    none = np.zeros(0, dtype=np.int64)
+    if not len(suspects):
+        return none, none, np.zeros(0), np.zeros(0), np.zeros(0)
+
+    # The segments of each suspect, with its repeated vertices dropped, and the first and last
+    # of its vertices
+    xy, owner = shapely.get_coordinates(parts[suspects], return_index=True)
+    repeated = np.r_[False, (owner[1:] == owner[:-1]) & np.all(xy[1:] == xy[:-1], axis=1)]
+    xy, owner = xy[~repeated], owner[~repeated]
+    numbers = np.arange(len(suspects))
+    start = np.searchsorted(owner, numbers)
+    end = np.searchsorted(owner, numbers, side="right") - 1
+    closed = np.all(xy[start] == xy[end], axis=1) & (end > start)
+    seg = np.flatnonzero(owner[:-1] == owner[1:])
+    segments = np.asarray(shapely.linestrings(np.stack([xy[seg], xy[seg + 1]], axis=1)))
+
+    # The pairs of a part's segments whose bounds meet; consecutive ones meet at their shared
+    # vertex, and share more only if they're in line and turn back, so only those are kept
+    i, j = shapely.STRtree(segments).query(segments)
+    o = owner[seg]
+    kept = (i < j) & (o[i] == o[j])
+    i, j = i[kept], j[kept]
+    a, b, o = seg[i], seg[j], o[i]
+    following = b == a + 1
+    adjacent = following | (closed[o] & (a == start[o]) & (b + 1 == end[o]))
+    shared = xy[np.where(following, b, a)]
+    u = np.where(following[:, None], xy[a], xy[a + 1]) - shared
+    w = np.where(following[:, None], xy[b + 1], xy[b]) - shared
+    cross = u[:, 0] * w[:, 1] - u[:, 1] * w[:, 0]
+    # (in line within rounding: a pair that isn't is given only its shared vertex)
+    in_line = np.abs(cross) <= 1e-9 * (np.abs(u[:, 0] * w[:, 1]) + np.abs(u[:, 1] * w[:, 0]))
+    kept = ~adjacent | (in_line & (np.sum(u * w, axis=1) > 0))
+    i, j, a, b, o, adjacent = i[kept], j[kept], a[kept], b[kept], o[kept], adjacent[kept]
+
+    # The pieces of each pair's intersection: its stretches, and its points (other than the shared
+    # vertex of consecutive segments, and the vertices of both segments)
+    pieces, pair = shapely.get_parts(
+        shapely.intersection(segments[i], segments[j]), return_index=True
+    )
+    kept = ~shapely.is_empty(pieces)
+    pieces, pair = pieces[kept], pair[kept]
+    kind = shapely.get_type_id(pieces)
+    stretch = kind == 1
+    points = (kind == 0) & ~adjacent[pair]
+    if at == "vertices":
+        p = np.full((len(pieces), 2), np.nan)
+        p[kind == 0] = shapely.get_coordinates(pieces[kind == 0])
+
+        def an_end(start_of: Any) -> Any:
+            v = start_of[pair]
+            return np.all(p == xy[v], axis=1) | np.all(p == xy[v + 1], axis=1)
+
+        points &= ~(an_end(a) & an_end(b))
+
+    # Each part's length of stretches (where it runs over itself more than twice, once)
+    stretches, stretch_owner = pieces[stretch], o[pair[stretch]]
+    length = np.zeros(len(suspects))
+    for k in np.unique(stretch_owner):
+        length[k] = shapely.length(shapely.union_all(stretches[stretch_owner == k]))
+    stretch_xy, vertex = shapely.get_coordinates(stretches, return_index=True)
+    stretch_owner = stretch_owner[vertex]
+    point_xy = shapely.get_coordinates(pieces[points])
+    marks = np.concatenate([stretch_owner, o[pair[points]]])
+    return (
+        suspects[marks],
+        np.repeat([0, 1], [len(stretch_owner), len(point_xy)]),
+        np.concatenate([length[stretch_owner], np.zeros(len(point_xy))]),
+        np.concatenate([stretch_xy[:, 0], point_xy[:, 0]]),
+        np.concatenate([stretch_xy[:, 1], point_xy[:, 1]]),
     )
 
 
@@ -2651,9 +2767,10 @@ def _distinct_crossings(geoms: Any, counts: Any, at: str) -> dict[str, Any]:
     The columns of `_CROSSING_COLUMNS` for `geoms` (lines), from the parts of the distinct ones:
     each part is paired with every other part that it meets (of any row, its own included), and
     with itself for a line of more than one row. A part fails where the intersection of a pair has
-    a stretch, or a point that isn't one of the part's vertices (or ends, with `at="ends"`). A
-    line's reason gives its longest stretch, from its lowest vertex (by x, then y), or else the
-    number of its points and the lowest of them.
+    a stretch, or a point that isn't one of the part's vertices (or ends, with `at="ends"`), and
+    where it meets itself (see `_self_meetings()`). A line's reason gives its longest stretch,
+    from its lowest vertex (by x, then y), or else the number of its points and the lowest of
+    them, and only then where it meets itself, in the same way.
     """
     import numpy as np
 
@@ -2703,13 +2820,16 @@ def _distinct_crossings(geoms: Any, counts: Any, at: str) -> dict[str, Any]:
     points, point_pair = points[off], point_pair[off]
 
     # Each line's marks: the vertices of its stretches (kind 0), each with its pair's length, and
-    # its points (kind 1), once each, the first of which (by kind, the longest stretch, x and y)
-    # is given in the reason
-    line = np.concatenate([owner[i[stretch_pair]], owner[i[point_pair]]])
-    mark_kind = np.repeat([0, 1], [len(stretch_pair), len(point_pair)])
-    mark_length = np.concatenate([length[stretch_pair], np.zeros(len(point_pair))])
-    x = np.concatenate([stretch_xy[:, 0], shapely.get_x(points)])
-    y = np.concatenate([stretch_xy[:, 1], shapely.get_y(points)])
+    # its points (kind 1), and then the same where it meets itself (kinds 2 and 3), once each,
+    # the first of which (by kind, the longest stretch, x and y) is given in the reason
+    self_part, self_kind, self_length, self_x, self_y = _self_meetings(parts, at)
+    line = np.concatenate([owner[i[stretch_pair]], owner[i[point_pair]], owner[self_part]])
+    mark_kind = np.concatenate(
+        [np.repeat([0, 1], [len(stretch_pair), len(point_pair)]), self_kind + 2]
+    )
+    mark_length = np.concatenate([length[stretch_pair], np.zeros(len(point_pair)), self_length])
+    x = np.concatenate([stretch_xy[:, 0], shapely.get_x(points), self_x])
+    y = np.concatenate([stretch_xy[:, 1], shapely.get_y(points), self_y])
     order = np.lexsort((y, x, -mark_length, mark_kind, line))
     line, mark_kind, mark_length, x, y = (
         line[order],
@@ -2719,24 +2839,39 @@ def _distinct_crossings(geoms: Any, counts: Any, at: str) -> dict[str, Any]:
         y[order],
     )
     lines, first_mark = np.unique(line, return_index=True)
-    is_point = mark_kind == 1
-    marked = np.unique(np.stack([line[is_point], x[is_point], y[is_point]], axis=1), axis=0)
-    n_points = np.bincount(marked[:, 0].astype(np.int64), minlength=len(keys))
+
+    def n_points(point_kind: int) -> Any:
+        is_point = mark_kind == point_kind
+        marked = np.unique(np.stack([line[is_point], x[is_point], y[is_point]], axis=1), axis=0)
+        return np.bincount(marked[:, 0].astype(np.int64), minlength=len(keys))
+
+    n_crossing, n_self = n_points(1), n_points(3)
 
     reasons = np.full(len(keys), None, dtype=object)
     stretch = np.full(len(keys), None, dtype=object)
     copy = np.full(len(keys), None, dtype=object)
+    meets = np.full(len(keys), None, dtype=object)
+    meets_itself = np.full(len(keys), None, dtype=object)
     for k, m in zip(lines, first_mark):
+        where = (float(x[m]), float(y[m]))
         if mark_kind[m] == 0:
-            reasons[k] = _stretch_reason(float(mark_length[m]), float(x[m]), float(y[m]))
+            reasons[k] = _stretch_reason(float(mark_length[m]), *where)
             stretch[k] = 1
+        elif mark_kind[m] == 1:
+            reasons[k] = _crossing_reason(int(n_crossing[k]), *where, at)
+        elif mark_kind[m] == 2:
+            reasons[k] = _self_stretch_reason(float(mark_length[m]), *where)
         else:
-            reasons[k] = _crossing_reason(int(n_points[k]), float(x[m]), float(y[m]), at)
+            reasons[k] = _self_crossing_reason(int(n_self[k]), *where)
     copy[weights > 1] = 1
+    meets[np.unique(line[mark_kind < 2])] = 1
+    meets_itself[np.unique(line[mark_kind >= 2])] = 1
     return {
         REASON_COLUMN: reasons[inverse],
         _STRETCH_COLUMN: stretch[inverse],
         _COPY_COLUMN: copy[inverse],
+        _MEETS_COLUMN: meets[inverse],
+        _SELF_COLUMN: meets_itself[inverse],
     }
 
 
@@ -2911,9 +3046,13 @@ def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
         pb_geo_x_=marks.pb_geo_p_g.x(),
         pb_geo_y_=marks.pb_geo_p_g.y(),
     )
+    # (and where the lines meet themselves, as kinds 2 and 3)
+    self_marks = _sql_self_meetings(native, rebuilt, backend, at)
+    if self_marks is not None:
+        marks = marks.union(self_marks.cast(marks.schema()))
 
     # Each mark once, and the first of each line's (by kind, the longest stretch, x and y), with
-    # its number of points
+    # its numbers of points, and whether it meets itself
     marks = marks.group_by([f"{_A}k", "pb_geo_kind_", "pb_geo_x_", "pb_geo_y_"]).aggregate(
         **{f"{_A}n": marks[f"{_A}n"].max()}, pb_geo_length_=marks.pb_geo_length_.max()
     )
@@ -2921,9 +3060,15 @@ def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
         group_by=f"{_A}k",
         order_by=["pb_geo_kind_", ibis.desc("pb_geo_length_"), "pb_geo_x_", "pb_geo_y_"],
     )
+    whole_line = ibis.window(group_by=f"{_A}k")
+    # (with `ifelse()`, since PostgreSQL can't cast a boolean to a bigint)
+    kind = marks.pb_geo_kind_
     marks = marks.mutate(
         pb_geo_rank_=ibis.row_number().over(by_line),
-        pb_geo_points_=marks.pb_geo_kind_.sum().over(ibis.window(group_by=f"{_A}k")),
+        pb_geo_points_=(kind == 1).ifelse(1, 0).sum().over(whole_line),
+        pb_geo_self_points_=(kind == 3).ifelse(1, 0).sum().over(whole_line),
+        pb_geo_meets_=(kind < 2).ifelse(1, 0).max().over(whole_line),
+        pb_geo_self_=(kind >= 2).ifelse(1, 0).max().over(whole_line),
     )
     found = marks.filter(marks.pb_geo_rank_ == 0)
     # (the length of a point, 0, isn't given to `_sql_area_text()`, whose logarithm PostgreSQL
@@ -2937,24 +3082,36 @@ def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
         + _sql_coordinate(found.pb_geo_y_ + 0.0, backend, digits=12)
         + ")"
     )
+    kind = found.pb_geo_kind_
     found = found.select(
         f"{_A}k",
         f"{_A}n",
         "pb_geo_kind_",
+        "pb_geo_meets_",
+        "pb_geo_self_",
         pb_geo_reason_=ibis.cases(
+            (kind == 0, "crossing: shares " + _sql_area_text(length) + " of a line, from " + where),
             (
-                found.pb_geo_kind_ == 0,
-                "crossing: shares " + _sql_area_text(length) + " of a line, from " + where,
-            ),
-            (
-                found.pb_geo_points_ == 1,
+                (kind == 1) & (found.pb_geo_points_ == 1),
                 "crossing: meets a line at " + where + f", not at {_CROSSING_AT[at]}",
             ),
-            else_="crossing: meets lines at "
-            + found.pb_geo_points_.cast("string")
+            (
+                kind == 1,
+                "crossing: meets lines at "
+                + found.pb_geo_points_.cast("string")
+                + " points, first at "
+                + where
+                + f", none at {_CROSSING_AT[at]}",
+            ),
+            (
+                kind == 2,
+                "crossing: overlaps itself for " + _sql_area_text(length) + ", from " + where,
+            ),
+            (found.pb_geo_self_points_ == 1, "crossing: crosses itself at " + where),
+            else_="crossing: crosses itself at "
+            + found.pb_geo_self_points_.cast("string")
             + " points, first at "
-            + where
-            + f", none at {_CROSSING_AT[at]}",
+            + where,
         ),
     )
 
@@ -2972,8 +3129,53 @@ def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
             REASON_COLUMN: results.pb_geo_reason_,
             _STRETCH_COLUMN: ibis.ifelse(results.pb_geo_kind_ == 0, one, no_number),
             _COPY_COLUMN: ibis.ifelse(results[f"{_A}n"] > 1, one, no_number),
+            _MEETS_COLUMN: ibis.ifelse(results.pb_geo_meets_ == 1, one, no_number),
+            _SELF_COLUMN: ibis.ifelse(results.pb_geo_self_ == 1, one, no_number),
         },
     )
+
+
+def _sql_self_meetings(native: Any, rebuilt: Any, backend: str, at: str) -> Any:
+    """
+    Where the distinct lines of `rebuilt` (of `_sql_crossings()`) meet themselves, as marks of
+    kinds 2 and 3, in the database (or `None` if none do): the lines that aren't simple are read
+    from their keys and checked with `_self_meetings()`, and the marks are put back in the
+    database.
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    is_simple = _st("ST_IsSimple", (dt.geometry,), dt.boolean)
+    lines = (
+        rebuilt.filter(~is_simple(rebuilt[f"{_A}line"]))
+        .select(f"{_A}k", f"{_A}n")
+        .to_pyarrow()
+        .to_pylist()
+    )
+    if not lines:
+        return None
+    # (EWKB, in PostGIS, which shapely reads as WKB)
+    geoms = shapely.from_wkb([bytes(row[f"{_A}k"]) for row in lines])
+    parts, owner = shapely.get_parts(geoms, return_index=True)
+    kept = ~shapely.is_empty(parts)
+    parts, owner = parts[kept], owner[kept]
+    part, kind, length, x, y = _self_meetings(parts, at)
+    if not len(part):
+        return None
+    columns = {
+        f"{_A}k": [bytes(lines[k][f"{_A}k"]) for k in owner[part]],
+        f"{_A}n": [lines[k][f"{_A}n"] for k in owner[part]],
+        "pb_geo_kind_": (kind + 2).tolist(),
+        "pb_geo_length_": length.tolist(),
+        "pb_geo_x_": x.tolist(),
+        "pb_geo_y_": y.tolist(),
+    }
+    if backend == "postgres":
+        return ibis.memtable(columns)
+    return _temporary_table(native, columns)
 
 
 def interrogate_geo_noded(
@@ -2983,14 +3185,18 @@ def interrogate_geo_noded(
     Check that each line of a column meets the other lines only at its vertices (or only at its
     ends, with `at="ends"`): that each part of it meets every other line, of another row or
     another part of its own, at points that are its vertices (or ends), and shares no stretch with
-    any (so the copies of a line fail). A line that crosses itself isn't checked. A geometry that
+    any (so the copies of a line fail), and that each part meets itself only at its vertices (or
+    only at its ends, as a closed line does), and doesn't run back over itself. A geometry that
     isn't a line or a multiline, or that's empty or can't be decoded, is treated as missing, so
     `na_pass` decides; it isn't a line that another can meet either.
 
     The reason each row fails is in the `pb_reason_` column of the results (`crossing: meets a
-    line at (1, 1), not at a vertex`, `crossing: meets lines at 3 points, first at ...`, or
-    `crossing: shares 1.5 of a line, from (1, 0)`). Returns the results table and, for the step's
-    note, the number of failing rows, of those that share a stretch, and of those that are copies.
+    line at (1, 1), not at a vertex`, `crossing: meets lines at 3 points, first at ...`,
+    `crossing: shares 1.5 of a line, from (1, 0)`, `crossing: crosses itself at (5, 5)`, or
+    `crossing: overlaps itself for 6, from (4, 0)`), where meeting another line comes first.
+    Returns the results table and, for the step's note, the number of failing rows, of those that
+    meet another line, of those that meet themselves, of those that share a stretch, and of those
+    that are copies.
     """
     step = "col_vals_geo_noded"
     nw_tbl = nw.from_native(tbl)
@@ -3051,9 +3257,12 @@ def interrogate_geo_noded(
             .otherwise(nw.lit(na_pass))
         ),
     )
-    counts, sums = _status_counts(results, (_STRETCH_COLUMN, _COPY_COLUMN))
+    added = (_STRETCH_COLUMN, _COPY_COLUMN, _MEETS_COLUMN, _SELF_COLUMN)
+    counts, sums = _status_counts(results, added)
     info = {
         "n_crossing": counts.get("crossing", 0),
+        "n_meeting": sums[_MEETS_COLUMN],
+        "n_self": sums[_SELF_COLUMN],
         "n_shared": sums[_STRETCH_COLUMN],
         "n_copies": sums[_COPY_COLUMN],
         "at": at,
@@ -3064,5 +3273,5 @@ def interrogate_geo_noded(
         "geographic": is_geographic(crs),
         "crs": crs_label(crs),
     }
-    results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _STRETCH_COLUMN, _COPY_COLUMN])
+    results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, *added])
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
