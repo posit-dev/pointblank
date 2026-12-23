@@ -743,8 +743,10 @@ def _reconcile(
                 f"Column {column_map.get(name, name)!r} isn't in the target table. If it was "
                 "renamed, map it with `column_map=`."
             )
-    tgt = tgt.select(*[nw.col(column_map.get(n, n)).alias(n) for n in needed])
-    src = src.select(*[nw.col(n) for n in needed])
+    if needed:
+        # (a total row count needs no columns, and selecting none of them would drop the rows)
+        tgt = tgt.select(*[nw.col(column_map.get(n, n)).alias(n) for n in needed])
+        src = src.select(*[nw.col(n) for n in needed])
 
     src_schema = dict(src.collect_schema().items())
     for m, aggs in plan.items():

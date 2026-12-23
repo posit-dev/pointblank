@@ -115,6 +115,21 @@ def test_row_counts_without_measures():
     assert cmp.status_counts == {"match": 3, "changed": 1, "missing": 1, "extra": 1, "dup_key": 0}
 
 
+@pytest.mark.parametrize("backend", ["polars", "pandas", "polars_lazy", "duckdb"])
+def test_total_row_counts_without_keys_or_measures(backend):
+    source, target = _make(backend)
+    v = (
+        pb.Validate(data=target)
+        .tbl_reconcile(tbl_compare=source, agg="count")
+        .tbl_reconcile(tbl_compare=target, agg="count")
+        .interrogate()
+    )
+    # 6 rows in the source and 7 in the target
+    row = pl.DataFrame(v.get_data_extracts(i=1, frame=True)).row(0, named=True)
+    assert (row["n_rows_source"], row["n_rows_target"]) == (6, 7)
+    assert [_step(v, i).all_passed for i in (1, 2)] == [False, True]
+
+
 def test_multiple_measures_and_aggregations():
     v = (
         pb.Validate(data=TARGET)
