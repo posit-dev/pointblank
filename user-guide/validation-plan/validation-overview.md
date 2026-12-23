@@ -241,7 +241,7 @@ def custom_action():
 ```
 
 ```
-Data quality issue found (2026-12-23 21:26:48.257170).
+Data quality issue found (2026-12-23 22:16:11.727410).
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
