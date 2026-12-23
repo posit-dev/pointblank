@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import polars as pl
+import pytest
+
+from pointblank import DataScan
 from pointblank.scan_profile_stats import (
     Stat,
     StatGroup,
@@ -287,3 +291,18 @@ def test_stat_expr_attributes_exist():
     assert isinstance(FreqStat.expr, nw.Expr)
     assert isinstance(NMissing.expr, nw.Expr)
     assert isinstance(NUnique.expr, nw.Expr)
+
+
+@pytest.mark.parametrize("dtype", ["Float64", "double[pyarrow]"])
+def test_pandas_na_and_nat_stats_are_null(dtype):
+    # pandas gives `NA` or `NaT` for the statistics of an all-missing column, which used to make
+    # `compare()` raise and to turn the statistics of the other columns into text
+    df = pl.DataFrame(
+        {"n": [1.25, 2.5], "empty": [None, None], "date": [None, None]},
+        schema={"n": pl.Float64, "empty": pl.Float64, "date": pl.Datetime("ns")},
+    )
+    scan = DataScan(df.to_pandas().astype({"n": dtype, "empty": dtype}))
+
+    assert not scan.compare(scan).has_changes
+    assert not any(c.stat_diffs for c in scan.compare(DataScan(df)).column_diffs)
+    assert scan.summary_data["mean"].dtype == "float64"

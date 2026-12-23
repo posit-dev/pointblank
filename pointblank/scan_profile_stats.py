@@ -34,6 +34,12 @@ class Stat(ABC):
     expr: ClassVar[nw.Expr]
     label: ClassVar[str]
 
+    def __post_init__(self) -> None:
+        # pandas gives `NA` or `NaT` for a statistic that can't be computed (e.g., the minimum of an
+        # all-missing column), where the other backends give a null
+        if type(self.val).__name__ in ("NAType", "NaTType"):
+            object.__setattr__(self, "val", None)
+
     def __eq__(self, value) -> bool:
         if isinstance(value, str):
             return value == self.name
