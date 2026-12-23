@@ -274,7 +274,7 @@ def test_with_geo_values_through_the_lookup_in_sqlite(tmp_path):
     assert _results(out) == [EXPECTED_VALID, EXPECTED_EMPTY]
 
 
-def test_with_geo_values_through_the_lookup_in_pyspark():
+def test_with_geo_values_on_the_executors_in_pyspark():
     if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
         pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
     pytest.importorskip("pyspark")
