@@ -21,6 +21,7 @@ class StatGroup(Enum):
     IQR = auto()
     FREQ = auto()
     BOUNDS = auto()
+    GEOMETRY = auto()
 
 
 # TODO: Make sure all these subclasses are suffixed w/`Stat`
@@ -175,6 +176,90 @@ class NUnique(Stat):
     expr: ClassVar[nw.Expr] = nw.col("_col").n_unique().cast(nw.Int64)
     label: ClassVar[str] = "Unique"
 
+
+# The statistics of geometry columns that aren't columns of the report (they're shown as badges
+# under the column's name); the expressions are on the columns that `_GeometryProfile` computes
+
+
+@dataclass(frozen=True)
+class NEmptyStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: int
+    name: ClassVar[str] = "n_empty"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.col("_empty").cast(nw.Int64).sum()
+    label: ClassVar[str] = "Empty"
+
+
+@dataclass(frozen=True)
+class NInvalidStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: int
+    name: ClassVar[str] = "n_invalid"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.col("_invalid").cast(nw.Int64).sum()
+    label: ClassVar[str] = "Invalid"
+
+
+@dataclass(frozen=True)
+class XMinStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: float
+    name: ClassVar[str] = "x_min"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.col("_x_min").min()
+    label: ClassVar[str] = "X Min"
+
+
+@dataclass(frozen=True)
+class YMinStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: float
+    name: ClassVar[str] = "y_min"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.col("_y_min").min()
+    label: ClassVar[str] = "Y Min"
+
+
+@dataclass(frozen=True)
+class XMaxStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: float
+    name: ClassVar[str] = "x_max"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.col("_x_max").max()
+    label: ClassVar[str] = "X Max"
+
+
+@dataclass(frozen=True)
+class YMaxStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: float
+    name: ClassVar[str] = "y_max"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.col("_y_max").max()
+    label: ClassVar[str] = "Y Max"
+
+
+@dataclass(frozen=True)
+class CRSStat(Stat):
+    # pyrefly: ignore[bad-override]  # Stat.val is Any; each stat has its own value type
+    val: str | None
+    name: ClassVar[str] = "crs"
+    group = StatGroup.GEOMETRY
+    expr: ClassVar[nw.Expr] = nw.lit(None)  # (read from the column's type, not its values)
+    label: ClassVar[str] = "CRS"
+
+
+GEOMETRY_STAT_REGISTRY: tuple[type[Stat], ...] = (
+    NEmptyStat,
+    NInvalidStat,
+    XMinStat,
+    YMinStat,
+    XMaxStat,
+    YMaxStat,
+    CRSStat,
+)
 
 COLUMN_ORDER_REGISTRY: tuple[type[Stat], ...] = (
     NMissing,
