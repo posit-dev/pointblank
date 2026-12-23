@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 import ibis
@@ -1066,3 +1068,63 @@ def test_vin_validation_ibis_numeric_check_digit(backend, na_pass):
 
     failed = validation.get_data_extracts(i=1, frame=True)
     assert set(failed["id"]) == expected_failed_ids
+
+
+# A valid value of each regex spec, which fails with a line break at its end
+LINE_BREAK_SPECS = {
+    "ipv4": "1.2.3.4",
+    "ipv6": "::1",
+    "email": "a@b.co",
+    "mac": "00:1A:2B:3C:4D:5E",
+    "url": "https://a.co",
+    "phone": "555 1234",
+    "swift": "DEUTDEFF",
+}
+
+
+@pytest.fixture(scope="module")
+def spark():
+    if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
+        pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    return (
+        SparkSession.builder.appName("PointblankWithinSpecTests")
+        .master("local[1]")
+        .config("spark.ui.enabled", "false")
+        .getOrCreate()
+    )
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "duckdb", "sqlite", "pyspark"])
+@pytest.mark.parametrize("spec", list(LINE_BREAK_SPECS))
+def test_a_value_with_a_line_break_fails_on_every_backend(request, backend, spec):
+    """
+    `$` matches before a final line break with Python's `re` (pandas and SQLite) and with Java's
+    regex (PySpark), but only at the true end with Polars and DuckDB, so a value ending in a line
+    break used to pass on some backends and fail on others.
+    """
+    valid = LINE_BREAK_SPECS[spec]
+    values = [valid] + [valid + end for end in ("\n", "\r", "\r\n", "\N{LINE SEPARATOR}")]
+    df = pl.DataFrame({"value": values})
+
+    if backend == "pandas":
+        # (with object strings, which use Python's `re`)
+        tbl = pd.DataFrame({"value": pd.Series(values, dtype=object)})
+    elif backend == "duckdb":
+        tbl = ibis.memtable(df)
+    elif backend == "sqlite":
+        con = ibis.sqlite.connect()
+        con.create_table("line_breaks", df, overwrite=True)
+        tbl = con.table("line_breaks")
+    elif backend == "pyspark":
+        spark = request.getfixturevalue("spark")
+        tbl = spark.createDataFrame([(value,) for value in values], "value string")
+    else:
+        tbl = df
+
+    validation = Validate(data=tbl).col_vals_within_spec(columns="value", spec=spec).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == 1
+    assert validation.n_failed(i=1, scalar=True) == 4

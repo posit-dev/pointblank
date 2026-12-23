@@ -2065,6 +2065,11 @@ def interrogate_str_len(tbl: IntoFrame | Frame, column: str, values: dict, na_pa
     return result_tbl.to_native()
 
 
+# A regex of the line breaks that `$` may match before on a backend (see
+# `interrogate_within_spec()`)
+_LINE_BREAKS = "[\n\r\u0085\u2028\u2029]"
+
+
 def interrogate_within_spec(
     tbl: IntoFrame | Frame, column: str, values: dict[str, Any], na_pass: bool
 ) -> Any:
@@ -2120,9 +2125,16 @@ def interrogate_within_spec(
         if spec_lower in ("swift", "swift_bic", "bic"):
             col_expr = col_expr.str.to_uppercase()
 
+        # `$` also matches before a final line break on some backends (a `\n` with Python's `re`,
+        # as for pandas and SQLite, and a `\r`, `\u0085`, `\u2028` or `\u2029` too with PySpark's
+        # Java regex) but not on others (e.g., Polars and DuckDB); none of these specs allows a
+        # line break anywhere, so a value with one fails on every backend
         result_tbl = nw_tbl.with_columns(
             pb_is_good_1=nw.col(column).is_null() & na_pass,
-            pb_is_good_2=col_expr.str.contains(f"^{pattern}$", literal=False).fill_null(False),
+            pb_is_good_2=(
+                col_expr.str.contains(f"^{pattern}$", literal=False)
+                & ~col_expr.str.contains(_LINE_BREAKS, literal=False).fill_null(False)
+            ).fill_null(False),
         )
 
         result_tbl = result_tbl.with_columns(
