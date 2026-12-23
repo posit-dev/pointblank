@@ -15,7 +15,14 @@ found first:
   distinct geometries to themselves, which DuckDB 1.5 plans on a CTE);
 - **in PostGIS**, by joining them on `ST_DWithin()` with a distance of 0, which can use the
   column's GiST index (and, unlike `ST_Intersects()`, which GEOS computes, doesn't raise an error
-  for an invalid polygon, such as one whose boundary crosses itself).
+  for an invalid polygon, such as one whose boundary crosses itself);
+- **in PySpark**, on the executors, in groups of the distinct geometries near each other (see
+  `pointblank._geo_spark`), each checked with the `STRtree` of the in-memory path. The dangles,
+  the crossings, the near copies, and the isolated geometries are found in the same way, each
+  group with the geometries within the distance that its check reaches. The step's note is made
+  from each group's largest overlaps (by their keys, so that a tie is broken as it is in memory),
+  and the examples of the near copies and the isolated geometries are taken from the results in
+  Spark.
 
 The results are summed for each distinct geometry and joined back to the table on its key (its
 WKB), so the rows of a database table stay in it. A geometry shared by more than one row is paired
@@ -25,7 +32,8 @@ The coverage is checked by GEOS on the distinct polygons at once, with a second 
 polygon shared by more than one row (whose copies all fail, and give the same edges): with shapely's
 `coverage_invalid_edges()` in memory, DuckDB's `ST_CoverageInvalidEdges()` of a list of them (from
 DuckDB 1.5; DuckDB 1.2 takes the lookup path), and PostGIS's window function of the same name (from
-PostGIS 3.4 with GEOS 3.12, and the lookup path before them).
+PostGIS 3.4 with GEOS 3.12, and the lookup path before them). A PySpark DataFrame takes the lookup
+path, since the coverage is of all the polygons at once.
 
 With `match_vertices=False`, the overlaps are found as for `col_vals_geo_not_overlapping()`, and
 kept if the intersection is left with an area when it's shrunk by the snapping distance (the
@@ -97,9 +105,12 @@ from pointblank._geo_steps import (
     MISSING_REASON,
     STACKED_SHOWN,
     UNUSABLE_COLUMN,
+    X_COLUMN,
+    Y_COLUMN,
     _column_or_database_crs,
     _duckdb_has_function,
     _dump_type,
+    _geometry_keys,
     _key_location,
     _lazy_if_needed,
     _number_text,
@@ -112,6 +123,7 @@ from pointblank._geo_steps import (
     is_geographic,
     spread_out,
 )
+from pointblank._geo_spark import on_executors
 from pointblank._interrogation import REASON_COLUMN, _check_step_columns
 
 # The reason of a geometry that isn't a polygon or a multipolygon, which has no overlap
@@ -229,7 +241,7 @@ def _overlaps(
     values = geometries.values
     unusable = np.full(len(values), None, dtype=object)
     out = {name: np.full(len(values), None, dtype=object) for name in _PAIR_COLUMNS}
-    found["pairs"] = []
+    found.update(pairs=[], keys=[])
     present = np.flatnonzero([value is not None for value in values])
     geoms = values[present]
     if len(geoms):
@@ -300,6 +312,8 @@ def _distinct_overlaps(
             (float(a), float(shapely.get_x(point)), float(shapely.get_y(point)))
             for a, point in zip(area[order], inside)
         ]
+        # (and the keys of each pair, which the ties are in the order of, for `_merged_overlaps()`)
+        found["keys"] = [(keys[a].hex(), keys[b].hex()) for a, b in zip(i[order], j[order])]
 
     reasons = np.full(len(keys), None, dtype=object)
     other_rows = np.full(len(keys), None, dtype=object)
@@ -519,6 +533,22 @@ def _sql_overlaps(
 # ---------------------------------------------------------------------------------------------
 
 
+def _merged_overlaps(founds: list[dict[str, Any]]) -> dict[str, Any]:
+    """
+    The largest overlaps, from those of each group of geometries checked on the Spark executors
+    (see `pointblank._geo_spark`), each of which lists them for every pair in it (a pair in more
+    than one group is listed by each, with the same area and point), with ties in the order of
+    their keys, as `_distinct_overlaps()` has them.
+    """
+    listed = {
+        (*keys, *pair)
+        for found in founds
+        for pair, keys in zip(found.get("pairs", []), found.get("keys", []))
+    }
+    ordered = sorted(listed, key=lambda entry: (-entry[2], entry[0], entry[1]))
+    return {"pairs": [tuple(entry[2:]) for entry in ordered[: STACKED_SHOWN + 1]]}
+
+
 def _status_counts(results: Any, summed: tuple[str, ...]) -> tuple[dict[Any, int], dict[str, int]]:
     """
     The number of rows of each status, and the sum of each of the columns `summed` (such as the
@@ -612,6 +642,9 @@ def interrogate_geo_not_overlapping(
             compute=lambda geometries, counts: _overlaps(geometries, counts, max_overlap, found),
             format=format,
             counted=True,
+            reach=0.0,
+            found=found,
+            merge=_merged_overlaps,
         )
 
         def largest_overlaps() -> list[tuple[float, float, float]]:
@@ -1998,6 +2031,44 @@ def _near_keys(keys: list[str], within: float) -> Callable[[str, str], bool]:
     return near
 
 
+# The column of the key of each row's location, as `col_vals_geo_not_stacked()` gives it, for the
+# note of a table checked on the Spark executors
+_LOCATION_COLUMN = "pb_geo_location_"
+
+
+def _with_location_keys(
+    results: Any, column: str, step: str, format: str | None, lowest: bool = False
+) -> Any:
+    """
+    The rows of `results` with the key of each one's location in `_LOCATION_COLUMN` (and the lowest
+    x and y of its geometry, with `lowest=True`), for the note of a table checked on the Spark
+    executors, where `found` isn't filled in.
+    """
+    import numpy as np
+
+    def compute(geometries: Geometries) -> dict[str, Any]:
+        # pyrefly: ignore[missing-import]  # optional dependency
+        import shapely
+
+        out = {_LOCATION_COLUMN: _geometry_keys(geometries, None)[KEY_COLUMN]}
+        if lowest:
+            values = geometries.values
+            present = np.flatnonzero([value is not None for value in values])
+            x, y = (np.full(len(values), None, dtype=object) for _ in range(2))
+            if len(present):
+                bounds = shapely.bounds(values[present])
+                x[present], y[present] = bounds[:, 0], bounds[:, 1]
+            out.update({X_COLUMN: x, Y_COLUMN: y})
+        return out
+
+    added = {_LOCATION_COLUMN: "string"}
+    if lowest:
+        added.update({X_COLUMN: "float64", Y_COLUMN: "float64"})
+    return with_geo_values(
+        results, column, step=step, added=added, compute=compute, format=format
+    ).filter(~nw.col(_LOCATION_COLUMN).is_null())
+
+
 def _spread_out_geometries(
     fetch: Callable[[int], list[tuple[str, int]]],
     near_of: Callable[[list[str]], Callable[[str, str], bool]],
@@ -2222,7 +2293,29 @@ def near_copies(
         compute=lambda geometries, counts: _near_copies(geometries, counts, within, found),
         format=format,
         counted=True,
+        reach=within,
     )
+
+    if on_executors(nw_tbl):
+
+        def fetch(limit: int) -> list[tuple[str, int]]:
+            # (by the key of each location, as `col_vals_geo_not_stacked()` gives it, which ties
+            # are in the order of)
+            over = results.filter(nw.col(COUNT_COLUMN) > max_rows)
+            top = (
+                _with_location_keys(over, column, step, format)
+                .select(_LOCATION_COLUMN, COUNT_COLUMN)
+                .unique()
+                .sort([COUNT_COLUMN, _LOCATION_COLUMN], descending=[True, False])
+                .head(limit)
+                .collect()
+            )
+            return [(row[0], int(row[1])) for row in top.rows()]
+
+        def spark_locations() -> list[dict[str, Any]]:
+            return _spread_out_geometries(fetch, lambda keys: _near_keys(keys, within), in_lon_lat)
+
+        return results, spark_locations
 
     def in_memory_locations() -> list[dict[str, Any]]:
         keys, counts, pairs = found["keys"], found["counts"], found["pairs"]
@@ -2411,7 +2504,32 @@ def isolated_counts(
         compute=lambda geometries, counts: _isolated(geometries, counts, max_distance, found),
         format=format,
         counted=True,
+        reach=max_distance,
     )
+
+    if on_executors(nw_tbl):
+
+        def spark_locations() -> tuple[int, list[dict[str, Any]]]:
+            # (by the key of each location, as `col_vals_geo_not_stacked()` gives it)
+            few = results.filter(nw.col(COUNT_COLUMN) <= min_rows)
+            locations = (
+                _with_location_keys(few, column, step, format, lowest=True)
+                .group_by(_LOCATION_COLUMN)
+                .agg(nw.col(COUNT_COLUMN).min(), nw.col(X_COLUMN).min(), nw.col(Y_COLUMN).min())
+            )
+            n_locations = int(locations.select(nw.len()).collect().item())
+            if not n_locations:
+                return 0, []
+            top = (
+                locations.sort([COUNT_COLUMN, X_COLUMN, Y_COLUMN, _LOCATION_COLUMN])
+                .head(STACKED_SHOWN)
+                .collect()
+                .rows(named=True)
+            )
+            found = [(row[_LOCATION_COLUMN], int(row[COUNT_COLUMN])) for row in top]
+            return n_locations, _isolated_entries(found, in_lon_lat)
+
+        return results, spark_locations
 
     def in_memory_locations() -> tuple[int, list[dict[str, Any]]]:
         keys, counts, x, y = found["keys"], found["counts"], found["x"], found["y"]
@@ -2789,6 +2907,7 @@ def interrogate_geo_not_dangling(
             compute=lambda geometries, counts: _dangles(geometries, counts, tolerance),
             format=format,
             counted=True,
+            reach=tolerance,
         )
 
     missing = nw.col(column).is_null()
@@ -3472,6 +3591,7 @@ def interrogate_geo_noded(
             compute=lambda geometries, counts: _crossings(geometries, counts, at),
             format=format,
             counted=True,
+            reach=0.0,
         )
 
     missing = nw.col(column).is_null()
