@@ -2948,6 +2948,34 @@ def test_comparison_type_mismatch_is_eval_error(tbl_type, method, kwargs, note) 
     assert validation.n_passed(i=2, scalar=True) == 3
 
 
+def test_object_date_column_type_mismatch_is_eval_error() -> None:
+    # A pandas column built from `datetime.date` values that has a missing value is an object
+    # column, so it has no dtype for `_check_comparable()` to classify. pandas then raised a bare
+    # `TypeError` on the comparison, which stopped the whole interrogation instead of recording
+    # the step as one that can't be evaluated, as the other backends do.
+    tbl = pd.DataFrame(
+        {
+            "d": pd.Series(
+                [datetime.date(2024, 1, day) for day in (1, 2, 3)] + [None], dtype="object"
+            )
+        }
+    )
+    validation = (
+        Validate(tbl)
+        .col_vals_gt(columns="d", value=5)
+        .col_vals_not_null(columns="d")
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert step.n_passed is None
+    assert "can't be compared with the value 5" in step.notes["eval_error"]["text"]
+
+    # The other steps are still interrogated
+    assert validation.n_passed(i=2, scalar=True) == 3
+
+
 @pytest.mark.parametrize("tbl_type", TYPE_MISMATCH_TBL_TYPES)
 @pytest.mark.parametrize(
     "method, kwargs, n_passed",

@@ -1764,6 +1764,19 @@ def _check_comparable(nw_tbl: Any, column: str, compare: Any) -> None:
         )
 
 
+def _not_comparable_note(nw_tbl: Any, column: str, compare: Any) -> str:
+    """Describe a comparison the backend refused, the way `_check_comparable()` words it."""
+    try:
+        dtype = nw_tbl.collect_schema()[column]
+    except Exception:  # pragma: no cover  # the column is known to be in the table
+        dtype = "unknown"
+    if isinstance(compare, Column):
+        other = f"column '{compare.exprs}'"
+    else:
+        other = f"the value {compare!r}"
+    return f"Column '{column}' ({dtype}) can't be compared with {other}."
+
+
 def _check_set_comparable(nw_tbl: Any, column: str, set_values: Any) -> None:
     """
     Raise a `StepEvaluationError` if a column's values can't be checked against those of a set.
@@ -3050,11 +3063,19 @@ def _interrogate_comparison_base(
 
     # A missing value on either side passes only with `na_pass=True`; the comparison itself is
     # only used where both values are present (with NumPy-backed pandas, `x != NaN` is True)
-    result_tbl = eval_tbl.with_columns(
-        pb_is_good_1=column_missing & na_pass,
-        pb_is_good_2=compare_missing & na_pass,
-        pb_is_good_3=comparison & ~column_missing & ~compare_missing,
-    )
+    try:
+        result_tbl = eval_tbl.with_columns(
+            pb_is_good_1=column_missing & na_pass,
+            pb_is_good_2=compare_missing & na_pass,
+            pb_is_good_3=comparison & ~column_missing & ~compare_missing,
+        )
+    except TypeError as e:
+        # `_check_comparable()` classifies columns by their dtype, so a pandas object column of
+        # dates (which is what a column built from `datetime.date` values with a missing value
+        # is) gets past it and pandas raises a bare `TypeError` on the comparison. The other
+        # backends refuse the same comparison, and a step that can't be evaluated should be
+        # recorded as such instead of stopping the whole interrogation.
+        raise StepEvaluationError(_not_comparable_note(eval_tbl, column, compare)) from e
 
     result_tbl = result_tbl.with_columns(
         pb_is_good_3=(
