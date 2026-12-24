@@ -4,7 +4,7 @@ Validate whether too many rows share a location.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20276-L20548)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20277-L20549)
 
 ```python
 Validate.col_vals_geo_not_stacked(
