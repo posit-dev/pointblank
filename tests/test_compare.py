@@ -953,6 +953,16 @@ def test_multiset_on_ibis_duckdb_keeps_nulls_apart_from_values():
     ]
 
 
+@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("status", ["changed", "dup_key"])
+def test_multiset_has_no_changed_or_dup_key_rows(backend, status):
+    src = _make(backend, {"a": [1, 2, 2]}, "multiset_source")
+    tgt = _make(backend, {"a": [1, 2, 3]}, "multiset_target")
+    rows = nw.from_native(compare(src, tgt, keys="*").rows(status), eager_only=True)
+    assert rows.columns == ["a", "n_source", "n_target"]
+    assert len(rows) == 0
+
+
 def test_multiset_null_is_not_a_string_value():
     src = pl.DataFrame({"v": [None, ""]}, schema={"v": pl.String})
     tgt = pl.DataFrame({"v": ["", "\x00__pb_null__"]})
