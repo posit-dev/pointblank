@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -153,6 +154,40 @@ class NotSelector(ColumnSelector):
     def resolve(self, columns: list[str]) -> list[str]:
         selected_columns = self.selector.resolve(columns)
         return [col for col in columns if col not in selected_columns]
+
+
+_SELECTOR_OPERATORS: dict[type, str] = {AndSelector: "&", OrSelector: "|", SubSelector: "-"}
+
+
+def _selector_to_code(selector: Any) -> str:
+    """Render a column selector as the code that makes it (e.g., `pb.starts_with("a")`)."""
+    if isinstance(selector, NotSelector):
+        return f"~{_operand_to_code(selector.selector)}"
+    if isinstance(selector, (AndSelector, OrSelector, SubSelector)):
+        operator = _SELECTOR_OPERATORS[type(selector)]
+        return f"{_operand_to_code(selector.left)} {operator} {_operand_to_code(selector.right)}"
+    if isinstance(selector, (FirstN, LastN)):
+        name = "first_n" if isinstance(selector, FirstN) else "last_n"
+        offset = f", offset={selector.offset}" if selector.offset else ""
+        return f"pb.{name}({selector.n}{offset})"
+    if isinstance(selector, Everything):
+        return "pb.everything()"
+    name = {
+        StartsWith: "starts_with",
+        EndsWith: "ends_with",
+        Contains: "contains",
+        Matches: "matches",
+    }[type(selector)]
+    text = selector.pattern if isinstance(selector, Matches) else selector.text
+    case_sensitive = ", case_sensitive=True" if selector.case_sensitive else ""
+    # (JSON strings are Python strings, and the declarative YAML subset reads them too)
+    return f"pb.{name}({json.dumps(text, ensure_ascii=False)}{case_sensitive})"
+
+
+def _operand_to_code(selector: ColumnSelector) -> str:
+    """Render a selector within a larger one, in parentheses if it's a combination itself."""
+    code = _selector_to_code(selector)
+    return f"({code})" if type(selector) in _SELECTOR_OPERATORS else code
 
 
 @dataclass
