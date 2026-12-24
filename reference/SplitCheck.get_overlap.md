@@ -4,7 +4,7 @@ Get the rows of a split that are also in an earlier split.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/splits.py#L472-L528)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/splits.py#L467-L523)
 
 ```python
 SplitCheck.get_overlap(

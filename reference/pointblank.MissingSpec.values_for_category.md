@@ -4,7 +4,7 @@ Get all sentinel values whose reason falls in a given category.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L416-L451)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L419-L454)
 
 ```python
 MissingSpec.values_for_category(category)

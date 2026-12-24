@@ -4,7 +4,7 @@ Create a [MissingSpec](MissingSpec.md#pointblank.MissingSpec) for the standard H
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L489-L566)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L492-L569)
 
 ```python
 MissingSpec.from_cdisc_null_flavors(

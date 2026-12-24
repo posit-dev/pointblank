@@ -4,7 +4,7 @@ Create a [MissingSpec](MissingSpec.md#pointblank.MissingSpec) for SAS special mi
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L603-L671)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L606-L674)
 
 ```python
 MissingSpec.from_sas(

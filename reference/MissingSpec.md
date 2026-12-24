@@ -4,7 +4,7 @@ Specification for structured missing values in a column.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L50-L815)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L53-L818)
 
 ```python
 MissingSpec(

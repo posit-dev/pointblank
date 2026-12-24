@@ -4,7 +4,7 @@ Create a [MissingSpec](MissingSpec.md#pointblank.MissingSpec) from an imported v
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L740-L815)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L743-L818)
 
 ```python
 MissingSpec.from_variable_metadata(

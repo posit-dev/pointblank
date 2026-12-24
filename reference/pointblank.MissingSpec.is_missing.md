@@ -4,7 +4,7 @@ Check whether a value should be considered missing under this spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L342-L381)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L345-L384)
 
 ```python
 MissingSpec.is_missing(value)

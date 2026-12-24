@@ -4,7 +4,7 @@ Get the reason label for a specific value.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L302-L340)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L305-L343)
 
 ```python
 MissingSpec.reason_for(value)

@@ -4,7 +4,7 @@ Get all sentinel values that encode missingness.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L271-L300)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L274-L303)
 
 ```python
 MissingSpec.sentinel_values()

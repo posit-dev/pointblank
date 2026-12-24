@@ -4,7 +4,7 @@ Get all sentinel values that correspond to a given reason.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L383-L414)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L386-L417)
 
 ```python
 MissingSpec.values_for_reason(reason)
