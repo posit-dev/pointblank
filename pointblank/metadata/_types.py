@@ -639,6 +639,10 @@ class MetadataImport:
         The declared missing-value codes, as a dictionary from column name to a list of
         [`MissingValueCode`](`pointblank.MissingValueCode`) objects. The default is an empty
         dictionary.
+    primary_key
+        The names of the variables that make up the primary key. It's the combination of their
+        values that has to be unique, so the variables of a key of several aren't `unique` on their
+        own. The default is an empty list.
 
     Examples
     --------
@@ -705,6 +709,9 @@ class MetadataImport:
     # Missing value definitions
     missing_value_codes: dict[str, list[MissingValueCode]] = dataclass_field(default_factory=dict)
 
+    # Primary key
+    primary_key: list[str] = dataclass_field(default_factory=list)
+
     def to_schema(self) -> Schema:
         """Get a `Schema` of the variables' names and types.
 
@@ -757,11 +764,16 @@ class MetadataImport:
         - [`col_vals_not_in_set()`](`pointblank.Validate.col_vals_not_in_set`) with its
           `missing_values`, if it's a string variable that declares some
 
-        The last step checks that the declared missing-value markers don't appear in the data, as
-        when a file was read without converting markers like `"NA"` to nulls. The `min_length` and
-        `max_length` of a variable aren't checked. None of the steps pass null values, so a null in
-        an optional variable fails its range, set and pattern checks. To change any of the steps,
-        get the plan as code with [`to_code()`](`pointblank.Validate.to_code`) and edit it.
+        If there's a `primary_key` of several variables, a
+        [`rows_distinct()`](`pointblank.Validate.rows_distinct`) step on all of them follows, since
+        it's the combination of their values that has to be unique.
+
+        The steps for `missing_values` check that the declared missing-value markers don't appear in
+        the data, as when a file was read without converting markers like `"NA"` to nulls. The
+        `min_length` and `max_length` of a variable aren't checked. None of the steps pass null
+        values, so a null in an optional variable fails its range, set and pattern checks. To change
+        any of the steps, get the plan as code with [`to_code()`](`pointblank.Validate.to_code`) and
+        edit it.
 
         Parameters
         ----------

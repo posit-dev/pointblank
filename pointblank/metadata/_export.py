@@ -51,9 +51,9 @@ def export_metadata(
     `"number"`, `"string"`, `"date"` and so on) and its label and description used as the field's
     `title` and `description`. The constraints `required`, `unique`, `minimum`, `maximum`,
     `minLength`, `maxLength`, `pattern` and `enum` are written for the variables that have them,
-    and declared missing values become the field's `missingValues`. Variables that are both
-    required and unique make up the schema's `primaryKey`, and the dataset label and description
-    become the schema's `title` and `description`.
+    and declared missing values become the field's `missingValues`. The `primary_key` becomes the
+    schema's `primaryKey` (if there's none, the variables that are both required and unique make it
+    up), and the dataset label and description become the schema's `title` and `description`.
 
     Parameters
     ----------
@@ -106,8 +106,7 @@ def export_metadata(
     print(schema["title"])
     ```
 
-    The two required and unique columns form the primary key, and the title comes from the
-    dataset label in the CSVW file.
+    The primary key is the one of the CSVW file, and the title comes from its dataset label.
 
     Give a `destination=` to write the schema to a file. Here it's written to a temporary
     directory and then imported again:
@@ -233,6 +232,7 @@ def _export_to_frictionless(
     # Build the Table Schema
     table_schema: dict[str, Any] = {"fields": fields}
 
+    primary_key = meta.primary_key or primary_key
     if primary_key:
         table_schema["primaryKey"] = primary_key[0] if len(primary_key) == 1 else primary_key
 

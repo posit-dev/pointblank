@@ -122,6 +122,7 @@ validation steps. Each constraint type maps to a specific Pointblank method:
 |---------------------|--------------------------|
 | `required=True` | `~~pointblank.Validate.col_vals_not_null()` |
 | `unique=True` | `~~pointblank.Validate.rows_distinct()` |
+| `primary_key` of several columns | `~~pointblank.Validate.rows_distinct()` over all of them together |
 | `min_val` / `max_val` | `~~pointblank.Validate.col_vals_between()` |
 | `max_length` | `~~pointblank.Validate.col_vals_expr()` (string length check) |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |

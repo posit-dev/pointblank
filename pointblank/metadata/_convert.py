@@ -111,4 +111,10 @@ def _metadata_to_validate(
         if var.missing_values and var.dtype in ("String", None):
             validation = validation.col_vals_not_in_set(columns=col, set=var.missing_values)
 
+    # Primary key check (a key of one column that's `unique` has been checked above)
+    if meta.primary_key and not any(
+        var.unique and meta.primary_key == [var.name] for var in meta.variables
+    ):
+        validation = validation.rows_distinct(columns_subset=meta.primary_key)
+
     return validation
