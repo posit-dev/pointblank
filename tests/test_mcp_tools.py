@@ -764,6 +764,30 @@ class TestGeneratePythonCodeForValidator:
         assert again.n_failed() == v.n_failed() == {1: 1, 2: 1, 3: 2, 4: 0}
         assert again.warning() == v.warning()
 
+    @pytest.mark.parametrize("suffix", [".xlsx", ".json", ".jsonl"])
+    def test_code_reads_a_file_that_validate_cannot(self, tmp_path, suffix):
+        import pandas as pd
+        import pointblank as pb
+        from pointblank.mcp._utils import generate_python_code_for_validator
+
+        if suffix == ".xlsx":
+            pytest.importorskip("openpyxl")
+        df = pd.DataFrame({"id": [1, 2, 3]})
+        path = tmp_path / f"data{suffix}"
+        if suffix == ".xlsx":
+            df.to_excel(path, index=False)
+        else:
+            df.to_json(path, orient="records", lines=suffix == ".jsonl")
+
+        # (`Validate()` only reads CSV and Parquet files from a path, so pandas reads the others)
+        v = pb.Validate(df).col_vals_gt(columns="id", value=1).interrogate()
+        code = generate_python_code_for_validator(v, "v1", df_path=str(path))
+        assert "import pandas as pd" in code
+
+        namespace = {}
+        exec(code.replace("validation.get_tabular_report()", ""), namespace)
+        assert namespace["validation"].n_failed() == {1: 1}
+
 
 class TestGetAvailableBackends:
     def test_returns_list_with_pandas(self):
