@@ -88,15 +88,15 @@ def _metadata_to_validate(
         if var.unique:
             validation = validation.rows_distinct(columns_subset=col)
 
-        # Value range checks
-        if var.min_val is not None and var.max_val is not None:
-            validation = validation.col_vals_between(
-                columns=col, left=var.min_val, right=var.max_val
-            )
-        elif var.min_val is not None:
-            validation = validation.col_vals_ge(columns=col, value=var.min_val)
-        elif var.max_val is not None:
-            validation = validation.col_vals_le(columns=col, value=var.max_val)
+        # Value range checks (typed as `Any` since the methods take dates and times too)
+        min_val: Any = var.min_val
+        max_val: Any = var.max_val
+        if min_val is not None and max_val is not None:
+            validation = validation.col_vals_between(columns=col, left=min_val, right=max_val)
+        elif min_val is not None:
+            validation = validation.col_vals_ge(columns=col, value=min_val)
+        elif max_val is not None:
+            validation = validation.col_vals_le(columns=col, value=max_val)
 
         # Allowed values check (from value labels or explicit constraints)
         if var.allowed_values is not None:

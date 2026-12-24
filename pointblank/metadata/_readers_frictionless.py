@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -75,6 +76,25 @@ _CSVW_DATATYPE_MAP: dict[str, str] = {
     "xml": "String",
     "html": "String",
 }
+
+
+def _parse_bound(
+    value: Any, dtype: str, format: str | None = None
+) -> float | datetime.date | datetime.time | None:
+    """The bound of a variable: a date or time for a column of those, and otherwise a number.
+
+    A date or time is text in the ISO format, or in the `strptime()` pattern given as `format`.
+    """
+    if value is None:
+        return None
+    if dtype not in ("Date", "Datetime", "Time"):
+        return float(value)
+    if format and "%" in format:
+        parsed = datetime.datetime.strptime(value, format)
+        return {"Date": parsed.date(), "Time": parsed.time()}.get(dtype, parsed)
+    # (Python 3.10 doesn't read the `Z` for UTC)
+    text = str(value).replace("Z", "+00:00")
+    return getattr(datetime, dtype.lower()).fromisoformat(text)
 
 
 def _read_frictionless_metadata(
@@ -300,8 +320,8 @@ def _parse_frictionless_table_schema(
                 dtype=dtype,
                 required=required,
                 unique=unique,
-                min_val=float(min_val) if min_val is not None else None,
-                max_val=float(max_val) if max_val is not None else None,
+                min_val=_parse_bound(min_val, dtype, field_format),
+                max_val=_parse_bound(max_val, dtype, field_format),
                 min_length=min_length,
                 max_length=max_length,
                 pattern=pattern,
@@ -465,18 +485,20 @@ def _parse_csvw_table(
 
                 if min_val_raw is not None:
                     try:
-                        min_val = float(min_val_raw)
+                        min_val = _parse_bound(min_val_raw, dtype)
                     except (TypeError, ValueError):
                         pass
                 if max_val_raw is not None:
                     try:
-                        max_val = float(max_val_raw)
+                        max_val = _parse_bound(max_val_raw, dtype)
                     except (TypeError, ValueError):
                         pass
 
                 min_length = datatype.get("minLength")
                 max_length = datatype.get("maxLength") or datatype.get("length")
-                pattern = datatype.get("format")
+                # The format is a regular expression for strings, but not for the dates, numbers
+                # and booleans (e.g., `yyyy-MM-dd`, `#,##0.00`, and `Y|N`)
+                pattern = datatype.get("format") if dtype == "String" else None
 
         # Required
         required = col_def.get("required", False)
