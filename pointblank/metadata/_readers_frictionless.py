@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pointblank._utils import _match_whole_pattern
 from pointblank.metadata._types import (
     Codelist,
     CodelistEntry,
@@ -254,6 +255,8 @@ def _parse_frictionless_table_schema(
         min_length = constraints.get("minLength")
         max_length = constraints.get("maxLength")
         pattern = constraints.get("pattern")
+        if pattern is not None:
+            pattern = _match_whole_pattern(pattern)
         enum = constraints.get("enum")
 
         # Primary key columns are implicitly required and unique
