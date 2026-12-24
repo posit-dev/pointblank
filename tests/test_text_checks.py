@@ -156,6 +156,34 @@ def test_normalize_and_ngrams():
     assert _text.join_values(["a", 1, 2.5]) == "a\n1\n2.5"
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("वह घर आती है।", "वह घर आती है"),
+        ("(ที่นี่)", "ที่นี่"),
+        ("\u0130STANBUL", "i\u0307stanbul"),
+        # The mark of a symbol isn't kept
+        ("I \u2764\ufe0f it", "i it"),
+        ("1\ufe0f\u20e3 Open", "1 open"),
+    ],
+)
+def test_normalize_keeps_the_marks_of_letters(text, expected):
+    assert _text.normalize(text) == expected
+
+
+def test_texts_that_differ_in_a_vowel_sign():
+    # "He comes home every day" and "She comes home every day"
+    he, she = "वह हर दिन घर आता है", "वह हर दिन घर आती है"
+    tbl = pl.DataFrame({"text": [he, she]})
+    validation = (
+        pb.Validate(tbl)
+        .rows_near_distinct(columns="text", method="exact")
+        .rows_not_contaminated(columns="text", reference=[he])
+        .interrogate()
+    )
+    assert validation.n_failed(scalar=False) == {1: 0, 2: 1}
+
+
 def test_signatures_without_numpy_are_the_same(monkeypatch):
     shingles = [_text.shingle_hashes(t, 3) for t in _DOCS["text"].drop_nulls()]
     with_numpy = _text.signatures(shingles, 16)

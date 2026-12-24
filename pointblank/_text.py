@@ -27,13 +27,33 @@ from typing import Any
 _NOT_WORD = re.compile(r"[^\w\s]+")
 
 
+def _is_letter_mark(char: str) -> bool:
+    """
+    Check if a character is a mark of the letter before it, such as a vowel sign in Hindi. (A
+    variation selector is a mark too, but it's for the look of a symbol, such as an emoji.)
+    """
+    return unicodedata.category(char) in ("Mn", "Mc") and not "\ufe00" <= char <= "\ufe0f"
+
+
+def _replace_not_word(match: re.Match[str]) -> str:
+    """
+    Replace a run of punctuation and symbols by a space. The marks at the start of the run are kept,
+    since they're part of the word before it (`\\w` doesn't match them).
+    """
+    run = match.group()
+    n = 0
+    while n < len(run) and _is_letter_mark(run[n]):
+        n += 1
+    return run if n == len(run) else run[:n] + " "
+
+
 def normalize(text: str) -> str:
     """
     Normalize a text for comparing: Unicode NFKC, case folded, punctuation and symbols replaced by
     spaces, and runs of whitespace collapsed to one space.
     """
     text = unicodedata.normalize("NFKC", text).casefold()
-    return " ".join(_NOT_WORD.sub(" ", text).split())
+    return " ".join(_NOT_WORD.sub(_replace_not_word, text).split())
 
 
 def words(text: str) -> list[str]:
