@@ -1577,8 +1577,8 @@ def _compute_psi_numeric(
 
 
 def _compute_psi_categorical(
-    baseline_freqs: dict[str, int],
-    current_freqs: dict[str, int],
+    baseline_freqs: dict[Any, int],
+    current_freqs: dict[Any, int],
 ) -> float | None:
     """Compute PSI for categorical columns using frequency distributions."""
     import math
