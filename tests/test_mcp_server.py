@@ -126,6 +126,12 @@ async def test_full_validation_workflow(mcp_server, csv_file: str, tmp_path: Pat
         assert '.col_vals_lt(columns="age", value=10)' in python_code
         assert ".interrogate()" in python_code
 
+        # The code reads the file that was loaded, and finds the same failures
+        assert f"your_data = {str(Path(csv_file).resolve())!r}" in python_code
+        namespace = {}
+        exec(python_code.replace("validation.get_tabular_report()", ""), namespace)
+        assert namespace["validation"].n_failed() == {1: 0, 2: 4}
+
         # Verify instructions are provided
         assert "instructions" in interrogate_result
 
