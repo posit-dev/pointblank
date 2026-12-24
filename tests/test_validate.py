@@ -2948,7 +2948,17 @@ def test_comparison_type_mismatch_is_eval_error(tbl_type, method, kwargs, note) 
     assert validation.n_passed(i=2, scalar=True) == 3
 
 
-def test_object_date_column_type_mismatch_is_eval_error() -> None:
+@pytest.mark.parametrize(
+    "method, kwargs",
+    [
+        ("col_vals_gt", {"value": 5}),
+        ("col_vals_between", {"left": 5, "right": datetime.date(2024, 1, 9)}),
+        ("col_vals_between", {"left": datetime.date(2024, 1, 1), "right": 5}),
+        ("col_vals_outside", {"left": 5, "right": datetime.date(2024, 1, 9)}),
+        ("col_vals_outside", {"left": datetime.date(2024, 1, 1), "right": 5}),
+    ],
+)
+def test_object_date_column_type_mismatch_is_eval_error(method, kwargs) -> None:
     # A pandas column built from `datetime.date` values that has a missing value is an object
     # column, so it has no dtype for `_check_comparable()` to classify. pandas then raised a bare
     # `TypeError` on the comparison, which stopped the whole interrogation instead of recording
@@ -2960,9 +2970,8 @@ def test_object_date_column_type_mismatch_is_eval_error() -> None:
             )
         }
     )
-    validation = (
-        Validate(tbl).col_vals_gt(columns="d", value=5).col_vals_not_null(columns="d").interrogate()
-    )
+    validation = getattr(Validate(tbl), method)(columns="d", **kwargs)
+    validation = validation.col_vals_not_null(columns="d").interrogate()
 
     step = validation.validation_info[0]
     assert step.eval_error is True
