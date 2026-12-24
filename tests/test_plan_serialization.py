@@ -1138,6 +1138,37 @@ def test_to_code_renders_seg_group(small_table):
     assert _results(rebuilt) == _results(validation.interrogate())
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_date_segments_roundtrip(tbl_type):
+    import datetime
+
+    import pandas as pd
+
+    jan_4, jan_9 = datetime.date(2016, 1, 4), datetime.date(2016, 1, 9)
+    data = load_dataset(dataset="small_table", tbl_type=tbl_type)
+    validation = (
+        Validate(data=data)
+        .col_vals_gt(columns="d", value=1000, segments=("date", jan_4))
+        .col_vals_gt(columns="d", value=1000, segments=["e", ("date", [jan_4, jan_9])])
+        .col_vals_gt(columns="d", value=1000, segments=("date", pb.seg_group([[jan_4], [jan_9]])))
+        .col_vals_gt(
+            columns="d", value=1000, segments=("date_time", pd.Timestamp("2016-01-04 11:00"))
+        )
+    )
+
+    # Segment values are compared with the column as they are, so a date stays a date
+    code = validation.to_code()
+    assert code.startswith("import datetime\n")
+    assert 'segments=("date", datetime.date(2016, 1, 4))' in code
+    rebuilt_code = _exec_code(code, data)
+    rebuilt_yaml = yaml_interrogate(validation.to_yaml(), set_tbl=data)
+
+    expected = _results(validation.interrogate())
+    assert not any(s.eval_error for s in validation.validation_info)
+    assert _results(rebuilt_code.interrogate()) == expected
+    assert _results(rebuilt_yaml) == expected
+
+
 # ─── Decimal, time, and timezone-aware values ────────────────────────────────────
 
 
