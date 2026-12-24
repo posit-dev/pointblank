@@ -390,12 +390,7 @@ class SplitCheck:
         for name in names[1:]:
             missing[name] = [v for v in reference if v not in counts[name]]
             unseen[name] = [v for v in counts[name] if v not in reference]
-            psi[name] = _round(
-                _compute_psi_categorical(
-                    {_freq_key(k): n for k, n in reference.items()},
-                    {_freq_key(k): n for k, n in counts[name].items()},
-                )
-            )
+            psi[name] = _round(_compute_psi_categorical(reference, counts[name]))
         return {
             "column": self.label,
             "kind": "categorical",
@@ -897,10 +892,6 @@ def _counts(values: list[Any]) -> dict[Any, int]:
     return dict(sorted(counts.items(), key=lambda item: (-item[1], str(item[0]))))
 
 
-def _freq_key(value: Any) -> str:
-    return f"{type(value).__name__}:{value}"
-
-
 def _round(value: float | None) -> float | None:
     return None if value is None else round(value, 6)
 
@@ -996,10 +987,7 @@ def _distribution_change(base: list[Any], current: list[Any], numeric: bool) -> 
         psi = _compute_psi_numeric(base, current)
         ks = _compute_ks_statistic(base, current)
     else:
-        psi = _compute_psi_categorical(
-            {_freq_key(k): n for k, n in _counts(base).items()},
-            {_freq_key(k): n for k, n in _counts(current).items()},
-        )
+        psi = _compute_psi_categorical(_counts(base), _counts(current))
     return {
         "kind": "numeric" if numeric else "categorical",
         "psi": _round(psi),

@@ -200,6 +200,18 @@ def test_check_splits_numeric_label():
     assert classes.labels["missing"] == {"test": [1]}
 
 
+def test_check_splits_integer_and_float_labels():
+    # A missing label makes an integer column of a pandas table a float column
+    train = pd.DataFrame({"x": range(40), "label": [0, 1] * 20})
+    test = pd.DataFrame({"x": range(100, 121), "label": [0, 1] * 10 + [None]})
+    assert test["label"].dtype == "float64"
+
+    check = pb.check_splits(train=train, test=test, columns="x", label="label", drift_columns=False)
+    assert check.labels is not None
+    assert check.labels["psi"] == {"test": 0.0}
+    assert check.ok
+
+
 def test_check_splits_missing_values_and_mixed_tables():
     train = pd.DataFrame({"a": ["x", None, "z", None], "b": [1.0, None, 3.0, None]})
     test = pl.DataFrame({"a": ["x", None, None], "b": [1.0, 2.0, None]})
