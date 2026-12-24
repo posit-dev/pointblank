@@ -4,7 +4,7 @@ Get the 'warning' level status for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28843-L28946)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28876-L28979)
 
 ```python
 Validate.warning(

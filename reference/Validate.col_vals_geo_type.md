@@ -4,7 +4,7 @@ Validate whether geometries are of the given types.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19353-L19563)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19386-L19596)
 
 ```python
 Validate.col_vals_geo_type(
