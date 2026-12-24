@@ -743,8 +743,10 @@ def _reconcile(
                 f"Column {column_map.get(name, name)!r} isn't in the target table. If it was "
                 "renamed, map it with `column_map=`."
             )
-    tgt = tgt.select(*[nw.col(column_map.get(n, n)).alias(n) for n in needed])
-    src = src.select(*[nw.col(n) for n in needed])
+    if needed:
+        # (a total row count needs no columns, and selecting none of them would drop the rows)
+        tgt = tgt.select(*[nw.col(column_map.get(n, n)).alias(n) for n in needed])
+        src = src.select(*[nw.col(n) for n in needed])
 
     src_schema = dict(src.collect_schema().items())
     for m, aggs in plan.items():
@@ -3311,7 +3313,9 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
             bound = nw.lit(float(spec.atol or 0.0))
             if spec.rtol:
                 bound = bound + nw.lit(float(spec.rtol)) * a.abs()
-            within = (a - b).abs() <= bound
+            # (`|a - b|` as the larger minus the smaller, since `a - b` wraps around for unsigned
+            # integers when `a < b`)
+            within = nw.when(a >= b).then(a - b).otherwise(b - a) <= bound
             if spec.rtol:
                 # (An infinite source value would make the bound infinite, matching any value)
                 within = within & (a.abs() <= nw.lit(sys.float_info.max))

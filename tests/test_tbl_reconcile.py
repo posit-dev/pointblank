@@ -115,6 +115,42 @@ def test_row_counts_without_measures():
     assert cmp.status_counts == {"match": 3, "changed": 1, "missing": 1, "extra": 1, "dup_key": 0}
 
 
+@pytest.mark.parametrize("backend", ["polars", "pandas", "polars_lazy", "duckdb"])
+def test_count_tolerance_works_in_both_directions(backend):
+    source, target = _make(backend)
+    for table, compare, column_map in [
+        (target, source, COLUMN_MAP),
+        (source, target, {v: k for k, v in COLUMN_MAP.items()}),
+    ]:
+        v = (
+            pb.Validate(data=table)
+            .tbl_reconcile(
+                compare, keys=[*column_map][0], agg="count", column_map=column_map, tolerance=1
+            )
+            .tbl_reconcile(compare, measures="qty", agg="count", tolerance=1)
+            .interrogate()
+        )
+        # north has 2 vs 3 rows, and the tables have 6 vs 7
+        assert _comparison(v, 1).status_counts["match"] == 4
+        assert _step(v, 2).all_passed
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "polars_lazy", "duckdb"])
+def test_total_row_counts_without_keys_or_measures(backend):
+    source, target = _make(backend)
+    v = (
+        pb.Validate(data=target)
+        .tbl_reconcile(tbl_compare=source, agg="count")
+        .tbl_reconcile(tbl_compare=target, agg="count")
+        .tbl_reconcile(tbl_compare=source, agg="count", tolerance=1)
+        .interrogate()
+    )
+    # 6 rows in the source and 7 in the target
+    row = pl.DataFrame(v.get_data_extracts(i=1, frame=True)).row(0, named=True)
+    assert (row["n_rows_source"], row["n_rows_target"]) == (6, 7)
+    assert [_step(v, i).all_passed for i in (1, 2, 3)] == [False, True, True]
+
+
 def test_multiple_measures_and_aggregations():
     v = (
         pb.Validate(data=TARGET)
