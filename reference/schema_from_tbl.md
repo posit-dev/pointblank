@@ -4,7 +4,7 @@ Create a Schema from an existing table with inferred Field constraints.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1672-L1762)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1674-L1766)
 
 ```python
 schema_from_tbl(
@@ -20,6 +20,8 @@ schema_from_tbl(
 This is the functional form of `Schema.from_table()`. It inspects the actual values in the
 table to infer rich constraints (min/max, uniqueness, null rates, allowed values, presets)
 suitable for synthetic data generation via `schema.generate()` or [generate\_dataset()](generate_dataset.md#pointblank.generate_dataset).
+
+Integer and float columns keep their dtypes (e.g., `Int32`).
 
 A numeric latitude or longitude column (matched by its name and the bounds of its values) gets
 the `"latitude"` or `"longitude"` preset of [float\_field()](float_field.md#pointblank.float_field), so its coordinates stay numbers. A

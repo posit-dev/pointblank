@@ -149,7 +149,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1672-L1762" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1674-L1766" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">schema_from_tbl</span>(</span>
@@ -165,6 +165,7 @@ Examples
 <p>This is the functional form of <code>Schema.from_table()</code>. It inspects the actual values in the
 table to infer rich constraints (min/max, uniqueness, null rates, allowed values, presets)
 suitable for synthetic data generation via <code>schema.generate()</code> or <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a>.</p>
+<p>Integer and float columns keep their dtypes (e.g., <code>Int32</code>).</p>
 <p>A numeric latitude or longitude column (matched by its name and the bounds of its values) gets
 the <code>&quot;latitude&quot;</code> or <code>&quot;longitude&quot;</code> preset of <a href="float_field.html#pointblank.float_field" class="gdls-link gdls-code">float_field()</a>, so its coordinates stay numbers. A
 geometry column (a GeoPandas or Ibis geometry column, or a column of shapely geometries or of
