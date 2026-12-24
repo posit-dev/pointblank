@@ -1115,6 +1115,7 @@ class Comparison:
             src, tgt, self._key_casts = _harmonize_key_dtypes(
                 src, tgt, join_keys, tgt_keys, src_schema, tgt_schema
             )
+        src, tgt = _with_nullable_integers(src), _with_nullable_integers(tgt)
         self._display_tgt_keys = list(tgt_keys)
 
         if self._null_keys_match:
@@ -3066,6 +3067,27 @@ def _to_polars_lazy(frame: Any) -> Any:
 
 def _to_pandas(frame: Any) -> Any:  # pragma: no cover
     return nw.from_native(_collect(frame).to_pandas())
+
+
+def _with_nullable_integers(frame: Any) -> Any:
+    """
+    Make the NumPy integer columns of a pandas frame nullable (e.g., `int64` becomes `Int64`).
+
+    A row that's in only one table has missing values for the columns of the other one once the
+    tables are joined. NumPy integers can't be missing, so pandas would turn these columns into
+    floats, which can't be cast back to integers and are inexact above 2**53.
+    """
+    if frame.implementation != nw.Implementation.PANDAS:
+        return frame
+    import numpy as np
+
+    native = frame.to_native()
+    dtypes = {
+        name: f"{'UInt' if dtype.kind == 'u' else 'Int'}{dtype.itemsize * 8}"
+        for name, dtype in native.dtypes.items()
+        if isinstance(dtype, np.dtype) and dtype.kind in "iu"
+    }
+    return nw.from_native(native.astype(dtypes)) if dtypes else frame
 
 
 def _with_row_index(

@@ -597,3 +597,17 @@ def test_extract_of_null_and_duplicated_keys_on_nullable_pandas_dtypes(dtype_bac
         "extra": [None, values[3]],
         "dup_key": [None, None],
     }
+
+
+def test_pandas_integers_of_different_widths_with_unmatched_rows():
+    tbl = pd.DataFrame({"id": [1, 2], "n": pd.Series([10, 21], dtype="int32")})
+    expected = pd.DataFrame({"id": [1, 2, 3], "n": [10, 20, 30]})
+    validation = (
+        pb.Validate(tbl)
+        .tbl_match(expected, keys="id", schema="common")
+        .tbl_reconcile(expected, keys="id", measures="n")
+        .interrogate()
+    )
+    for step in validation.validation_info:
+        assert not step.eval_error
+        assert (step.n, step.n_passed) == (3, 1)
