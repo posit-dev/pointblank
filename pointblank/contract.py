@@ -346,6 +346,10 @@ class Step:
             )
         if "segments" in kwargs:
             kwargs = {**kwargs, "segments": _segments_from_data(kwargs["segments"])}
+        # A `(lower, upper)` tuple is a list in JSON and YAML, which have no tuples
+        for name in ("tol", "inclusive"):
+            if isinstance(kwargs.get(name), list):
+                kwargs = {**kwargs, name: tuple(kwargs[name])}
         return cls(method, **kwargs)
 
 
