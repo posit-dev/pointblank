@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 import polars as pl
 import yaml
@@ -175,6 +177,15 @@ class TestStep:
         # The data of a YAML file is read the same way
         data = yaml.safe_load("col_vals_gt:\n  columns: a\n  segments: [[g, x], h]\n")
         assert Step.from_dict(data).kwargs["segments"] == [("g", "x"), "h"]
+
+    def test_tuples_from_json_and_yaml(self):
+        # JSON and YAML have no tuples, so `(lower, upper)` comes back as a list
+        steps = [
+            Step("row_count_match", count=3, tol=(1, 0)),
+            Step("col_vals_between", columns="a", left=0, right=9, inclusive=(True, False)),
+        ]
+        for step in steps:
+            assert Step.from_dict(json.loads(json.dumps(step.to_dict()))) == step
 
     def test_from_dict_non_dict_kwargs_raises(self):
         d = {"col_vals_gt": "not_a_dict"}
@@ -950,6 +961,15 @@ class TestContractYamlSafety:
         assert restored.steps[1].kwargs["thresholds"] == {"warning": 1, "error": 0.5}
         validation = restored.validate(pl.DataFrame({"a": [1, -1, 10]}))
         assert validation.warning() == {1: True, 2: True}
+
+    def test_tolerance_tuple_is_read_back(self, tmp_path):
+        contract = Contract(name="t", steps=[Step("row_count_match", count=3, tol=(1, 0))])
+        path = tmp_path / "c.yaml"
+        contract.to_yaml(path)
+        restored = Contract.from_yaml(path)
+        assert restored.steps == contract.steps
+        assert restored.validate(pl.DataFrame({"a": [1, 2]})).all_passed()
+        assert not restored.validate(pl.DataFrame({"a": [1, 2, 3, 4]})).all_passed()
 
     def test_numpy_scalars_and_dates_are_written_plainly(self, tmp_path):
         import datetime
