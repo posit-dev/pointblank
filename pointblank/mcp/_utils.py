@@ -261,12 +261,28 @@ def load_dataframe_from_path(input_path: str, backend: str = "auto") -> Any:
     )
 
 
+# How the generated code reads a data file that `Validate()` can't read from its path
+_PANDAS_READERS = {
+    ".xls": "pd.read_excel({!r})",
+    ".xlsx": "pd.read_excel({!r})",
+    ".json": "pd.read_json({!r})",
+    ".jsonl": "pd.read_json({!r}, lines=True)",
+}
+
+
 def generate_python_code_for_validator(
     validator: pb.Validate, validator_id: str, df_path: Optional[str] = None
 ) -> str:
     """Generate Python code equivalent for reproducing the validation using fluent interface."""
-    if df_path:
-        load_lines = [f"# Original file: {df_path}", f"your_data = {df_path!r}"]
+    import_line = "import pointblank as pb\n"
+    suffix = Path(df_path).suffix.lower() if df_path else ""
+    if suffix in (".csv", ".parquet"):
+        # `Validate()` reads a CSV or Parquet file from its path
+        load_lines = [f"your_data = {df_path!r}"]
+    elif suffix in _PANDAS_READERS:
+        # Other files are read with pandas (as the server does by default)
+        import_line = "import pandas as pd\n" + import_line
+        load_lines = [f"your_data = {_PANDAS_READERS[suffix].format(df_path)}"]
     else:
         load_lines = [
             "# Replace 'your_data.csv' with your actual data file",
@@ -275,8 +291,10 @@ def generate_python_code_for_validator(
 
     # `to_code()` writes every step of the plan with all of its arguments; its code starts with the
     # imports and ends by showing the plan, which is interrogated here instead
-    import_line = "import pointblank as pb\n"
-    std_imports, _, plan = validator.to_code().partition(import_line)
+    std_imports, _, plan = validator.to_code().partition("import pointblank as pb\n")
+
+    # (`your_data` is defined above, so `to_code()`'s note to replace it isn't needed)
+    plan = plan.replace("  # Replace your_data with the actual data variable", "", 1)
 
     return "\n".join(
         [
