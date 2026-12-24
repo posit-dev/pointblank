@@ -73,8 +73,11 @@ def _fill_bounds(low: Any, high: Any, default_low: Any, default_high: Any) -> tu
             high = default_high if low <= default_high else low + length
     except OverflowError:
         # The type has no values that far (e.g., dates after the year 9999)
-        low = type(high).min if low is None else low
-        high = type(low).max if high is None else high
+        given = low if high is None else high
+        end = type(given).max if high is None else type(given).min
+        if isinstance(given, datetime):
+            end = end.replace(tzinfo=given.tzinfo)
+        low, high = (given, end) if high is None else (end, given)
     return low, high
 
 
@@ -139,10 +142,9 @@ def _generate_string(
     # Otherwise generate random alphanumeric string
     min_length = getattr(field, "min_length", None)
     max_length = getattr(field, "max_length", None)
-    min_len = min_length if min_length is not None else 1
-    max_len = max_length if max_length is not None else 20
+    min_len, max_len = _fill_bounds(min_length, max_length, 1, 20)
 
-    length = rng.randint(min_len, max_len)
+    length = rng.randint(max(min_len, 0), max_len)
     chars = string.ascii_letters + string.digits
     return "".join(rng.choice(chars) for _ in range(length))
 
