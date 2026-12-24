@@ -77,6 +77,22 @@ def _generate_integer(field: Field, rng: random.Random, generator: Any | None = 
     return rng.randint(int(min_val), int(max_val))
 
 
+def _round_within_bounds(value: float, precision: int, min_val: float, max_val: float) -> float:
+    """Round a value to a number of decimal places, without going past the bounds it's within."""
+    rounded = round(value, precision)
+    step = 10.0**-precision
+    if rounded > max_val:
+        rounded = round(rounded - step, precision)
+    elif rounded < min_val:
+        rounded = round(rounded + step, precision)
+    if not min_val <= rounded <= max_val:
+        raise ValueError(
+            f"No value with precision={precision} is between min_val ({min_val}) and "
+            f"max_val ({max_val})."
+        )
+    return rounded
+
+
 def _generate_float(field: Field, rng: random.Random, generator: Any | None = None) -> float:
     """Generate a random float value respecting field constraints."""
     # A latitude or longitude preset comes from the locale generator (the row's city)
@@ -98,7 +114,7 @@ def _generate_float(field: Field, rng: random.Random, generator: Any | None = No
     value = rng.uniform(float(min_val), float(max_val))
 
     if precision is not None:
-        value = round(value, precision)
+        value = _round_within_bounds(value, precision, min_val, max_val)
 
     return value
 

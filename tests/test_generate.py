@@ -130,6 +130,31 @@ class TestGenerateColumnFloat:
 
         assert all(v == round(v, 0) for v in values)
 
+    @pytest.mark.parametrize(
+        "min_val, max_val, precision, expected",
+        [
+            (0.0, 0.999, 2, {i / 100 for i in range(100)}),
+            (0.01, 0.35, 1, {0.1, 0.2, 0.3}),
+            (-2.96, -1.04, 1, {-i / 10 for i in range(11, 30)}),
+            (1.4, 3.6, 0, {2.0, 3.0}),
+        ],
+    )
+    def test_generate_float_precision_stays_within_bounds(
+        self, min_val, max_val, precision, expected
+    ):
+        """Test that rounded values don't go past the bounds."""
+        field = float_field(min_val=min_val, max_val=max_val, precision=precision)
+        values = generate_column(field, GeneratorConfig(n=2000, seed=23))
+
+        assert set(values) == expected
+
+    def test_generate_float_precision_without_a_value_raises_error(self):
+        """Test the error for bounds with no value of the given precision between them."""
+        field = float_field(min_val=0.12, max_val=0.18, precision=1)
+
+        with pytest.raises(ValueError, match="No value with precision=1"):
+            generate_column(field, GeneratorConfig(n=1, seed=23))
+
     def test_generate_float_precision_none_produces_full_precision(self):
         """Test that `precision=None` does not round values."""
         field = float_field(min_val=0.0, max_val=1.0)
