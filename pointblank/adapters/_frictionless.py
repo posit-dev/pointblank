@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pointblank._utils import _match_whole_pattern
 from pointblank.adapters._base import ContractAdapter, ContractImport, MappedConstraint
 from pointblank.adapters._common import (
     _deduplicated,
@@ -303,7 +304,7 @@ class FrictionlessAdapter(ContractAdapter):
                     )
                 )
 
-            # pattern
+            # pattern (which has to match the whole value)
             if "pattern" in field_constraints:
                 total_constraints += 1
                 constraints.append(
@@ -311,7 +312,7 @@ class FrictionlessAdapter(ContractAdapter):
                         method="col_vals_regex",
                         kwargs={
                             "columns": field_name,
-                            "pattern": field_constraints["pattern"],
+                            "pattern": _match_whole_pattern(field_constraints["pattern"]),
                             "na_pass": True,
                         },
                         source_description=f"constraints.pattern: {field_constraints['pattern']}",
@@ -468,7 +469,7 @@ def _apply_step_to_fields(
         elif method == "col_vals_in_set" and "set" in kwargs:
             constraints["enum"] = kwargs["set"]
         elif method == "col_vals_regex" and "pattern" in kwargs:
-            constraints["pattern"] = kwargs["pattern"]
+            constraints["pattern"] = _match_whole_pattern(kwargs["pattern"], search=True)
 
 
 # The constraint for the bound of each comparison

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pointblank._utils import _match_whole_pattern
 from pointblank.metadata._types import MetadataImport
 
 __all__ = ["export_metadata"]
@@ -213,7 +214,7 @@ def _export_to_frictionless(
             if var.max_length is not None:
                 constraints["maxLength"] = var.max_length
             if var.pattern is not None:
-                constraints["pattern"] = var.pattern
+                constraints["pattern"] = _match_whole_pattern(var.pattern, search=True)
             if var.allowed_values is not None:
                 constraints["enum"] = var.allowed_values
 

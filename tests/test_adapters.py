@@ -548,6 +548,59 @@ class TestFrictionlessImport:
         assert result.source_format == "frictionless"
 
 
+class TestFrictionlessPattern:
+    """A field's pattern has to match the whole value, and `col_vals_regex()` finds it anywhere."""
+
+    values = ["ABC", "ABCDEF", "xABC", "abc", "US$", None]
+
+    @pytest.mark.parametrize(
+        "pattern, valid",
+        [
+            ("[A-Z]{3}", ["ABC"]),
+            ("ABC|abc", ["ABC", "abc"]),
+            ("^ABC", ["ABC"]),
+            ("^ABC$", ["ABC"]),
+            (r"^US\$", ["US$"]),
+            ("(?i)abc", ["ABC", "abc"]),
+        ],
+    )
+    def test_import(self, pattern, valid, tmp_path):
+        import polars as pl
+
+        fields = [{"name": "a", "type": "string", "constraints": {"pattern": pattern}}]
+        data = pl.DataFrame({"a": self.values})
+
+        step = import_contract({"fields": fields}, format="frictionless").constraints[0]
+        validation = pb.Validate(data).col_vals_regex(**step.kwargs).interrogate()
+        assert validation.get_sundered_data()["a"].to_list() == [*valid, None]
+
+        path = tmp_path / "tableschema.json"
+        path.write_text(json.dumps({"fields": fields}))
+        metadata = pb.import_metadata(path, format="frictionless")
+        validation = metadata.to_validate(data.drop_nulls()).interrogate()
+        n_passed = [
+            s.n_passed for s in validation.validation_info if s.assertion_type == "col_vals_regex"
+        ]
+        assert n_passed == [len(valid)]
+
+    @pytest.mark.parametrize(
+        "pattern", ["ABC", "^ABC", "C$", "^A|C$", "(?i)abc", r"^US\$", "^ABC$"]
+    )
+    def test_export_keeps_the_values_that_match(self, pattern):
+        import re
+
+        step = pb.Step("col_vals_regex", columns="a", pattern=pattern)
+        contract = pb.Contract(name="c", steps=[step])
+        exported = export_contract(contract, format="frictionless")
+        whole = exported["fields"][0]["constraints"]["pattern"]
+        imported = import_contract(exported, format="frictionless").constraints[0]
+
+        for value in filter(None, self.values):
+            found = re.search(pattern, value) is not None
+            assert (re.match(f"^{whole}$", value) is not None) is found
+            assert (re.search(imported.kwargs["pattern"], value) is not None) is found
+
+
 class TestFrictionlessExport:
     def test_export_from_contract(self):
         contract = pb.Contract(
@@ -1912,7 +1965,7 @@ class TestFrictionlessAdditional:
         _apply_step_to_fields(
             "col_vals_regex", {"columns": "email", "pattern": r"\S+@\S+"}, field_map, fields
         )
-        assert fields[0]["constraints"]["pattern"] == r"\S+@\S+"
+        assert fields[0]["constraints"]["pattern"] == r"^[\s\S]*(?:\S+@\S+)[\s\S]*$"
 
     def test_validate_step_kwargs(self):
         from pointblank.adapters._common import _validate_step_kwargs
