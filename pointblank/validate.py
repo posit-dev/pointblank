@@ -6434,7 +6434,14 @@ def _as_segment_date(value: Any) -> Any:
     """
     if hasattr(value, "to_pydatetime"):
         value = value.to_pydatetime(warn=False)
-    return value if type(value) in (datetime.date, datetime.datetime) else None
+    if type(value) not in (datetime.date, datetime.datetime):
+        return None
+    tzinfo = getattr(value, "tzinfo", None)
+    if tzinfo is not None and not isinstance(tzinfo, (datetime.timezone, ZoneInfo)):
+        # A zone such as one from pytz has no `repr()` that runs as code, so it's written at its UTC
+        # offset (as `to_yaml()` does)
+        value = value.astimezone(datetime.timezone(value.utcoffset()))
+    return value
 
 
 def _render_code_value(value: Any, in_segments: bool = False) -> str:
