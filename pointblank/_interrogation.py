@@ -1564,15 +1564,22 @@ def interrogate_between(
         pb_is_good_4=nw.lit(na_pass),  # Pass if any Null in lb, val, or ub
     )
 
-    if inclusive[0]:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) >= low_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) > low_val)
+    # (a pandas object column gets past `_check_comparable()`, see `_interrogate_comparison_base()`)
+    try:
+        if inclusive[0]:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) >= low_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) > low_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, low)) from e
 
-    if inclusive[1]:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) <= high_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) < high_val)
+    try:
+        if inclusive[1]:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) <= high_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) < high_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, high)) from e
 
     # A missing value or bound fails both comparisons, so only `na_pass=` decides the row
     # (`NaN` is greater than every number on Polars and DuckDB, so `x <= NaN` would be `True`)
@@ -1653,15 +1660,22 @@ def interrogate_outside(
 
     # Note: Logic is inverted for "outside"; when inclusive[0] is True,
     # we want values < low_val (not <= low_val) to be "outside"
-    if inclusive[0]:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) < low_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) <= low_val)
+    # (a pandas object column gets past `_check_comparable()`, see `_interrogate_comparison_base()`)
+    try:
+        if inclusive[0]:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) < low_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) <= low_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, low)) from e
 
-    if inclusive[1]:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) > high_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) >= high_val)
+    try:
+        if inclusive[1]:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) > high_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) >= high_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, high)) from e
 
     # A missing value or bound fails both comparisons, so only `na_pass=` decides the row
     # (`NaN` is greater than every number on Polars and DuckDB, so `x <= NaN` would be `True`)
