@@ -1536,6 +1536,7 @@ def _compute_psi_numeric(
         return None
 
     import math
+    from bisect import bisect_right
 
     sorted_base = sorted(baseline_vals)
     n = len(sorted_base)
@@ -1552,12 +1553,9 @@ def _compute_psi_numeric(
     def _bin_counts(vals: list[float], bin_edges: list[float]) -> list[int]:
         counts = [0] * (len(bin_edges) - 1)
         for v in vals:
-            for j in range(len(bin_edges) - 1):
-                if bin_edges[j] <= v < bin_edges[j + 1]:
-                    counts[j] += 1
-                    break
-            else:
-                counts[-1] += 1
+            # A value outside of the baseline's range goes in the bin at that end of it
+            j = bisect_right(bin_edges, v) - 1
+            counts[min(max(j, 0), len(counts) - 1)] += 1
         return counts
 
     base_counts = _bin_counts(baseline_vals, edges)

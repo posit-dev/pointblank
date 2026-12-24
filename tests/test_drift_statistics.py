@@ -36,6 +36,16 @@ def test_psi_numeric_major_shift():
     assert psi > 0.25
 
 
+def test_psi_numeric_values_outside_the_baseline_range():
+    base = [float(v) for v in range(100)]
+    # The highest tenth of the values moves below the range, or the lowest tenth moves above it
+    below = _compute_psi_numeric(base, base[:90] + [-5.0] * 10)
+    above = _compute_psi_numeric(base, base[10:] + [200.0] * 10)
+    assert below is not None
+    assert below > 0.25
+    assert above == pytest.approx(below)
+
+
 def test_psi_numeric_too_few_values():
     assert _compute_psi_numeric([1.0, 2.0], [3.0, 4.0]) is None
 
