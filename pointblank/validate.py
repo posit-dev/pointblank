@@ -4374,38 +4374,29 @@ def missing_vals_tbl(
         col_names = list(data.columns)
 
         # Helper function for DataFrame missing value calculation (Polars/Pandas)
-        def _calculate_missing_proportions_dataframe(is_polars: bool = False):
+        def _calculate_missing_proportions_dataframe():
             def _is_missing(col_data):
-                if not is_polars:
-                    # Pandas' `isnull()` already counts NaN as missing
-                    return col_data.isnull()
                 # A NaN in a float column counts as missing, as in `col_vals_null()` and the
-                # other checks for missing values
+                # other checks for missing values (Pandas' `isnull()` doesn't count one in a
+                # PyArrow-backed or a masked `Float64` column)
+                col_data = nw.from_native(col_data, series_only=True)
                 if col_data.dtype.is_float():
                     return col_data.is_null() | col_data.is_nan()
                 return col_data.is_null()
 
+            # Find the missing values of each column once, then count them in each sector
+            is_missing = {col: _is_missing(data[col]) for col in data.columns}
+            bounds = [0, *cut_points, n_rows]
             missing_vals = {
                 col: [
                     (
-                        _is_missing(
-                            data[(cut_points[i - 1] if i > 0 else 0) : cut_points[i]][col]
-                        ).sum()
-                        / (cut_points[i] - (cut_points[i - 1] if i > 0 else 0))
+                        is_missing[col][bounds[i] : bounds[i + 1]].sum()
+                        / (bounds[i + 1] - bounds[i])
                         * 100
-                        if cut_points[i] > (cut_points[i - 1] if i > 0 else 0)
+                        if bounds[i + 1] > bounds[i]
                         else 0
                     )
-                    for i in range(len(cut_points))
-                ]
-                + [
-                    (
-                        _is_missing(data[cut_points[-1] : n_rows][col]).sum()
-                        / (n_rows - cut_points[-1])
-                        * 100
-                        if n_rows > cut_points[-1]
-                        else 0
-                    )
+                    for i in range(len(cut_points) + 1)
                 ]
                 for col in data.columns
             }
@@ -4420,21 +4411,14 @@ def missing_vals_tbl(
             }
 
             # Get a dictionary of counts of missing values in each column
-            missing_val_counts = {col: _is_missing(data[col]).sum() for col in data.columns}
+            missing_val_counts = {col: is_missing[col].sum() for col in data.columns}
 
             return formatted_missing_vals, missing_val_counts
 
         # Iterate over the cut points and get the proportion of missing values in each 'sector'
         # for each column
-        if "polars" in tbl_type:
-            missing_vals, missing_val_counts = _calculate_missing_proportions_dataframe(
-                is_polars=True
-            )
-
-        elif "pandas" in tbl_type:
-            missing_vals, missing_val_counts = _calculate_missing_proportions_dataframe(
-                is_polars=False
-            )
+        if "polars" in tbl_type or "pandas" in tbl_type:
+            missing_vals, missing_val_counts = _calculate_missing_proportions_dataframe()
 
         elif "pyspark" in tbl_type:
             from pyspark.sql.functions import col as pyspark_col
