@@ -351,6 +351,8 @@ class Schema:
         inspects the actual values in the table to infer rich constraints suitable for
         synthetic data generation via `schema.generate()`.
 
+        Integer and float columns keep their dtypes (e.g., `Int32`).
+
         A numeric latitude or longitude column (matched by its name and the bounds of its values)
         gets the `"latitude"` or `"longitude"` preset of `float_field()`, so its coordinates stay
         numbers. A geometry column (a GeoPandas or Ibis geometry column, or a column of shapely
@@ -1683,6 +1685,8 @@ def schema_from_tbl(
     This is the functional form of `Schema.from_table()`. It inspects the actual values in the
     table to infer rich constraints (min/max, uniqueness, null rates, allowed values, presets)
     suitable for synthetic data generation via `schema.generate()` or `generate_dataset()`.
+
+    Integer and float columns keep their dtypes (e.g., `Int32`).
 
     A numeric latitude or longitude column (matched by its name and the bounds of its values) gets
     the `"latitude"` or `"longitude"` preset of `float_field()`, so its coordinates stay numbers. A

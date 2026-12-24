@@ -7,6 +7,8 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from pointblank.field import (
+    FLOAT_DTYPES,
+    INT_DTYPES,
     BoolField,
     DateField,
     DatetimeField,
@@ -223,6 +225,7 @@ def _is_id_column(col_name: str) -> bool:
 
 def _infer_int_field(
     col_name: str,
+    dtype_str: str,
     values: list[Any],
     null_count: int,
     total_count: int,
@@ -231,7 +234,7 @@ def _infer_int_field(
     """Infer an IntField from observed integer values."""
     non_null = [v for v in values if v is not None]
 
-    kwargs: dict[str, Any] = {"dtype": "Int64"}
+    kwargs: dict[str, Any] = {"dtype": _numeric_field_dtype(dtype_str, INT_DTYPES, "Int64")}
 
     if non_null:
         min_val = min(non_null)
@@ -267,6 +270,7 @@ def _infer_int_field(
 
 def _infer_float_field(
     col_name: str,
+    dtype_str: str,
     values: list[Any],
     null_count: int,
     total_count: int,
@@ -278,16 +282,16 @@ def _infer_float_field(
     """
     non_null = [v for v in values if v is not None]
 
+    kwargs: dict[str, Any] = {"dtype": _numeric_field_dtype(dtype_str, FLOAT_DTYPES, "Float64")}
+
     # Check for geographic role (name + value bounds validation)
     geo_role = _detect_numeric_role(col_name, values)
     if geo_role in ("latitude", "longitude"):
-        kwargs: dict[str, Any] = {"preset": geo_role}
+        kwargs["preset"] = geo_role
         if null_count > 0:
             kwargs["nullable"] = True
             kwargs["null_probability"] = round(null_count / total_count, 4)
         return FloatField(**kwargs)
-
-    kwargs = {"dtype": "Float64"}
 
     if non_null:
         kwargs["min_val"] = float(min(non_null))
@@ -635,6 +639,15 @@ def _classify_dtype(dtype_str: str) -> str:
     return "string"
 
 
+def _numeric_field_dtype(dtype_str: str, field_dtypes: frozenset[str], default: str) -> str:
+    """Get the dtype of a numeric field from that of its column (e.g., `Int32` for `int32`), or
+    `default` if fields don't have it (e.g., for a decimal column)."""
+    d = dtype_str.lower().removesuffix("[pyarrow]")
+    # (PyArrow's name of the 32-bit type)
+    d = "float32" if d == "float" else d
+    return next((dtype for dtype in field_dtypes if dtype.lower() == d), default)
+
+
 def _classify_values(values: list[Any]) -> str:
     """Classify the values of a column whose dtype doesn't say what they are (a pandas `object`
     column), in the categories of `_classify_dtype()`."""
@@ -741,10 +754,10 @@ def infer_fields_from_table(
 
         if category == "int":
             field_obj = _infer_int_field(
-                name, values, null_count, total_count, categorical_threshold
+                name, dtype_str, values, null_count, total_count, categorical_threshold
             )
         elif category == "float":
-            field_obj = _infer_float_field(name, values, null_count, total_count)
+            field_obj = _infer_float_field(name, dtype_str, values, null_count, total_count)
         elif category == "string":
             field_obj = _infer_string_field(
                 name, values, null_count, total_count, categorical_threshold, detect_presets

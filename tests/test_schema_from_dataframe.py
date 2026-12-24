@@ -553,6 +553,37 @@ class TestTypesKeptAcrossTableTypes:
         for name, field_type in _EXPECTED_FIELD_TYPES.items():
             assert isinstance(_get_field(schema, name), field_type), name
 
+    @pytest.mark.parametrize(
+        "table_type", ["polars", "pyarrow", "pandas", "pandas-arrow", "duckdb"]
+    )
+    def test_numeric_dtypes(self, table_type):
+        ints = [pl.Int8, pl.Int16, pl.Int32, pl.Int64, pl.UInt8, pl.UInt16, pl.UInt32, pl.UInt64]
+        dtypes = [*ints, pl.Float32, pl.Float64]
+        df = pl.DataFrame({str(dtype): pl.Series([1, 2, 3], dtype=dtype) for dtype in dtypes})
+        if table_type == "pyarrow":
+            tbl = df.to_arrow()
+        elif table_type == "pandas":
+            tbl = df.to_pandas()
+        elif table_type == "pandas-arrow":
+            tbl = df.to_pandas(types_mapper=pd.ArrowDtype)
+        elif table_type == "duckdb":
+            ibis = pytest.importorskip("ibis")
+            tbl = ibis.duckdb.connect().create_table("t", df.to_arrow())
+        else:
+            tbl = df
+        schema = schema_from_tbl(tbl)
+        assert [field.dtype for _, field in schema.columns] == df.columns
+        assert schema.generate(n=3, seed=1).schema == df.schema
+
+    def test_uint64_above_int64_range(self):
+        df = pl.DataFrame({"x": pl.Series([2**63, 2**64 - 1], dtype=pl.UInt64)})
+        assert schema_from_tbl(df).generate(n=2, seed=1)["x"].min() >= 2**63
+
+    def test_float32_latitude(self):
+        df = pl.DataFrame({"latitude": pl.Series([38.7, 41.1], dtype=pl.Float32)})
+        field = _get_field(schema_from_tbl(df), "latitude")
+        assert (field.preset, field.dtype) == ("latitude", "Float32")
+
     def test_ibis_nullable_int_and_bool_keep_their_types(self):
         ibis = pytest.importorskip("ibis")
         tbl = ibis.memtable(pl.DataFrame({"i": [1, None, 3], "b": [True, None, False]}).to_arrow())
