@@ -80,10 +80,11 @@ def _align_decimal_compare_val(nw_tbl: Any, column: str, compare_val: Any) -> An
     `decimal.InvalidOperation` as soon as the column has a `NaN`; the other backends compare the
     two as floats anyway. A `Decimal` value against a decimal or integer column is left as is,
     except on an Ibis version that can't compare a decimal column with a `Decimal` literal, where
-    the value is compared as a float as well.
+    the value is compared as a float as well. An integer is converted to a `Decimal` if the
+    column is a pandas column of `Decimal` values (see `_integer_as_decimal()`).
     """
     if not isinstance(compare_val, Decimal):
-        return compare_val
+        return _integer_as_decimal(nw_tbl, column, compare_val)
 
     dtype = nw_tbl.collect_schema().get(column)
     if dtype is not None and dtype.is_float():
@@ -96,6 +97,31 @@ def _align_decimal_compare_val(nw_tbl: Any, column: str, compare_val: Any) -> An
         and not _ibis_compares_decimal_literal(nw_tbl.to_native(), column)
     ):
         return float(compare_val)
+
+    return compare_val
+
+
+def _integer_as_decimal(nw_tbl: Any, column: str, compare_val: Any) -> Any:
+    """
+    Convert an integer to a `Decimal` if it's compared with a pandas column of `Decimal` values.
+
+    pandas returns such an `object` column when it reads a decimal column from a Parquet file.
+    Narwhals turns the integer into a NumPy integer, and comparing a `Decimal` with that raises a
+    `TypeError`. pandas catches the error for `==` and `!=` and treats the values as different, but
+    not for `<` and `>`.
+    """
+    if not isinstance(compare_val, numbers.Integral) or isinstance(compare_val, bool):
+        return compare_val
+
+    native = nw_tbl.to_native()
+    # Check the pandas dtype, as Narwhals reports a string if the first 100 values are missing
+    if (
+        is_pandas_dataframe(native)
+        and column in native.columns
+        and native[column].dtype == object
+        and any(isinstance(value, Decimal) for value in native[column])
+    ):
+        return Decimal(int(compare_val))
 
     return compare_val
 
@@ -2718,6 +2744,8 @@ def interrogate_missing_only_coded(
     """
     nw_tbl = nw.from_native(tbl)
     dtype = nw_tbl.collect_schema()[column]
+    min_val = _integer_as_decimal(nw_tbl, column, min_val)
+    max_val = _integer_as_decimal(nw_tbl, column, max_val)
 
     good = None
 

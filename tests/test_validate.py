@@ -56,6 +56,7 @@ except ImportError:
         pass
 
 
+import numpy as np
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -3115,6 +3116,61 @@ def test_comparison_decimal_and_time_values(tbl_type, method, kwargs, n_passed, 
     assert step.autobrief == brief
     assert validation.n_passed(i=1, scalar=True) == n_passed
     assert validation.n_failed(i=1, scalar=True) == 4 - n_passed
+
+
+@pytest.mark.parametrize(
+    "method, kwargs, n_passed",
+    [
+        ("col_vals_eq", {"value": 2}, 1),
+        ("col_vals_ne", {"value": 2}, 1),
+        ("col_vals_gt", {"value": 1}, 2),
+        ("col_vals_gt", {"value": 1.5}, 1),
+        ("col_vals_ge", {"value": 2}, 1),
+        ("col_vals_lt", {"value": 2}, 1),
+        ("col_vals_le", {"value": np.int64(2)}, 2),
+        ("col_vals_between", {"left": 2, "right": 3}, 1),
+        ("col_vals_outside", {"left": 2, "right": 3}, 1),
+    ],
+)
+def test_comparison_integer_pandas_decimal_column(method, kwargs, n_passed) -> None:
+    # pandas reads a Parquet decimal column as an `object` column of `Decimal` values. Comparing
+    # them with an integer gave `False` for every `==` and raised a `TypeError` for `<` and `>`.
+    tbl = pa.table(
+        {"amt": pa.array([None, Decimal("1.50"), Decimal("2.00")], pa.decimal128(10, 2))}
+    ).to_pandas()
+    assert tbl["amt"].dtype == object
+
+    validation = getattr(Validate(tbl), method)(columns="amt", **kwargs).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == n_passed
+    assert validation.n_failed(i=1, scalar=True) == 3 - n_passed
+
+
+def test_comparison_large_integer_pandas_decimal_column() -> None:
+    # as a `float`, 2**53 + 1 is the same as 2**53
+    tbl = pd.DataFrame({"id": [Decimal(2**53)]})
+
+    validation = Validate(tbl).col_vals_eq(columns="id", value=2**53 + 1).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == 0
+
+
+@pytest.mark.parametrize("n_missing", [0, 100])
+def test_integer_segment_and_range_pandas_decimal_column(n_missing) -> None:
+    # with 100 missing values at the start, Narwhals reports a string column
+    amt = [None] * n_missing + [Decimal("1.50"), Decimal("2.00"), Decimal("-99")]
+    tbl = pd.DataFrame({"amt": amt, "x": range(len(amt))})
+
+    validation = (
+        Validate(tbl)
+        .col_vals_not_null(columns="x", segments=("amt", 2))
+        .col_missing_only_coded(
+            columns="amt", missing=MissingSpec(reasons={-99: "refused"}), min_val=0, max_val=10
+        )
+        .interrogate()
+    )
+
+    assert validation.n_passed(scalar=False) == {1: 1, 2: n_missing + 3}
 
 
 # Columns `a` and `b` with nulls in `a` only, in `b` only, or in both, and the expected

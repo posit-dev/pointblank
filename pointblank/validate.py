@@ -84,6 +84,7 @@ from pointblank._interrogation import (
     _first_line,
     _spec_blank_expr,
     _ibis_backend_supports_is_nan,
+    _integer_as_decimal,
     _safe_is_nan_or_null_expr,
     _safe_modify_datetime_compare_val,
     _sql_on_one_line,
@@ -36845,6 +36846,7 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
             ]
         elif segment is not None:
             segment = _safe_modify_datetime_compare_val(data_tbl_nw, column, segment)
+            segment = _integer_as_decimal(data_tbl_nw, column, segment)
 
         # Filter the data table based on the column name and segment
         if segment is None:
