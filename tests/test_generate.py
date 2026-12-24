@@ -415,6 +415,33 @@ class TestGenerateColumnSingleBound:
         assert min(values) >= low
         assert max(values) <= datetime(2030, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
 
+    @pytest.mark.parametrize("bound", ["min_date", "max_date"])
+    def test_bound_with_time_zone_near_the_end_of_the_range(self, bound):
+        """Test that the range ends at the first or last datetime in the time zone of the bound."""
+        tz = timezone(timedelta(hours=9))
+        given = (
+            datetime(9999, 12, 1, tzinfo=tz)
+            if bound == "min_date"
+            else datetime(1, 2, 1, tzinfo=tz)
+        )
+        values = generate_column(datetime_field(**{bound: given}), GeneratorConfig(n=100, seed=23))
+
+        assert (
+            all(v >= given for v in values)
+            if bound == "min_date"
+            else all(v <= given for v in values)
+        )
+        assert len(set(values)) > 90
+
+    @pytest.mark.parametrize(
+        "kwargs, low, high", [({"min_length": 30}, 30, 49), ({"max_length": 0}, 0, 0)]
+    )
+    def test_string_length_outside_of_default_range(self, kwargs, low, high):
+        """Test that a single string length outside of 1 to 20 is the end of the range."""
+        values = generate_column(string_field(**kwargs), GeneratorConfig(n=100, seed=23))
+
+        assert low <= min(map(len, values)) and max(map(len, values)) <= high
+
 
 class TestGenerateColumnUnique:
     """Tests for unique value generation."""
