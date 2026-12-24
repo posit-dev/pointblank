@@ -917,7 +917,9 @@ def string_field(
     `allowed=`. Only one of `preset=`, `pattern=`, or `allowed=` can be specified at a time.
 
     When no special mode is selected, random alphanumeric strings are generated with lengths
-    between `min_length=` and `max_length=` (defaulting to 1--20 characters).
+    between `min_length=` and `max_length=` (defaulting to 1--20 characters). If only one of the
+    lengths is given and it's outside of that range, the range starts or ends at it and has the
+    same length (but no length is below 0).
 
     Parameters
     ----------
