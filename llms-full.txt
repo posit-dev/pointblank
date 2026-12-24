@@ -51147,6 +51147,8 @@ This is the functional form of `Schema.from_table()`. It inspects the actual val
 table to infer rich constraints (min/max, uniqueness, null rates, allowed values, presets)
 suitable for synthetic data generation via `schema.generate()` or `generate_dataset()`.
 
+Integer and float columns keep their dtypes (e.g., `Int32`).
+
 A numeric latitude or longitude column (matched by its name and the bounds of its values) gets
 the `"latitude"` or `"longitude"` preset of `float_field()`, so its coordinates stay numbers. A
 geometry column (a GeoPandas or Ibis geometry column, or a column of shapely geometries or of
@@ -51416,7 +51418,8 @@ city, as with the presets of `string_field()`, but as numbers.
 `<code>`{=html}[precision]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   Number of decimal places to round generated values to. Default is `None` (no rounding).
-    Must be a non-negative integer. Has no effect when `allowed=` or `generator=` is used.
+    Must be a non-negative integer. The rounded values stay within `min_val=` and `max_val=`.
+    Has no effect when `allowed=` or `generator=` is used.
 
 `<code>`{=html}[nullable]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 

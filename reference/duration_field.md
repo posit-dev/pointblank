@@ -4,7 +4,7 @@ Create a duration column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2029-L2149)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2030-L2150)
 
 ```python
 duration_field(

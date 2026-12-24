@@ -4,7 +4,7 @@ Create a floating-point column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L568-L759)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L568-L760)
 
 ```python
 float_field(
@@ -47,7 +47,8 @@ city, as with the presets of [string\_field()](string_field.md#pointblank.string
     this list. Cannot be combined with `min_val=`/`max_val=`.
 * `precision: int | None = None`
   - Number of decimal places to round generated values to. Default is `None` (no rounding).
-    Must be a non-negative integer. Has no effect when `allowed=` or `generator=` is used.
+    Must be a non-negative integer. The rounded values stay within `min_val=` and `max_val=`.
+    Has no effect when `allowed=` or `generator=` is used.
 * `nullable: bool = False`
   - Whether the column can contain null values. Default is `False`.
 * `null_probability: float = 0.0`

@@ -4,7 +4,7 @@ Create a column expression for use in [Validate.conjointly()](Validate.conjointl
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L2047-L2114)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L2054-L2121)
 
 ```python
 expr_col(column_name)
