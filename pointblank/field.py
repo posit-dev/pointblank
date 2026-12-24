@@ -604,7 +604,8 @@ def float_field(
         this list. Cannot be combined with `min_val=`/`max_val=`.
     precision
         Number of decimal places to round generated values to. Default is `None` (no rounding).
-        Must be a non-negative integer. Has no effect when `allowed=` or `generator=` is used.
+        Must be a non-negative integer. The rounded values stay within `min_val=` and `max_val=`.
+        Has no effect when `allowed=` or `generator=` is used.
     nullable
         Whether the column can contain null values. Default is `False`.
     null_probability
