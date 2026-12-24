@@ -1781,8 +1781,11 @@ class ColumnExpression:
         self.right = right  # Right operand (ColumnExpression, value, or None)
 
     # TODO: This method would benefit from stronger typing
-    def to_polars_expr(self) -> Any:
-        """Convert this expression to a Polars expression."""
+    def to_polars_expr(self, df: Any = None) -> Any:
+        """
+        Convert this expression to a Polars expression. Text on the right side is a column name or,
+        with `df` given and no column of that name in it, a value (as for the other table types).
+        """
         import polars as pl
 
         # Base case: simple column reference
@@ -1793,13 +1796,13 @@ class ColumnExpression:
         if self.operation == "is_null":
             left_expr: Any = self.left
             if isinstance(left_expr, ColumnExpression):
-                left_expr = left_expr.to_polars_expr()
+                left_expr = left_expr.to_polars_expr(df)
             return left_expr.is_null()  # type: ignore[union-attr]
 
         if self.operation == "is_not_null":
             left_expr = self.left
             if isinstance(left_expr, ColumnExpression):
-                left_expr = left_expr.to_polars_expr()
+                left_expr = left_expr.to_polars_expr(df)
             return left_expr.is_not_null()  # type: ignore[union-attr]
 
         # Handle nested expressions through recursive evaluation
@@ -1814,7 +1817,7 @@ class ColumnExpression:
             left_expr = pl.col(self.column_name)  # pragma: no cover
         elif isinstance(self.left, ColumnExpression):
             # Nested expression as left operand
-            left_expr = self.left.to_polars_expr()  # pragma: no cover
+            left_expr = self.left.to_polars_expr(df)  # pragma: no cover
         else:
             # Literal value as left operand
             left_expr = self.left  # pragma: no cover
@@ -1823,8 +1826,8 @@ class ColumnExpression:
         right_expr: Any
         if isinstance(self.right, ColumnExpression):
             # Nested expression as right operand
-            right_expr = self.right.to_polars_expr()  # pragma: no cover
-        elif isinstance(self.right, str):
+            right_expr = self.right.to_polars_expr(df)  # pragma: no cover
+        elif isinstance(self.right, str) and (df is None or self.right in df.columns):
             # Column name as right operand
             right_expr = pl.col(self.right)  # pragma: no cover
         else:
@@ -1915,6 +1918,10 @@ class ColumnExpression:
             return left_expr * right_expr  # type: ignore[operator]
         elif self.operation == "div":
             return left_expr / right_expr  # type: ignore[operator]
+        elif self.operation == "and":
+            return left_expr & right_expr  # type: ignore[operator]
+        elif self.operation == "or":
+            return left_expr | right_expr  # type: ignore[operator]
         else:
             raise ValueError(f"Unsupported operation: {self.operation}")
 
