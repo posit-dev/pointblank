@@ -6330,3 +6330,41 @@ def test_yaml_value_constructors_in_allowed_python():
 
     result = yaml_interrogate(yaml_content, allow_python=True)
     assert result.all_passed()
+
+
+@pytest.mark.parametrize(
+    "final_actions",
+    [
+        "{python: 'lambda: print(\"final\")'}",
+        "[{python: 'lambda: print(\"final\")'}, all done]",
+        "{python: 'pb.FinalActions(lambda: print(\"final\"))'}",
+    ],
+)
+def test_yaml_to_python_keeps_all_actions(final_actions, capsys):
+    yaml_content = f"""
+    tbl: small_table
+    thresholds: {{warning: 1, error: 2}}
+    actions:
+      warning: ["{{type}}: {{level}}", {{python: 'lambda: print("global")'}}]
+      highest_only: false
+    final_actions: {final_actions}
+    steps:
+      - col_vals_gt: {{columns: d, value: 1000}}
+      - col_vals_gt:
+          columns: d
+          value: 1000
+          actions:
+            default: {{python: 'lambda: print("default")'}}
+      - col_vals_gt:
+          columns: d
+          value: 1000
+          actions:
+            error: ["text", {{python: 'lambda: print(Decimal("1.5"))'}}]
+    """
+
+    yaml_interrogate(yaml_content, allow_python=True)
+    expected = capsys.readouterr().out
+    assert all(text in expected for text in ("global", "default", "text", "1.5", "final"))
+
+    _exec_yaml_to_python(yaml_content)
+    assert capsys.readouterr().out == expected

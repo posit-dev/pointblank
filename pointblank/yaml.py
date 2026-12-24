@@ -2678,14 +2678,21 @@ def _argument_code(value: Any) -> str:
 
 
 def _actions_code(actions: dict) -> str:
-    """Get the code of a `pb.Actions()` for an `actions:` dictionary of a YAML step."""
-    params = []
-    for key, value in actions.items():
-        if isinstance(value, dict) and "python" in value:
-            params.append(f"{key}={value['python'].strip()}")
-        else:
-            params.append(f"{key}={_literal_code(value)}")
+    """Get the code of a `pb.Actions()` for an `actions:` dictionary of a YAML configuration."""
+    # (`python:` blocks can also be items of a list, next to text)
+    parsed = _process_python_expressions(actions, python_mode="source")
+    params = [f"{key}={_argument_code(value)}" for key, value in parsed.items()]
     return "pb.Actions(" + ", ".join(params) + ")"
+
+
+def _final_actions_code(final_actions: Any) -> str:
+    """Get the code of a `pb.FinalActions()` for the `final_actions:` of a YAML configuration."""
+    parsed = _process_python_expressions(final_actions, python_mode="source")
+    if isinstance(parsed, list):
+        return "pb.FinalActions(" + ", ".join(_argument_code(item) for item in parsed) + ")"
+    code = _argument_code(parsed)
+    # (a `python:` block can also make the `pb.FinalActions()` itself)
+    return code if re.match(r"(pb\.)?FinalActions\(", code) else f"pb.FinalActions({code})"
 
 
 def _bundle_code(bundle: str, parameters: dict, arguments: dict, df_library: str) -> list[str]:
@@ -2888,13 +2895,6 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     if isinstance(raw_config.get("reference"), dict) and "python" in raw_config["reference"]:
         original_reference_expression = raw_config["reference"]["python"].strip()
 
-    # Extract original Actions expressions if they exist
-    original_actions_expressions = {}
-    if "actions" in raw_config:
-        for key, value in raw_config["actions"].items():
-            if isinstance(value, dict) and "python" in value:
-                original_actions_expressions[key] = value["python"].strip()
-
     # Define function for recursively extract original Python expressions from step parameters
     def extract_python_expressions(obj, path=""):
         expressions = {}
@@ -2908,13 +2908,6 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                     # that can use shortcut syntax
                     if key in ["expr", "pre", "active"] and isinstance(value, str):
                         expressions[new_path] = value.strip()
-                    # Special handling for actions that might contain python: expressions
-                    elif key == "actions" and isinstance(value, dict):
-                        for action_key, action_value in value.items():
-                            if isinstance(action_value, dict) and "python" in action_value:
-                                expressions[f"{new_path}.{action_key}"] = action_value[
-                                    "python"
-                                ].strip()
                     else:
                         expressions.update(extract_python_expressions(value, new_path))
         elif isinstance(obj, list):
@@ -2928,6 +2921,11 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
         for i, step in enumerate(raw_config["steps"]):
             if isinstance(step, dict):
                 step_expressions.update(extract_python_expressions(step, f"steps[{i}]"))
+
+    actions_expressions = {
+        **extract_python_expressions(raw_config.get("actions"), "actions"),
+        **extract_python_expressions(raw_config.get("final_actions"), "final_actions"),
+    }
 
     # Load and validate the YAML configuration
     validator = YAMLValidator()
@@ -2978,21 +2976,11 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
 
     # Add `actions=` if present: format as `pb.Actions()` for an idiomatic style
     if "actions" in config:
-        actions_dict = config["actions"]
-        action_params = []
-        for key, value in actions_dict.items():
-            if key == "highest_only":
-                action_params.append(f"{key}={value}")
-            elif key in original_actions_expressions:
-                # Use the original Python expression for callables
-                action_params.append(f"{key}={original_actions_expressions[key]}")
-            elif isinstance(value, str):
-                action_params.append(f"{key}={_literal_code(value)}")
-            else:
-                # For callables or complex expressions, use placeholder
-                action_params.append(f"{key}={value}")  # pragma: no cover
-        actions_str = "pb.Actions(" + ", ".join(action_params) + ")"
-        validate_args.append(f"actions={actions_str}")
+        validate_args.append(f"actions={_actions_code(config['actions'])}")
+
+    # Add `final_actions=` if present: format as `pb.FinalActions()`
+    if config.get("final_actions") is not None:
+        validate_args.append(f"final_actions={_final_actions_code(config['final_actions'])}")
 
     # Add language if present
     if "lang" in config:
@@ -3188,49 +3176,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             elif key == "actions":
                 # Handle actions parameter: format as `pb.Actions()`
                 if isinstance(value, Actions):
-                    # Already an `Actions` object, format its attributes
-                    action_params = []
-
-                    # Check for original expressions for each action level
-                    step_action_base = f"steps[{step_index}].{list(step_config.keys())[0]}.actions"
-
-                    if value.warning is not None:
-                        warning_expr_path = f"{step_action_base}.warning"
-                        if warning_expr_path in step_expressions:
-                            action_params.append(f"warning={step_expressions[warning_expr_path]}")
-                        elif isinstance(value.warning, list) and len(value.warning) == 1:
-                            action_params.append(f"warning={_literal_code(str(value.warning[0]))}")
-                        else:
-                            action_params.append(f"warning={value.warning}")  # pragma: no cover
-
-                    if value.error is not None:
-                        error_expr_path = f"{step_action_base}.error"
-                        if error_expr_path in step_expressions:
-                            action_params.append(
-                                f"error={step_expressions[error_expr_path]}"
-                            )  # pragma: no cover
-                        elif isinstance(value.error, list) and len(value.error) == 1:
-                            action_params.append(f"error={_literal_code(str(value.error[0]))}")
-                        else:
-                            action_params.append(f"error={value.error}")  # pragma: no cover
-
-                    if value.critical is not None:
-                        critical_expr_path = f"{step_action_base}.critical"
-                        if critical_expr_path in step_expressions:
-                            action_params.append(
-                                f"critical={step_expressions[critical_expr_path]}"
-                            )  # pragma: no cover
-                        elif isinstance(value.critical, list) and len(value.critical) == 1:
-                            action_params.append(
-                                f"critical={_literal_code(str(value.critical[0]))}"
-                            )
-                        else:
-                            action_params.append(f"critical={value.critical}")  # pragma: no cover
-
-                    if hasattr(value, "highest_only") and value.highest_only is not True:
-                        action_params.append(f"highest_only={value.highest_only}")
-                    actions_str = "pb.Actions(" + ", ".join(action_params) + ")"
-                    param_parts.append(f"actions={actions_str}")
+                    param_parts.append(f"actions={_actions_code(step_params['actions'])}")
                 else:
                     param_parts.append(f"actions={value}")
             elif key == "thresholds":
@@ -3295,7 +3241,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     # `Decimal("2.2")`) needs standard-library imports, which go first
     python_sources = [
         *step_expressions.values(),
-        *original_actions_expressions.values(),
+        *actions_expressions.values(),
         *bundle_sources,
         original_tbl_expression or "",
         original_reference_expression or "",
