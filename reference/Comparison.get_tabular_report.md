@@ -4,7 +4,7 @@ Get a tabular report of the comparison.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2636-L2737)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2637-L2738)
 
 ```python
 Comparison.get_tabular_report(
