@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -43,8 +44,10 @@ def _is_blank_value(value: Any) -> bool:
 
 def _slugify(label: Any) -> str:
     """Convert a human-readable label into a snake_case reason identifier."""
-    slug = re.sub(r"[^0-9a-zA-Z]+", "_", str(label).strip().lower()).strip("_")
-    return slug or "missing"
+    # Letters, their marks (e.g., accents) and digits of any script are kept
+    text = unicodedata.normalize("NFC", str(label)).lower()
+    slug = "".join(c if unicodedata.category(c)[0] in "LMN" else " " for c in text)
+    return "_".join(slug.split()) or "missing"
 
 
 @dataclass
