@@ -2961,10 +2961,7 @@ def test_object_date_column_type_mismatch_is_eval_error() -> None:
         }
     )
     validation = (
-        Validate(tbl)
-        .col_vals_gt(columns="d", value=5)
-        .col_vals_not_null(columns="d")
-        .interrogate()
+        Validate(tbl).col_vals_gt(columns="d", value=5).col_vals_not_null(columns="d").interrogate()
     )
 
     step = validation.validation_info[0]
