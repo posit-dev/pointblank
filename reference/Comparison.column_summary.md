@@ -4,7 +4,7 @@ Get a per-column summary of value mismatches.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2264-L2354)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2257-L2347)
 
 ```python
 Comparison.column_summary()
