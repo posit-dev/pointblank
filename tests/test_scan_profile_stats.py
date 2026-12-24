@@ -325,3 +325,34 @@ def test_pandas_large_ints_stay_exact_beside_a_null(dtype, low):
 
     assert data["min"].dropna().tolist() == [low]
     assert data["max"].dropna().tolist() == [low + 2]
+
+
+@pytest.mark.parametrize(
+    "dtypes",
+    [
+        # (pandas gives a whole quantile of a nullable integer column with a missing value as an
+        # integer)
+        {"a": "Int64", "b": "Float64"},
+        {"a": "float32", "b": "float64"},
+        {"a": "Float32", "b": "Float64"},
+    ],
+)
+def test_pandas_stats_of_mixed_number_types_stay_numbers(dtypes):
+    # a statistic whose type differed between the columns used to become unrounded text
+    df = pl.DataFrame({"a": [1, 2, 3, 4, 5, None], "b": [1.25, 2.5, 7.1, 3.3, 4.0, 9.9]})
+    scan = DataScan(df.to_pandas().astype(dtypes))
+    expected = DataScan(df).summary_data
+
+    for stat in ("mean", "std", "p05", "q_1", "median", "q_3", "p95", "iqr"):
+        assert scan.summary_data[stat].dtype == "float64"
+        assert scan.summary_data[stat].tolist() == pytest.approx(expected[stat].to_list())
+    assert "6.324" not in scan.get_tabular_report().as_raw_html()
+
+
+@pytest.mark.parametrize("dtypes", [("int32", "int64"), ("float32", "float64")])
+def test_pandas_bounds_of_mixed_number_types_stay_numbers(dtypes):
+    data = DataScan(pd.DataFrame({t: pd.Series([1, 2], dtype=t) for t in dtypes})).summary_data
+
+    assert data["min"].dtype == data["max"].dtype == dtypes[1]
+    assert data["min"].tolist() == [1, 1]
+    assert data["max"].tolist() == [2, 2]
