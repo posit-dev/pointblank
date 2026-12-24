@@ -1383,8 +1383,10 @@ def date_field(
     values with `nullable=True` and `null_probability=`.
 
     Dates are generated uniformly within the specified range. If no range is provided, the
-    default range is 2000-01-01 to 2030-12-31. Both `min_date=` and `max_date=` accept either
-    `datetime.date` objects or ISO 8601 date strings (e.g., `"2024-06-15"`).
+    default range is 2000-01-01 to 2030-12-31. If only one of the dates is given and it's outside
+    of that range, the range starts or ends at it and has the same length. Both `min_date=` and
+    `max_date=` accept either `datetime.date` objects or ISO 8601 date strings (e.g.,
+    `"2024-06-15"`).
 
     Parameters
     ----------
@@ -1601,8 +1603,10 @@ def datetime_field(
 
     Datetime values are generated uniformly (at second-level resolution) within the specified
     range. If no range is provided, the default range is 2000-01-01T00:00:00 to
-    2030-12-31T23:59:59. Both `min_date=` and `max_date=` accept `datetime` objects, `date`
-    objects (which are converted to datetimes at midnight), or ISO 8601 datetime strings.
+    2030-12-31T23:59:59. If only one of the datetimes is given and it's outside of that range, the
+    range starts or ends at it and has the same length. Both `min_date=` and `max_date=` accept
+    `datetime` objects, `date` objects (which are converted to datetimes at midnight), or ISO 8601
+    datetime strings.
 
     Parameters
     ----------
@@ -2043,9 +2047,10 @@ def duration_field(
     with `unique=True`, and introduce null values with `nullable=True` and `null_probability=`.
 
     Duration values are generated uniformly (at second-level resolution) within the specified
-    range. If no range is provided, the default range is 0 seconds to 30 days. Both
-    `min_duration=` and `max_duration=` accept `datetime.timedelta` objects or colon-separated
-    strings in `"HH:MM:SS"` or `"MM:SS"` format.
+    range. If no range is provided, the default range is 0 seconds to 30 days. If only one of the
+    durations is given and it's outside of that range, the range starts or ends at it and has the
+    same length. Both `min_duration=` and `max_duration=` accept `datetime.timedelta` objects or
+    colon-separated strings in `"HH:MM:SS"` or `"MM:SS"` format.
 
     Parameters
     ----------
