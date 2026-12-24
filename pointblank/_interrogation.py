@@ -381,7 +381,7 @@ class ConjointlyValidation:
         import polars as pl
 
         resolved = self._resolve_expressions(
-            lambda x: isinstance(x, (pl.Expr, pl.Series)), "to_polars_expr"
+            lambda x: isinstance(x, (pl.Expr, pl.Series)), "to_polars_expr", self.data_tbl
         )
 
         # Evaluate expressions to Series so they can be combined with any Series results

@@ -2181,18 +2181,16 @@ def test_is_not_null_operation_ibis(df_ibis):
     assert not has_nulls
 
 
-def test_and_operation_pandas_raises_error(df_pd):
-    # Test that logical AND raises ValueError for pandas
+def test_and_operation_pandas(df_pd):
     expr = (expr_col("a") > 5) & (expr_col("b") < 6)
-    with pytest.raises(ValueError):
-        df_pd[expr.to_pandas_expr(df_pd)]
+    result = expr.to_pandas_expr(df_pd)
+    assert result.tolist() == ((df_pd["a"] > 5) & (df_pd["b"] < 6)).tolist()
 
 
-def test_or_operation_pandas_raises_error(df_pd):
-    # Test that logical OR raises ValueError for pandas
+def test_or_operation_pandas(df_pd):
     expr = (expr_col("a") > 8) | (expr_col("b") < 1)
-    with pytest.raises(ValueError):
-        df_pd[expr.to_pandas_expr(df_pd)]
+    result = expr.to_pandas_expr(df_pd)
+    assert result.tolist() == ((df_pd["a"] > 8) | (df_pd["b"] < 1)).tolist()
 
 
 def test_ref_function():
@@ -2381,3 +2379,29 @@ def test_expr_col_all_operators_create_expressions():
     assert isinstance(a.is_not_null(), ColumnExpression)
     assert isinstance(a | expr_col("b"), ColumnExpression)
     assert isinstance(a & expr_col("b"), ColumnExpression)
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "polars-lazy", "pandas", "duckdb"])
+@pytest.mark.parametrize(
+    "expr, n_passed",
+    [
+        ((expr_col("a") > 1) & (expr_col("a") < 4), 2),
+        ((expr_col("a") == 1) | (expr_col("a") == 4), 2),
+        (expr_col("g") == "x", 3),  # (text that isn't the name of a column is a value)
+        (expr_col("a") > "b", 1),
+        ((expr_col("g") == "x") & (expr_col("a") > "b"), 1),
+    ],
+)
+def test_expr_col_in_conjointly_is_backend_agnostic(tbl_type, expr, n_passed):
+    df = pl.DataFrame({"a": [1, 2, 3, 4], "b": [2, 2, 2, 9], "g": ["x", "x", "x", "y"]})
+    tbl = {
+        "polars": lambda: df,
+        "polars-lazy": df.lazy,
+        "pandas": df.to_pandas,
+        "duckdb": lambda: ibis.memtable(df),
+    }[tbl_type]()
+
+    validation = Validate(tbl).conjointly(lambda _: expr).interrogate()
+
+    assert not validation.validation_info[0].eval_error
+    assert validation.n_passed(i=1, scalar=True) == n_passed
