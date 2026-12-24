@@ -2911,6 +2911,10 @@ def _interrogate_monotonic(
         # The tolerance is a float, and subtracting Decimals can overflow their precision (PyArrow)
         # or fail on Decimal objects (pandas)
         value_expr = value_expr.cast(nw.Float64)
+    elif tol != 0 and dtype.is_integer() and dtype != nw.Int64:
+        # The difference of two unsigned or narrow integers may not fit in their type: it wraps
+        # around on Polars and PyArrow (so a drop looks like a large rise) and is an error on DuckDB
+        value_expr = value_expr.cast(nw.Float64)
     elif dtype == nw.Duration and nw_tbl.implementation.is_pyarrow():
         # PyArrow can't take the maximum of a duration in the forward fill, but the durations of a
         # column share a unit, so their integer counts are in the same order
