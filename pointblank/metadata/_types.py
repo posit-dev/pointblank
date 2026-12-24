@@ -766,7 +766,8 @@ class MetadataImport:
 
         If there's a `primary_key` of several variables, a
         [`rows_distinct()`](`pointblank.Validate.rows_distinct`) step on all of them follows, since
-        it's the combination of their values that has to be unique.
+        it's the combination of their values that has to be unique. The step is left out when one
+        of the key's variables is `unique`, as the combination is then distinct already.
 
         The steps for `missing_values` check that the declared missing-value markers don't appear in
         the data, as when a file was read without converting markers like `"NA"` to nulls. The
@@ -1025,7 +1026,8 @@ class MetadataImport:
         """Get a text summary of the metadata.
 
         The summary gives the format, the source file, the dataset name, label and domain (when
-        known), and the numbers of variables and codelists. It then lists each variable with its
+        known), the numbers of variables and codelists, and the primary key (if there's one). It
+        then lists each variable with its
         dtype, its label, and its constraints: `required`, `unique`, the range, the number of
         allowed values, and the codelist. Printing a `MetadataImport` with `print()` shows the same
         summary.
@@ -1083,6 +1085,8 @@ class MetadataImport:
 
         lines.append(f"  Variables: {len(self.variables)}")
         lines.append(f"  Codelists: {len(self.codelists)}")
+        if self.primary_key:
+            lines.append(f"  Primary key: {', '.join(self.primary_key)}")
 
         # Show variable summary
         if self.variables:
