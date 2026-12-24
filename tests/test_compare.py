@@ -356,6 +356,42 @@ def test_values_compared_across_dtypes():
     assert cmp.column_mismatches == {"n": 1, "code": 1}
 
 
+@pytest.mark.parametrize("keys", ["id", None])
+@pytest.mark.parametrize("dtype", ["int32", "uint8"])
+def test_pandas_integers_of_different_widths_with_unmatched_rows(dtype, keys):
+    s = pd.DataFrame({"id": [1, 2, 3], "n": [10, 20, 30]})
+    t = pd.DataFrame({"id": [1, 2], "n": pd.Series([10, 21], dtype=dtype)})
+    counts = compare(s, t, keys=keys, schema="common").status_counts
+    assert counts == {"match": 1, "changed": 1, "missing": 1, "extra": 0, "dup_key": 0}
+    counts = compare(t, s, keys=keys, schema="common").status_counts
+    assert counts == {"match": 1, "changed": 1, "missing": 0, "extra": 1, "dup_key": 0}
+
+
+def test_pandas_integers_stay_exact_with_unmatched_rows():
+    # 2**53 and 2**53 + 1 are the same number as floats
+    big = 2**53
+    s = pd.DataFrame({"id": [1, 2], "n": [big + 1, 5]})
+    t = pd.DataFrame({"id": [1, 3], "n": [big, 6]})
+    cmp = compare(s, t, keys="id")
+    assert cmp.status_counts == {"match": 0, "changed": 1, "missing": 1, "extra": 1, "dup_key": 0}
+    assert _native_rows(cmp.rows("changed")) == [{"id": 1, "n_source": big + 1, "n_target": big}]
+
+    # A duplicated key doesn't take in the key next to it
+    s = pd.DataFrame({"id": [big, big, big + 1, 5], "n": [1, 1, 2, 3]})
+    t = pd.DataFrame({"id": [big, big + 1, 6], "n": [1, 2, 3]})
+    cmp = compare(s, t, keys="id")
+    assert cmp.status_counts == {"match": 1, "changed": 0, "missing": 1, "extra": 1, "dup_key": 2}
+
+
+def test_pandas_samples_keep_integers():
+    s = pd.DataFrame({"id": [1, 2], "n": [10, 20]})
+    t = pd.DataFrame({"id": [1, 3], "n": [10, 30]})
+    cmp = compare(s, t, keys="id")
+    for status in ("missing", "extra"):
+        assert all(pd.api.types.is_integer_dtype(d) for d in cmp.rows(status).dtypes)
+    assert json.loads(cmp.to_json())["samples"]["missing"] == [{"id": 2, "n": 20}]
+
+
 # ----------------------------------------------------------------------------------------------
 # Schema handling
 # ----------------------------------------------------------------------------------------------
