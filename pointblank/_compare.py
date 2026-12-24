@@ -2092,11 +2092,12 @@ class Comparison:
         n_s, n_t = nw.col(_N_SOURCE), nw.col(_N_TARGET)
         if self._joined is None:
             return _records_frame_like([], names + ["n_source", "n_target"])
+        # (rows are matched whole, so none are changed or have a duplicated key)
         cond = {
             "missing": n_s > n_t,
             "extra": n_t > n_s,
             "match": (n_s > 0) & (n_t > 0),
-        }.get(status, nw.lit(False))
+        }.get(status, n_s < 0)
         out = [
             nw.when(nw.col(f"__pb_mn_{i}"))
             .then(nw.lit(None, dtype=nw.String))
