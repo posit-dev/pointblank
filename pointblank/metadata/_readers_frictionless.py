@@ -97,6 +97,23 @@ def _parse_bound(
     return getattr(datetime, dtype.lower()).fromisoformat(text)
 
 
+def _parse_field_bound(
+    value: Any, dtype: str, format: str | None, field_name: str, constraint: str
+) -> float | datetime.date | datetime.time | None:
+    """The bound of a Frictionless field, with an error that says which one can't be read."""
+    try:
+        return _parse_bound(value, dtype, format)
+    except (TypeError, ValueError) as e:
+        if dtype in ("Date", "Datetime", "Time"):
+            expected = "a date or time in the ISO format, or in the field's `strptime()` format"
+        else:
+            expected = "a number"
+        raise ValueError(
+            f"The {constraint} {value!r} of the field '{field_name}' can't be read: it should "
+            f"be {expected}."
+        ) from e
+
+
 def _read_frictionless_metadata(
     path: Path,
     resource: str | int | None = None,
@@ -320,8 +337,8 @@ def _parse_frictionless_table_schema(
                 dtype=dtype,
                 required=required,
                 unique=unique,
-                min_val=_parse_bound(min_val, dtype, field_format),
-                max_val=_parse_bound(max_val, dtype, field_format),
+                min_val=_parse_field_bound(min_val, dtype, field_format, field_name, "minimum"),
+                max_val=_parse_field_bound(max_val, dtype, field_format, field_name, "maximum"),
                 min_length=min_length,
                 max_length=max_length,
                 pattern=pattern,
