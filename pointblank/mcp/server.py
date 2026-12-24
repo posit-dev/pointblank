@@ -7,6 +7,7 @@ import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import (
     Annotated,
     Any,
@@ -55,6 +56,10 @@ logger.info(f"Available DataFrame backends: pandas={HAS_PANDAS}, polars={HAS_POL
 class AppContext:
     loaded_dataframes: Dict[str, Any] = field(default_factory=dict)
     active_validators: Dict[str, pb.Validate] = field(default_factory=dict)
+    # The file each DataFrame was loaded from, and the file of each validator's DataFrame (for the
+    # Python code that reproduces a validation)
+    dataframe_paths: Dict[str, str] = field(default_factory=dict)
+    validator_paths: Dict[str, str] = field(default_factory=dict)
 
 
 @asynccontextmanager
@@ -63,6 +68,8 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[AppContext]:
     yield context
     context.loaded_dataframes.clear()
     context.active_validators.clear()
+    context.dataframe_paths.clear()
+    context.validator_paths.clear()
 
 
 # --- FastMCP Instance ---
@@ -177,6 +184,7 @@ async def load_dataframe(
         )
 
     app_ctx.loaded_dataframes[effective_df_id] = df
+    app_ctx.dataframe_paths[effective_df_id] = str(Path(input_path).resolve())
 
     shape = df.shape
     columns = list(df.columns)
@@ -278,6 +286,7 @@ async def delete_dataframe(
         raise ValueError(f"DataFrame ID '{df_id}' not found.")
 
     del app_ctx.loaded_dataframes[df_id]
+    app_ctx.dataframe_paths.pop(df_id, None)
 
     message = f"DataFrame '{df_id}' deleted successfully."
     await ctx.report_progress(100, 100, message)
@@ -391,6 +400,7 @@ async def delete_validator(
         raise ValueError(f"Validator ID '{validator_id}' not found.")
 
     del app_ctx.active_validators[validator_id]
+    app_ctx.validator_paths.pop(validator_id, None)
 
     message = f"Validator '{validator_id}' deleted successfully."
     await ctx.report_progress(100, 100, message)
@@ -458,6 +468,8 @@ def create_validator(
 
     validator_instance = pb.Validate(**validator_params)
     app_ctx.active_validators[effective_validator_id] = validator_instance
+    if df_id in app_ctx.dataframe_paths:
+        app_ctx.validator_paths[effective_validator_id] = app_ctx.dataframe_paths[df_id]
 
     return ValidatorInfo(validator_id=effective_validator_id)
 
@@ -699,7 +711,9 @@ async def interrogate_validator(
 
     python_code = "# Error generating Python code equivalent"
     try:
-        python_code = generate_python_code_for_validator(validator, validator_id)
+        python_code = generate_python_code_for_validator(
+            validator, validator_id, df_path=app_ctx.validator_paths.get(validator_id)
+        )
         await ctx.report_progress(75, 100, "Generated Python code equivalent")
     except Exception as code_error:
         logger.warning(f"Could not generate Python code: {code_error}")
