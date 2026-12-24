@@ -1067,6 +1067,22 @@ class TestFrictionlessTableSchema:
 
         assert export_metadata(meta)["fields"] == [field]
 
+    @pytest.mark.parametrize(
+        "field, expected",
+        [
+            ({"type": "date", "format": "any", "constraints": {"minimum": "02/01/2024"}}, "date"),
+            ({"type": "number", "constraints": {"maximum": "high"}}, "number"),
+        ],
+    )
+    def test_bound_that_cant_be_read(self, field, expected, tmp_path):
+        import json
+
+        path = tmp_path / "schema.json"
+        path.write_text(json.dumps({"fields": [{"name": "x", **field}]}))
+
+        with pytest.raises(ValueError, match=f"of the field 'x' can't be read.*{expected}"):
+            import_metadata(path)
+
     def test_primary_key_implies_required_unique(self, frictionless_table_schema):
         meta = import_metadata(frictionless_table_schema)
 
