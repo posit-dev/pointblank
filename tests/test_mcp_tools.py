@@ -770,12 +770,14 @@ class TestGeneratePythonCodeForValidator:
         import pointblank as pb
         from pointblank.mcp._utils import generate_python_code_for_validator
 
-        if suffix == ".xlsx":
-            pytest.importorskip("openpyxl")
         df = pd.DataFrame({"id": [1, 2, 3]})
         path = tmp_path / f"data{suffix}"
         if suffix == ".xlsx":
-            df.to_excel(path, index=False)
+            # (pandas raises an `ImportError` if openpyxl is missing or older than it supports)
+            try:
+                df.to_excel(path, index=False)
+            except ImportError as e:
+                pytest.skip(str(e))
         else:
             df.to_json(path, orient="records", lines=suffix == ".jsonl")
 
