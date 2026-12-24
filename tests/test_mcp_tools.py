@@ -773,9 +773,11 @@ class TestGeneratePythonCodeForValidator:
         df = pd.DataFrame({"id": [1, 2, 3]})
         path = tmp_path / f"data{suffix}"
         if suffix == ".xlsx":
-            # (pandas raises an `ImportError` if openpyxl is missing or older than it supports)
+            # (pandas raises an `ImportError` if openpyxl is missing or older than it supports; an
+            # old openpyxl can still write the file, but the generated code can't read it back)
             try:
                 df.to_excel(path, index=False)
+                pd.read_excel(path)
             except ImportError as e:
                 pytest.skip(str(e))
         else:
