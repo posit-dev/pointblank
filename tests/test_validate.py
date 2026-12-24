@@ -16390,7 +16390,8 @@ def _missing_vals_tbl_sectors(gt) -> dict[str, list[float]]:
 
 
 @pytest.mark.parametrize(
-    "tbl_type", ["polars", "polars_lazy", "pandas", "pandas_pyarrow", "pyarrow", "duckdb"]
+    "tbl_type",
+    ["polars", "polars_lazy", "pandas", "pandas_pyarrow", "pandas_masked", "pyarrow", "duckdb"],
 )
 def test_missing_vals_tbl_counts_nan_as_missing(tbl_type) -> None:
     # Ten rows give one row per sector; NaN in rows 2 and 5 and a null in row 3
@@ -16410,6 +16411,12 @@ def test_missing_vals_tbl_counts_nan_as_missing(tbl_type) -> None:
     elif tbl_type == "pandas_pyarrow":
         # (PyArrow-backed columns keep NaN apart from null)
         tbl = data.to_pandas(use_pyarrow_extension_array=True)
+    elif tbl_type == "pandas_masked":
+        # (so do masked `Float64` columns, given a mask and values with NaN)
+        tbl = data.to_pandas()
+        tbl["x"] = pd.arrays.FloatingArray(
+            data["x"].fill_null(0.0).to_numpy(), data["x"].is_null().to_numpy()
+        )
     elif tbl_type == "pyarrow":
         tbl = data.to_arrow()
     else:
