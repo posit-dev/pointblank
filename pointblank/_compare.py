@@ -2157,10 +2157,9 @@ class Comparison:
         columns = main.columns
         schema = dict(main.schema.items())
 
-        def null_of(col: str) -> Any:
-            return nw.lit(None).cast(schema[col]).alias(col)
-
-        # Rows that never entered the join: null keys (missing/extra) and duplicated keys
+        # Rows that never entered the join: null keys (missing/extra) and duplicated keys. They leave
+        # out the columns they have no value for, which the diagonal concatenation fills with nulls
+        # (casting a null literal fails, or gives `False`, on pandas' nullable and Arrow dtypes)
         extras = []
         if self._n_null_src:
             extras.append(
@@ -2169,10 +2168,7 @@ class Comparison:
                     nw.lit("missing").alias(_STATUS_OUT_COL),
                     *[
                         nw.col(spec.source).alias(c).cast(schema[c])
-                        if c.endswith("_source")
-                        else null_of(c)
-                        for spec in self._specs
-                        for c in (f"{spec.source}_source", f"{spec.source}_target")
+                        for spec, c in ((s, f"{s.source}_source") for s in self._specs)
                     ],
                 )
             )
@@ -2186,10 +2182,7 @@ class Comparison:
                     nw.lit("extra").alias(_STATUS_OUT_COL),
                     *[
                         nw.col(spec.target).alias(c).cast(schema[c])
-                        if c.endswith("_target")
-                        else null_of(c)
-                        for spec in self._specs
-                        for c in (f"{spec.source}_source", f"{spec.source}_target")
+                        for spec, c in ((s, f"{s.source}_target") for s in self._specs)
                     ],
                 )
             )
@@ -2198,7 +2191,6 @@ class Comparison:
                 self._dup_frame.select(
                     *[nw.col(k).cast(schema[k]) for k in self.keys],
                     nw.lit("dup_key").alias(_STATUS_OUT_COL),
-                    *[null_of(c) for c in columns[len(self.keys) + 1 :]],
                 )
             )
 
@@ -2206,7 +2198,8 @@ class Comparison:
         for extra in extras:
             if len(frame) >= limit:
                 break
-            frame = _concat_eager(frame, _collect(extra.select(columns).head(limit - len(frame))))
+            rows = _collect(extra.head(limit - len(frame)))
+            frame = nw.concat([frame, rows], how="diagonal").select(columns)
         return frame.to_native()
 
     def _target_pass_table(self) -> Any:
