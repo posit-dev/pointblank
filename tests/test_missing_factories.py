@@ -15,6 +15,12 @@ class TestSlugify:
             ("  spaced  ", "spaced"),
             (-99, "99"),
             ("", "missing"),
+            ("?!", "missing"),
+            ("Não sabe", "não_sabe"),
+            ("Refuse\u0301", "refus\u00e9"),
+            ("Не знаю", "не_знаю"),
+            ("拒绝回答", "拒绝回答"),
+            ("नहीं पता", "नहीं_पता"),
         ],
     )
     def test_slugify(self, label, expected):
@@ -68,6 +74,10 @@ class TestFromSas:
 
 
 class TestFromSpss:
+    def test_labels_in_other_scripts_keep_their_own_reasons(self):
+        spec = MissingSpec.from_spss([-8, -9], labels={-8: "Отказ", -9: "Не знаю"})
+        assert spec.reasons == {-8: "отказ", -9: "не_знаю"}
+
     def test_with_labels(self):
         spec = MissingSpec.from_spss(
             missing_values=[-99, -98], labels={-99: "Not asked", -98: "Refused"}
