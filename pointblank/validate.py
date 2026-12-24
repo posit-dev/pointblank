@@ -6425,7 +6425,27 @@ def _as_python_scalar(value: Any) -> Any:
     return value
 
 
-def _render_code_value(value: Any) -> str:
+def _as_segment_date(value: Any) -> Any:
+    """
+    Get the value of a segment with a pandas `Timestamp` as a `datetime`, and `None` for a value
+    that isn't a date or datetime.
+
+    A segment's value is compared with the column as it is, unlike a `value=` that can be given as
+    a string, so its date has to be written as a date and not as an ISO string.
+    """
+    if hasattr(value, "to_pydatetime"):
+        value = value.to_pydatetime(warn=False)
+    if type(value) not in (datetime.date, datetime.datetime):
+        return None
+    tzinfo = getattr(value, "tzinfo", None)
+    if tzinfo is not None and not isinstance(tzinfo, (datetime.timezone, ZoneInfo)):
+        # A zone such as one from pytz has no `repr()` that runs as code, so it's written at its UTC
+        # offset (as `to_yaml()` does)
+        value = value.astimezone(datetime.timezone(value.utcoffset()))
+    return value
+
+
+def _render_code_value(value: Any, in_segments: bool = False) -> str:
     """Render a single Python value as source code for `to_code()`."""
     value = _as_python_scalar(value)
     if isinstance(value, _UnserializablePlaceholder):
@@ -6443,6 +6463,8 @@ def _render_code_value(value: Any) -> str:
         return repr(value)
     if _is_zoned_datetime(value):
         return _render_zoned_datetime_code(value)
+    if in_segments and (segment_date := _as_segment_date(value)) is not None:
+        return repr(segment_date)
     if isinstance(value, (datetime.datetime, datetime.date)):
         return json.dumps(value.isoformat())
     if isinstance(value, decimal.Decimal):
@@ -6464,12 +6486,12 @@ def _render_code_value(value: Any) -> str:
     if isinstance(value, MissingSpec):
         return _missing_spec_to_code(value)
     if isinstance(value, Segment):
-        return f"pb.seg_group({_render_code_value(value.segments)})"
+        return f"pb.seg_group({_render_code_value(value.segments, in_segments)})"
     if isinstance(value, tuple):
-        inner = ", ".join(_render_code_value(v) for v in value)
+        inner = ", ".join(_render_code_value(v, in_segments) for v in value)
         return f"({inner},)" if len(value) == 1 else f"({inner})"
     if isinstance(value, list):
-        return "[" + ", ".join(_render_code_value(v) for v in value) + "]"
+        return "[" + ", ".join(_render_code_value(v, in_segments) for v in value) + "]"
     if isinstance(value, dict):
         # e.g., the `column_map=`, `tolerance=`, and `normalize=` settings of `tbl_match()`
         items = (f"{_render_code_value(k)}: {_render_code_value(v)}" for k, v in value.items())
@@ -6514,7 +6536,7 @@ def _render_zoned_datetime_code(value: datetime.datetime) -> str:
     return f"datetime.datetime({', '.join(args)})"
 
 
-def _code_value_imports(value: Any) -> set[str]:
+def _code_value_imports(value: Any, in_segments: bool = False) -> set[str]:
     """Get the imports needed by the code that `_render_code_value()` writes for a value."""
     value = _as_python_scalar(value)
     if _is_zoned_datetime(value):
@@ -6523,12 +6545,14 @@ def _code_value_imports(value: Any) -> set[str]:
         return {"from decimal import Decimal"}
     if isinstance(value, (datetime.time, datetime.timedelta)):
         return {"import datetime"}
+    if in_segments and _as_segment_date(value) is not None:
+        return {"import datetime"}
     if isinstance(value, Segment):
         value = value.segments
     if isinstance(value, dict):
         value = [*value.keys(), *value.values()]
     if isinstance(value, (list, tuple)):
-        return set().union(*(_code_value_imports(v) for v in value))
+        return set().union(*(_code_value_imports(v, in_segments) for v in value))
     return set()
 
 
@@ -6579,7 +6603,7 @@ def _render_step_code(method: str, params: dict[str, Any]) -> str:
         elif key in ("columns", "columns_subset"):
             parts.append(f"{key}={_render_columns_arg(value)}")
         else:
-            parts.append(f"{key}={_render_code_value(value)}")
+            parts.append(f"{key}={_render_code_value(value, in_segments=key == 'segments')}")
     return f"    .{method}(" + ", ".join(parts) + ")"
 
 
@@ -6666,7 +6690,7 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
     if isinstance(value, MissingSpec):
         return _missing_spec_to_yaml(value)
     if isinstance(value, Segment):
-        return {"python": f"pb.seg_group({_render_code_value(value.segments)})"}
+        return {"python": _render_code_value(value, in_segments=True)}
     if isinstance(value, tuple):
         return [_value_to_yaml(v, warnings_out) for v in value]
     if isinstance(value, list):
@@ -6690,6 +6714,15 @@ def _is_scorer_adapter(value: Any) -> bool:
     return isinstance(value, _Adapter) and value._is_literal()
 
 
+def _segment_value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
+    """Convert a value of a segment for `to_yaml()`, with its dates written as YAML dates."""
+    value = _as_python_scalar(value)
+    if isinstance(value, (list, tuple)):
+        return [_segment_value_to_yaml(v, warnings_out) for v in value]
+    segment_date = None if _is_zoned_datetime(value) else _as_segment_date(value)
+    return _value_to_yaml(value, warnings_out) if segment_date is None else segment_date
+
+
 def _segments_to_yaml(segments: Any, warnings_out: list[str]) -> Any:
     """Convert a `segments=` value for `to_yaml()`.
 
@@ -6699,7 +6732,7 @@ def _segments_to_yaml(segments: Any, warnings_out: list[str]) -> Any:
     """
     items = [segments] if isinstance(segments, (str, tuple)) else list(segments)
     result = [
-        item if isinstance(item, str) else [_value_to_yaml(v, warnings_out) for v in item]
+        item if isinstance(item, str) else [_segment_value_to_yaml(v, warnings_out) for v in item]
         for item in items
     ]
     return result[0] if isinstance(segments, str) else result
@@ -29673,7 +29706,9 @@ class Validate:
         # Values such as `Decimal("2.2")` and `datetime.time(9, 30)` need their own imports, which
         # go first as standard-library imports (`import datetime`, then `from decimal ...`)
         std_imports = sorted(
-            set().union(*(_code_value_imports(v) for _, params in steps for v in params.values())),
+            set().union(
+                *(_code_value_imports(v, k == "segments") for _, p in steps for k, v in p.items())
+            ),
             key=lambda line: (line.startswith("from "), line),
         )
 

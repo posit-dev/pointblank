@@ -1138,6 +1138,71 @@ def test_to_code_renders_seg_group(small_table):
     assert _results(rebuilt) == _results(validation.interrogate())
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_date_segments_roundtrip(tbl_type):
+    import datetime
+
+    import pandas as pd
+
+    jan_4, jan_9 = datetime.date(2016, 1, 4), datetime.date(2016, 1, 9)
+    data = load_dataset(dataset="small_table", tbl_type=tbl_type)
+    validation = (
+        Validate(data=data)
+        .col_vals_gt(columns="d", value=1000, segments=("date", jan_4))
+        .col_vals_gt(columns="d", value=1000, segments=["e", ("date", [jan_4, jan_9])])
+        .col_vals_gt(columns="d", value=1000, segments=("date", pb.seg_group([[jan_4], [jan_9]])))
+        .col_vals_gt(
+            columns="d", value=1000, segments=("date_time", pd.Timestamp("2016-01-04 11:00"))
+        )
+    )
+
+    # Segment values are compared with the column as they are, so a date stays a date
+    code = validation.to_code()
+    assert code.startswith("import datetime\n")
+    assert 'segments=("date", datetime.date(2016, 1, 4))' in code
+    rebuilt_code = _exec_code(code, data)
+    rebuilt_yaml = yaml_interrogate(validation.to_yaml(), set_tbl=data)
+
+    expected = _results(validation.interrogate())
+    assert not any(s.eval_error for s in validation.validation_info)
+    assert _results(rebuilt_code.interrogate()) == expected
+    assert _results(rebuilt_yaml) == expected
+
+
+@pytest.mark.parametrize("zone_type", ["pytz", "dateutil"])
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas"])
+def test_zoned_segments_roundtrip(zone_type, tbl_type):
+    import datetime
+
+    import polars as pl
+
+    if zone_type == "pytz":
+        new_york = pytest.importorskip("pytz").timezone("America/New_York")
+        jan_4 = new_york.localize(datetime.datetime(2016, 1, 4, 11, 0))
+    else:
+        new_york = pytest.importorskip("dateutil.tz").gettz("America/New_York")
+        jan_4 = datetime.datetime(2016, 1, 4, 11, 0, tzinfo=new_york)
+
+    data = load_dataset(dataset="small_table", tbl_type="polars").with_columns(
+        pl.col("date_time").dt.replace_time_zone("America/New_York")
+    )
+    data = data.to_pandas() if tbl_type == "pandas" else data
+    validation = Validate(data=data).col_vals_gt(
+        columns="d", value=1000, segments=("date_time", jan_4)
+    )
+
+    # A pytz or dateutil zone has no `repr()` that runs as code, so it's written at its UTC offset
+    code = validation.to_code()
+    assert "datetime.timezone(datetime.timedelta(days=-1, seconds=68400))" in code
+    rebuilt_code = _exec_code(code, data)
+    rebuilt_yaml = yaml_interrogate(validation.to_yaml(), set_tbl=data)
+
+    expected = _results(validation.interrogate())
+    assert not any(s.eval_error for s in validation.validation_info)
+    assert _results(rebuilt_code.interrogate()) == expected
+    assert _results(rebuilt_yaml) == expected
+
+
 # ─── Decimal, time, and timezone-aware values ────────────────────────────────────
 
 
