@@ -1338,6 +1338,33 @@ def test_to_code_writes_nonfinite_floats_and_numpy_scalars(typed_table):
     assert _results(namespace["validation"].interrogate()) == expected
 
 
+def test_to_code_keeps_text_outside_the_basic_plane():
+    # An emoji written as a JSON escape (a surrogate pair) isn't the same text in Python code
+    import polars as pl
+
+    data = pl.DataFrame({"mood 😀": ["😀", "é", "🎉"]})
+
+    def build(data):
+        return (
+            Validate(data=data, tbl_name="moods 😀", label="Moods 😀", owner="Team 🎉")
+            .col_vals_in_set(columns="mood 😀", set=["😀", "é"], brief="Known moods 😀")
+            .col_vals_eq(columns="mood 😀", value=pb.col("mood 😀"))
+            .rows_distinct(columns_subset=["mood 😀"])
+            .col_schema_match(schema=pb.Schema(columns=[("mood 😀", "String")]))
+        )
+
+    code = build(data).to_code()
+    assert 'set=["😀", "é"]' in code
+
+    rebuilt = _exec_code(code, data)
+    assert (rebuilt.tbl_name, rebuilt.label, rebuilt.owner) == ("moods 😀", "Moods 😀", "Team 🎉")
+    assert _step_signatures(rebuilt) == _step_signatures(build(data))
+    assert rebuilt.validation_info[0].brief == "Known moods 😀"
+
+    rebuilt.interrogate()
+    assert [step.n_failed for step in rebuilt.validation_info] == [1, 0, 0, 0]
+
+
 def test_to_yaml_writes_nonfinite_floats_and_numpy_scalars(typed_table):
     import yaml
 
