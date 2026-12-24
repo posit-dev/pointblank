@@ -4,7 +4,7 @@ Get the data that passed or failed the validation steps.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L31226-L31444)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L31210-L31428)
 
 ```python
 Validate.get_sundered_data(

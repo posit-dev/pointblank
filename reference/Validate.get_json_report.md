@@ -4,7 +4,7 @@ Get a report of the validation results as a JSON-formatted string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L31002-L31224)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L30986-L31208)
 
 ```python
 Validate.get_json_report(
@@ -141,8 +141,8 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-24T01:11:59.267+00:00",
-        "proc_duration_s": 0.006122,
+        "time_processed": "2026-12-24T03:51:23.799+00:00",
+        "proc_duration_s": 0.010621,
         "notes": null
     },
     {
@@ -170,8 +170,8 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-24T01:11:59.269+00:00",
-        "proc_duration_s": 0.002143,
+        "time_processed": "2026-12-24T03:51:23.803+00:00",
+        "proc_duration_s": 0.004364,
         "notes": null
     }
 ]

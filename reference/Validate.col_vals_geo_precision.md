@@ -4,7 +4,7 @@ Validate whether coordinates have enough decimals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20054-L20290)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20038-L20274)
 
 ```python
 Validate.col_vals_geo_precision(
