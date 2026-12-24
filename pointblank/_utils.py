@@ -484,6 +484,25 @@ _RESULT_COLUMNS = (
 )
 
 
+def _match_whole_pattern(pattern: str, search: bool = False) -> str:
+    """
+    Write a regular expression so that it's anchored to the whole value.
+
+    The `pattern` of a Frictionless field is an XML Schema regular expression, which has to match
+    the whole value, while `col_vals_regex()` finds a match anywhere in it. Without `search=`, the
+    pattern of a field is written for `col_vals_regex()`; with `search=True`, the pattern of a
+    `col_vals_regex()` step is written for a field. A pattern that already starts with `^` and ends
+    with `$` means the same in both, and is kept (but not one with a `|`, as in `^a|b$`).
+    """
+    if re.fullmatch(r"\^[^|]*(?<!\\)(?:\\\\)*\$", pattern):
+        return pattern
+    # Flags can only be given at the start of a pattern, so `(?i)a` goes in a group as `(?i:a)`
+    flags = re.match(r"\(\?([a-z]+)\)", pattern)
+    group = f"(?{flags[1]}:{pattern[flags.end() :]})" if flags else f"(?:{pattern})"
+    rest = r"[\s\S]*" if search else ""
+    return f"^{rest}{group}{rest}$"
+
+
 def _with_row_index(
     tbl: Any, name: str, ignore: tuple[str, ...] = ()
 ) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:

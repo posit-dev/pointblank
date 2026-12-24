@@ -545,6 +545,27 @@ def test_decimal_column_with_tolerance(tbl_type):
     assert _monotonic_counts(tbl, "col_vals_decreasing", increasing_tol=1) == (2, 3)
 
 
+# In `t` order the values go 5, 3, 4, 10, 2 (or 100, -100, -99, 120, -120): the drops to 3 and to
+# 2 are larger than the tolerance when increasing, and so is the rise to 10 when decreasing
+@pytest.mark.parametrize(
+    "values, dtype",
+    [
+        ([5, 3, 4, 10, 2], pl.UInt8),
+        ([5, 3, 4, 10, 2], pl.UInt32),
+        ([5, 3, 4, 10, 2], pl.UInt64),
+        ([100, -100, -99, 120, -120], pl.Int8),
+    ],
+    ids=["uint8", "uint32", "uint64", "int8"],
+)
+@pytest.mark.parametrize("tbl_type", ALL_TBL_TYPES)
+def test_integer_column_with_tolerance(tbl_type, values, dtype):
+    """The difference of two unsigned or narrow integers doesn't always fit in their type."""
+    tbl = _typed_test_table(tbl_type, values, dtype)
+
+    assert _monotonic_counts(tbl, "col_vals_increasing", decreasing_tol=1) == (3, 2)
+    assert _monotonic_counts(tbl, "col_vals_decreasing", increasing_tol=1) == (4, 1)
+
+
 def test_pandas_object_decimal_column():
     """Decimals in a pandas `object` column (as from `read_sql()`) are compared as they are."""
     tbl = pd.DataFrame({"x": pd.Series(DECIMALS, dtype=object)})

@@ -9,6 +9,7 @@ import json
 import warnings
 
 import ibis
+import narwhals as nw
 import pandas as pd
 import polars as pl
 import pytest
@@ -565,3 +566,34 @@ def test_positional_tbl_match_on_unordered_tables_uses_returned_order():
     # The public `compare()` asks for keys (or `order_by=`) instead
     with pytest.raises(ValueError, match="no defined row order"):
         pb.compare(b, a)
+
+
+@pytest.mark.parametrize("dtype_backend", ["numpy_nullable", "pyarrow"])
+@pytest.mark.parametrize("values", [[1, 2, 3, 4], [True, False, True, False]])
+def test_extract_of_null_and_duplicated_keys_on_nullable_pandas_dtypes(dtype_backend, values):
+    def make(keys, values):
+        df = pd.DataFrame({"id": keys, "value": values})
+        return df.convert_dtypes(dtype_backend=dtype_backend)
+
+    # `value` is only known on one side for the null keys, and on neither for the duplicated key
+    validation = (
+        pb.Validate(make(["a", "b", "b", None], values))
+        .tbl_match(make(["a", None], values[:2]), keys="id")
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert (step.n, step.n_passed) == (5, 1)
+
+    extract = nw.from_native(validation.get_data_extracts(i=1, frame=True))
+    rows = {
+        row["_status_"]: [
+            None if pd.isna(row[c]) else row[c] for c in ("value_source", "value_target")
+        ]
+        for row in extract.rows(named=True)
+    }
+    assert rows == {
+        "missing": [values[1], None],
+        "extra": [None, values[3]],
+        "dup_key": [None, None],
+    }

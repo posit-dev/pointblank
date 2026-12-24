@@ -7,7 +7,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from numbers import Integral
+from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, cast, ClassVar
 
 import narwhals as nw
@@ -265,18 +265,27 @@ def _distribution_stats(col: Frame) -> list[Stat]:
             },
         )
 
-    summarized = _as_physical(res).to_dict()
+    summarized = {name: ser.item() for name, ser in _as_physical(res).to_dict().items()}
+
+    # pandas gives NumPy numbers of the column's own type (e.g., `float32`), and whole quantiles of a
+    # nullable integer column as integers. `as_dataframe()` turns a statistic whose types differ
+    # between columns into text, so these become plain numbers, as on the other backends.
+    for name, val in summarized.items():
+        if isinstance(val, Real):
+            val = val.item() if hasattr(val, "item") else val
+            summarized[name] = val if name in ("_min", "_max") else float(val)
+
     return [
-        MeanStat(summarized["_mean"].item()),
-        MedianStat(summarized["_median"].item()),
-        StdStat(summarized["_std"].item()),
-        MinStat(summarized["_min"].item()),
-        MaxStat(summarized["_max"].item()),
-        P05Stat(summarized["_p_05"].item()),
-        Q1Stat(summarized["_q_1"].item()),
-        Q3Stat(summarized["_q_3"].item()),
-        P95Stat(summarized["_p_95"].item()),
-        IQRStat(summarized["_iqr"].item()),
+        MeanStat(summarized["_mean"]),
+        MedianStat(summarized["_median"]),
+        StdStat(summarized["_std"]),
+        MinStat(summarized["_min"]),
+        MaxStat(summarized["_max"]),
+        P05Stat(summarized["_p_05"]),
+        Q1Stat(summarized["_q_1"]),
+        Q3Stat(summarized["_q_3"]),
+        P95Stat(summarized["_p_95"]),
+        IQRStat(summarized["_iqr"]),
     ]
 
 

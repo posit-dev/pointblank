@@ -245,7 +245,7 @@ with explicit support for column types, constraints, and primary/foreign keys.
 | `constraints.minimum` / `maximum` | `~~pointblank.Validate.col_vals_ge()` / `~~pointblank.Validate.col_vals_le()` |
 | `constraints.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `constraints.enum` | `~~pointblank.Validate.col_vals_in_set()` |
-| `constraints.pattern` | `~~pointblank.Validate.col_vals_regex()` |
+| `constraints.pattern` | `~~pointblank.Validate.col_vals_regex()`, with the pattern anchored to the whole value |
 | `primaryKey` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
 | `foreignKeys` | ⚠ Warning (cross-table not yet supported) |
 

@@ -5574,7 +5574,7 @@ def _exec_yaml_to_python(yaml_content: str) -> Validate:
 
     # Execute the generated code: split imports from expression
     # The code has imports on top, then a blank line, then a parenthesized expression
-    parts = code.split("\n\n", 1)
+    parts = code.rsplit("\n\n", 1)
     imports_section = parts[0]
     expression_section = parts[1] if len(parts) > 1 else ""
 
@@ -6287,6 +6287,32 @@ def test_yaml_decimal_and_time_values_without_allow_python():
 
     code = yaml_to_python(yaml_content)
     assert code.startswith("```python\nimport datetime\nfrom decimal import Decimal\n\n")
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        "col_vals_gt: {columns: date, value: 2016-10-12}",
+        "col_vals_between: {columns: date, left: 2016-01-04, right: 2016-01-20}",
+        "col_vals_gt: {columns: date_time, value: 2016-01-04T10:00:00}",
+        "col_vals_gt: {columns: date_time, value: 2016-01-04T10:00:00Z}",
+        "col_vals_gt: {columns: date_time, value: 2016-01-04T10:00:00.5-05:00}",
+        "col_vals_gt: {columns: d, value: 100, segments: [[date, [2016-01-04, 2016-01-09]]]}",
+        "col_vals_gt: {columns: d, value: 100, segments: !!pairs [{date: 2016-01-04}]}",
+        "data_freshness: {column: date_time, max_age: 1 day, reference_time: 2016-01-31 12:00:00}",
+        "col_pct_missing: {columns: date, missing: {reasons: {2016-01-04: x}}, max_pct: 0.5}",
+    ],
+)
+def test_yaml_to_python_writes_yaml_dates(step):
+    yaml_content = f"tbl: small_table\nsteps:\n  - {step}\n"
+
+    def outcome(validation):
+        return [
+            (info.values, info.segments, info.n_passed, info.n_failed, info.eval_error)
+            for info in validation.validation_info
+        ]
+
+    assert outcome(_exec_yaml_to_python(yaml_content)) == outcome(yaml_interrogate(yaml_content))
 
 
 def test_yaml_value_constructors_in_allowed_python():

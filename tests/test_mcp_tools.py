@@ -736,6 +736,62 @@ class TestGeneratePythonCodeForValidator:
         assert "col_vals_in_set" in code
         assert "col_vals_regex" in code
 
+    def test_code_reproduces_the_validation(self, tmp_path):
+        import pandas as pd
+        import pointblank as pb
+        from pointblank.mcp._utils import generate_python_code_for_validator
+
+        df = pd.DataFrame({"id": [1, 1, 3], "driver's age": [None, 20, 30]})
+        path = tmp_path / "data.csv"
+        df.to_csv(path, index=False)
+
+        v = (
+            pb.Validate(df, thresholds=pb.Thresholds(warning=0.5))
+            .col_vals_gt(columns="driver's age", value=25, na_pass=True)
+            .col_vals_eq(columns="id", value=1)
+            .rows_distinct(columns_subset="id")
+            .row_count_match(count=3)
+            .interrogate()
+        )
+        namespace = {}
+        exec(generate_python_code_for_validator(v, "v1", df_path=str(path)), namespace)
+        again = namespace["validation"]
+
+        # The code has every step, with its arguments and the thresholds
+        assert [step.assertion_type for step in again.validation_info] == [
+            step.assertion_type for step in v.validation_info
+        ]
+        assert again.n_failed() == v.n_failed() == {1: 1, 2: 1, 3: 2, 4: 0}
+        assert again.warning() == v.warning()
+
+    @pytest.mark.parametrize("suffix", [".xlsx", ".json", ".jsonl"])
+    def test_code_reads_a_file_that_validate_cannot(self, tmp_path, suffix):
+        import pandas as pd
+        import pointblank as pb
+        from pointblank.mcp._utils import generate_python_code_for_validator
+
+        df = pd.DataFrame({"id": [1, 2, 3]})
+        path = tmp_path / f"data{suffix}"
+        if suffix == ".xlsx":
+            # (pandas raises an `ImportError` if openpyxl is missing or older than it supports; an
+            # old openpyxl can still write the file, but the generated code can't read it back)
+            try:
+                df.to_excel(path, index=False)
+                pd.read_excel(path)
+            except ImportError as e:
+                pytest.skip(str(e))
+        else:
+            df.to_json(path, orient="records", lines=suffix == ".jsonl")
+
+        # (`Validate()` only reads CSV and Parquet files from a path, so pandas reads the others)
+        v = pb.Validate(df).col_vals_gt(columns="id", value=1).interrogate()
+        code = generate_python_code_for_validator(v, "v1", df_path=str(path))
+        assert "import pandas as pd" in code
+
+        namespace = {}
+        exec(code.replace("validation.get_tabular_report()", ""), namespace)
+        assert namespace["validation"].n_failed() == {1: 1}
+
 
 class TestGetAvailableBackends:
     def test_returns_list_with_pandas(self):
