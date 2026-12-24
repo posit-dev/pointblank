@@ -4,7 +4,7 @@ A single validation step, stored as data.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L19-L349)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L19-L353)
 
 ```python
 Step(
@@ -282,7 +282,7 @@ Create a step from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L264-L349)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L264-L353)
 
 ```python
 from_dict(data)
