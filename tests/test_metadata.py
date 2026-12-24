@@ -1442,6 +1442,25 @@ class TestFrictionlessExport:
             ]
             assert plan.validation_info[1].n_failed == 2
 
+    def test_primary_key_with_a_unique_column_not_checked_again(self, tmp_path):
+        """Two unique columns exported as a key aren't checked a third time when read back."""
+        import polars as pl
+        from pointblank.metadata._export import export_metadata
+
+        variables = [
+            VariableMetadata(name=name, dtype="Int64", required=True, unique=True)
+            for name in ("a", "b")
+        ]
+        meta = MetadataImport(source_format="test", variables=variables)
+        export_metadata(meta, destination=tmp_path / "exported.json")
+        meta = import_metadata(tmp_path / "exported.json")
+        assert meta.primary_key == ["a", "b"]
+
+        plan = meta.to_validate(data=pl.DataFrame({"a": [1, 2], "b": [1, 2]}))
+        steps = [(info.assertion_type, info.column) for info in plan.validation_info]
+        assert steps.count(("rows_distinct", ["a", "b"])) == 0
+        assert "  Primary key: a, b" in meta.summary().splitlines()
+
     def test_export_to_file(self, tmp_path):
         import json
         from pointblank.metadata._export import export_metadata
