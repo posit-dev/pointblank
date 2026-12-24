@@ -761,14 +761,8 @@ def _reconcile(
         if count_rows:
             exprs.append(nw.len().alias("n_rows"))
         if keys_list:
-            totals = frame.group_by(keys_list).agg(*exprs)
-        else:
-            totals = frame.select(*exprs).with_columns(nw.lit("all").alias(_TOTAL_KEY))
-        counts = ["n_rows"] if count_rows else [f"{m}_count" for m in plan if "count" in plan[m]]
-        if counts:
-            # Polars counts in unsigned integers, where 5 - 6 isn't -1 (as a tolerance needs)
-            totals = totals.with_columns(*[nw.col(n).cast(nw.Int64) for n in counts])
-        return totals
+            return frame.group_by(keys_list).agg(*exprs)
+        return frame.select(*exprs).with_columns(nw.lit("all").alias(_TOTAL_KEY))
 
     # Tolerances are given per measure; apply them to each of the measure's aggregates
     agg_tolerance = tolerance
@@ -3319,7 +3313,9 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
             bound = nw.lit(float(spec.atol or 0.0))
             if spec.rtol:
                 bound = bound + nw.lit(float(spec.rtol)) * a.abs()
-            within = (a - b).abs() <= bound
+            # (`|a - b|` as the larger minus the smaller, since `a - b` wraps around for unsigned
+            # integers when `a < b`)
+            within = nw.when(a >= b).then(a - b).otherwise(b - a) <= bound
             if spec.rtol:
                 # (An infinite source value would make the bound infinite, matching any value)
                 within = within & (a.abs() <= nw.lit(sys.float_info.max))

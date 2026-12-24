@@ -274,6 +274,19 @@ def test_numeric_tolerance(tolerance, n_changed):
     assert compare(s, t, keys="id", tolerance=tolerance).n_changed == n_changed
 
 
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow"])
+@pytest.mark.parametrize("dtype", [pl.UInt8, pl.UInt32, pl.UInt64])
+@pytest.mark.parametrize("tolerance, n_changed", [(1, 1), (2, 0), ({"rtol": 0.25}, 0)])
+def test_numeric_tolerance_with_unsigned_integers(backend, dtype, tolerance, n_changed):
+    # `a - b` wraps around (or overflows) for unsigned integers when a source value is the smaller
+    def make(values, name):
+        df = pl.DataFrame({"id": [1, 2], "v": pl.Series(values, dtype=dtype)})
+        return df.to_arrow() if backend == "pyarrow" else _make(backend, df.to_dict(), name)
+
+    s, t = make([5, 9], "s_unsigned"), make([6, 7], "t_unsigned")
+    assert compare(s, t, keys="id", tolerance=tolerance).n_changed == n_changed
+
+
 def test_global_tolerance_skips_non_numeric_columns():
     s = pl.DataFrame({"id": [1], "v": [1.0], "s": ["a"]})
     t = pl.DataFrame({"id": [1], "v": [1.2], "s": ["b"]})
