@@ -1590,15 +1590,22 @@ def interrogate_between(
         pb_is_good_4=nw.lit(na_pass),  # Pass if any Null in lb, val, or ub
     )
 
-    if inclusive[0]:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) >= low_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) > low_val)
+    # (a pandas object column gets past `_check_comparable()`, see `_interrogate_comparison_base()`)
+    try:
+        if inclusive[0]:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) >= low_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) > low_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, low)) from e
 
-    if inclusive[1]:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) <= high_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) < high_val)
+    try:
+        if inclusive[1]:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) <= high_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) < high_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, high)) from e
 
     # A missing value or bound fails both comparisons, so only `na_pass=` decides the row
     # (`NaN` is greater than every number on Polars and DuckDB, so `x <= NaN` would be `True`)
@@ -1679,15 +1686,22 @@ def interrogate_outside(
 
     # Note: Logic is inverted for "outside"; when inclusive[0] is True,
     # we want values < low_val (not <= low_val) to be "outside"
-    if inclusive[0]:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) < low_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) <= low_val)
+    # (a pandas object column gets past `_check_comparable()`, see `_interrogate_comparison_base()`)
+    try:
+        if inclusive[0]:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) < low_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) <= low_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, low)) from e
 
-    if inclusive[1]:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) > high_val)
-    else:
-        result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) >= high_val)
+    try:
+        if inclusive[1]:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) > high_val)
+        else:
+            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) >= high_val)
+    except TypeError as e:
+        raise StepEvaluationError(_not_comparable_note(nw_tbl, column, high)) from e
 
     # A missing value or bound fails both comparisons, so only `na_pass=` decides the row
     # (`NaN` is greater than every number on Polars and DuckDB, so `x <= NaN` would be `True`)
@@ -1788,6 +1802,19 @@ def _check_comparable(nw_tbl: Any, column: str, compare: Any) -> None:
         raise StepEvaluationError(
             f"Column '{column}' ({schema[column]}) can't be compared with {other}."
         )
+
+
+def _not_comparable_note(nw_tbl: Any, column: str, compare: Any) -> str:
+    """Describe a comparison the backend refused, the way `_check_comparable()` words it."""
+    try:
+        dtype = nw_tbl.collect_schema()[column]
+    except Exception:  # pragma: no cover  # the column is known to be in the table
+        dtype = "unknown"
+    if isinstance(compare, Column):
+        other = f"column '{compare.exprs}'"
+    else:
+        other = f"the value {compare!r}"
+    return f"Column '{column}' ({dtype}) can't be compared with {other}."
 
 
 def _check_set_comparable(nw_tbl: Any, column: str, set_values: Any) -> None:
@@ -3082,11 +3109,19 @@ def _interrogate_comparison_base(
 
     # A missing value on either side passes only with `na_pass=True`; the comparison itself is
     # only used where both values are present (with NumPy-backed pandas, `x != NaN` is True)
-    result_tbl = eval_tbl.with_columns(
-        pb_is_good_1=column_missing & na_pass,
-        pb_is_good_2=compare_missing & na_pass,
-        pb_is_good_3=comparison & ~column_missing & ~compare_missing,
-    )
+    try:
+        result_tbl = eval_tbl.with_columns(
+            pb_is_good_1=column_missing & na_pass,
+            pb_is_good_2=compare_missing & na_pass,
+            pb_is_good_3=comparison & ~column_missing & ~compare_missing,
+        )
+    except TypeError as e:
+        # `_check_comparable()` classifies columns by their dtype, so a pandas object column of
+        # dates (which is what a column built from `datetime.date` values with a missing value
+        # is) gets past it and pandas raises a bare `TypeError` on the comparison. The other
+        # backends refuse the same comparison, and a step that can't be evaluated should be
+        # recorded as such instead of stopping the whole interrogation.
+        raise StepEvaluationError(_not_comparable_note(eval_tbl, column, compare)) from e
 
     result_tbl = result_tbl.with_columns(
         pb_is_good_3=(
