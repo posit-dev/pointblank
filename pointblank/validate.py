@@ -222,6 +222,7 @@ from pointblank.column import (
     ColumnSelector,
     ColumnSelectorNarwhals,
     ReferenceColumn,
+    _selector_has_code,
     _selector_to_code,
     col,
 )
@@ -5768,10 +5769,14 @@ def _validation_info_to_step(
         if isinstance(helper, (ListColumn, GeoPoint)):
             params[key] = helper
             return
-        # So is a selector such as `pb.starts_with()`, but not a Narwhals one, which doesn't keep
-        # the arguments it was made with
+        # So is a selector such as `pb.starts_with()`, but not a Narwhals one (or one combined with
+        # a Narwhals one), which doesn't keep the arguments it was made with
         selector = helper.exprs if isinstance(helper, Column) else helper
-        if isinstance(selector, ColumnSelector) and not keep_objects:
+        if (
+            isinstance(selector, ColumnSelector)
+            and _selector_has_code(selector)
+            and not keep_objects
+        ):
             params[key] = selector
             return
         if isinstance(column, (list, tuple)):
