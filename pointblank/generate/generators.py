@@ -60,6 +60,27 @@ def _derive_seed(seed: int | None, *parts: str) -> int | None:
     return random.Random(":".join([str(seed), *parts])).getrandbits(32)
 
 
+def _fill_bounds(low: Any, high: Any, default_low: Any, default_high: Any) -> tuple[Any, Any]:
+    """
+    Fill in the bounds that are `None` with the default ones. If the only given bound is outside of
+    the default range, the other one is as far from it as the default range is long.
+    """
+    length = default_high - default_low
+    try:
+        if low is None:
+            low = default_low if high is None or high >= default_low else high - length
+        if high is None:
+            high = default_high if low <= default_high else low + length
+    except OverflowError:
+        # The type has no values that far (e.g., dates after the year 9999)
+        given = low if high is None else high
+        end = type(given).max if high is None else type(given).min
+        if isinstance(given, datetime):
+            end = end.replace(tzinfo=given.tzinfo)
+        low, high = (given, end) if high is None else (end, given)
+    return low, high
+
+
 def _generate_integer(field: Field, rng: random.Random, generator: Any | None = None) -> int:
     """Generate a random integer value respecting field constraints."""
     dtype_min, dtype_max = INTEGER_BOUNDS.get(field.dtype, (-(2**63), 2**63 - 1))
@@ -108,8 +129,7 @@ def _generate_float(field: Field, rng: random.Random, generator: Any | None = No
     max_val = getattr(field, "max_val", None)
     precision = getattr(field, "precision", None)
 
-    min_val = min_val if min_val is not None else -1e10
-    max_val = max_val if max_val is not None else 1e10
+    min_val, max_val = _fill_bounds(min_val, max_val, -1e10, 1e10)
 
     value = rng.uniform(float(min_val), float(max_val))
 
@@ -138,10 +158,9 @@ def _generate_string(
     # Otherwise generate random alphanumeric string
     min_length = getattr(field, "min_length", None)
     max_length = getattr(field, "max_length", None)
-    min_len = min_length if min_length is not None else 1
-    max_len = max_length if max_length is not None else 20
+    min_len, max_len = _fill_bounds(min_length, max_length, 1, 20)
 
-    length = rng.randint(min_len, max_len)
+    length = rng.randint(max(min_len, 0), max_len)
     chars = string.ascii_letters + string.digits
     return "".join(rng.choice(chars) for _ in range(length))
 
@@ -238,20 +257,18 @@ def _generate_date(field: Field, rng: random.Random, generator: Any | None = Non
     min_date = getattr(field, "min_date", None)
     max_date = getattr(field, "max_date", None)
 
-    # Default date range
-    if min_date is None:
-        min_date = date(2000, 1, 1)
-    elif isinstance(min_date, str):
+    if isinstance(min_date, str):
         min_date = date.fromisoformat(min_date)
     elif isinstance(min_date, datetime):
         min_date = min_date.date()
 
-    if max_date is None:
-        max_date = date(2030, 12, 31)
-    elif isinstance(max_date, str):
+    if isinstance(max_date, str):
         max_date = date.fromisoformat(max_date)
     elif isinstance(max_date, datetime):
         max_date = max_date.date()
+
+    # Default date range
+    min_date, max_date = _fill_bounds(min_date, max_date, date(2000, 1, 1), date(2030, 12, 31))
 
     days_between = (max_date - min_date).days
     random_days = rng.randint(0, max(0, days_between))
@@ -263,24 +280,28 @@ def _generate_datetime(field: Field, rng: random.Random, generator: Any | None =
     min_date = getattr(field, "min_date", None)
     max_date = getattr(field, "max_date", None)
 
-    # Default datetime range
-    if min_date is None:
-        min_dt = datetime(2000, 1, 1, 0, 0, 0)
-    elif isinstance(min_date, str):
+    if isinstance(min_date, str):
         min_dt = datetime.fromisoformat(min_date)
     elif isinstance(min_date, date) and not isinstance(min_date, datetime):
         min_dt = datetime.combine(min_date, datetime.min.time())
     else:
         min_dt = min_date
 
-    if max_date is None:
-        max_dt = datetime(2030, 12, 31, 23, 59, 59)
-    elif isinstance(max_date, str):
+    if isinstance(max_date, str):
         max_dt = datetime.fromisoformat(max_date)
     elif isinstance(max_date, date) and not isinstance(max_date, datetime):
         max_dt = datetime.combine(max_date, datetime.max.time())
     else:
         max_dt = max_date
+
+    # Default datetime range (in the time zone of the given bound, if it has one)
+    tz = next((dt.tzinfo for dt in (min_dt, max_dt) if dt is not None), None)
+    min_dt, max_dt = _fill_bounds(
+        min_dt,
+        max_dt,
+        datetime(2000, 1, 1, 0, 0, 0, tzinfo=tz),
+        datetime(2030, 12, 31, 23, 59, 59, tzinfo=tz),
+    )
 
     seconds_between = int((max_dt - min_dt).total_seconds())
     random_seconds = rng.randint(0, max(0, seconds_between))
@@ -293,9 +314,7 @@ def _generate_duration(field: Field, rng: random.Random, generator: Any | None =
     max_duration = getattr(field, "max_duration", None)
 
     # Parse min_duration
-    if min_duration is None:
-        min_d = timedelta(seconds=0)
-    elif isinstance(min_duration, str):
+    if isinstance(min_duration, str):
         # Parse "HH:MM:SS" format
         parts = min_duration.split(":")
         if len(parts) == 3:
@@ -310,9 +329,7 @@ def _generate_duration(field: Field, rng: random.Random, generator: Any | None =
         min_d = min_duration
 
     # Parse max_duration
-    if max_duration is None:
-        max_d = timedelta(days=30)  # Default: 30 days
-    elif isinstance(max_duration, str):
+    if isinstance(max_duration, str):
         # Parse "HH:MM:SS" format
         parts = max_duration.split(":")
         if len(parts) == 3:
@@ -325,6 +342,9 @@ def _generate_duration(field: Field, rng: random.Random, generator: Any | None =
             max_d = timedelta(days=30)
     else:
         max_d = max_duration
+
+    # Default duration range
+    min_d, max_d = _fill_bounds(min_d, max_d, timedelta(seconds=0), timedelta(days=30))
 
     # Generate random duration within range
     min_seconds = int(min_d.total_seconds())

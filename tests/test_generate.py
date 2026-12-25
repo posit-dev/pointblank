@@ -1,7 +1,7 @@
 import os
 
 import pytest
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 from pointblank.countries import COUNTRIES_WITH_FULL_DATA, _transliterate_to_ascii
 from pointblank.field import (
@@ -399,6 +399,73 @@ class TestGenerateColumnDuration:
 
         for v in values:
             assert min_dur <= v <= max_dur
+
+
+class TestGenerateColumnSingleBound:
+    """Tests for columns with only one bound."""
+
+    @pytest.mark.parametrize(
+        "field, low, high",
+        [
+            (float_field(min_val=5e10), 5e10, None),
+            (float_field(max_val=-5e10), None, -5e10),
+            (date_field(min_date="2035-01-01"), date(2035, 1, 1), None),
+            (date_field(max_date="1990-12-31"), None, date(1990, 12, 31)),
+            (datetime_field(min_date="2035-01-01"), datetime(2035, 1, 1), None),
+            (datetime_field(max_date="1990-12-31T12:00:00"), None, datetime(1990, 12, 31, 12)),
+            (duration_field(min_duration=timedelta(days=60)), timedelta(days=60), None),
+            (duration_field(max_duration=timedelta(days=-1)), None, timedelta(days=-1)),
+        ],
+    )
+    def test_bound_outside_of_default_range(self, field, low, high):
+        """Test that values follow a bound outside of the default range."""
+        values = generate_column(field, GeneratorConfig(n=100, seed=23))
+
+        assert low is None or min(values) >= low
+        assert high is None or max(values) <= high
+        assert len(set(values)) > 90
+
+    def test_bound_near_the_last_date(self):
+        """Test that the range ends at the last date if the bound is close to it."""
+        values = generate_column(date_field(min_date="9999-12-01"), GeneratorConfig(n=100, seed=23))
+
+        assert min(values) >= date(9999, 12, 1)
+        assert len(set(values)) > 1
+
+    def test_bound_with_time_zone(self):
+        """Test that the default bound is in the time zone of the given one."""
+        low = datetime(2024, 1, 1, tzinfo=timezone.utc)
+        values = generate_column(datetime_field(min_date=low), GeneratorConfig(n=100, seed=23))
+
+        assert min(values) >= low
+        assert max(values) <= datetime(2030, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+
+    @pytest.mark.parametrize("bound", ["min_date", "max_date"])
+    def test_bound_with_time_zone_near_the_end_of_the_range(self, bound):
+        """Test that the range ends at the first or last datetime in the time zone of the bound."""
+        tz = timezone(timedelta(hours=9))
+        given = (
+            datetime(9999, 12, 1, tzinfo=tz)
+            if bound == "min_date"
+            else datetime(1, 2, 1, tzinfo=tz)
+        )
+        values = generate_column(datetime_field(**{bound: given}), GeneratorConfig(n=100, seed=23))
+
+        assert (
+            all(v >= given for v in values)
+            if bound == "min_date"
+            else all(v <= given for v in values)
+        )
+        assert len(set(values)) > 90
+
+    @pytest.mark.parametrize(
+        "kwargs, low, high", [({"min_length": 30}, 30, 49), ({"max_length": 0}, 0, 0)]
+    )
+    def test_string_length_outside_of_default_range(self, kwargs, low, high):
+        """Test that a single string length outside of 1 to 20 is the end of the range."""
+        values = generate_column(string_field(**kwargs), GeneratorConfig(n=100, seed=23))
+
+        assert low <= min(map(len, values)) and max(map(len, values)) <= high
 
 
 class TestGenerateColumnUnique:
