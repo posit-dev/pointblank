@@ -1392,6 +1392,75 @@ class TestFrictionlessExport:
         result = export_metadata(meta, format="frictionless")
         assert result["primaryKey"] == "id"
 
+    @pytest.mark.parametrize("format", ["frictionless", "csvw"])
+    def test_primary_key_of_several_columns(self, format, tmp_path):
+        """The values of the key columns are distinct together, not in each column."""
+        import json
+        import polars as pl
+        from pointblank.metadata._export import export_metadata
+
+        key = ["station", "hour"]
+        if format == "frictionless":
+            doc = {"fields": [{"name": name, "type": "string"} for name in key]}
+            doc["primaryKey"] = key
+        else:
+            columns = [{"name": name, "datatype": "string"} for name in key]
+            doc = {"url": "obs.csv", "tableSchema": {"columns": columns, "primaryKey": key}}
+        path = tmp_path / "schema.json"
+        path.write_text(json.dumps(doc))
+
+        meta = import_metadata(path, format=format)
+        assert [(var.required, var.unique) for var in meta.variables] == [(True, False)] * 2
+
+        obs = pl.DataFrame({"station": ["a", "a", "b", "b"], "hour": ["1", "2", "1", "2"]})
+        assert meta.to_validate(data=obs).interrogate().all_passed()
+
+        repeated = pl.concat([obs, obs.head(1)])
+        validation = meta.to_validate(data=repeated).interrogate()
+        steps = [info for info in validation.validation_info if not info.all_passed]
+        assert [(info.column, info.n_failed) for info in steps] == [(key, 2)]
+
+        # A field that's not unique on its own isn't exported as unique
+        result = export_metadata(meta, destination=tmp_path / "exported.json")
+        assert result["primaryKey"] == key
+        assert all(field["constraints"] == {"required": True} for field in result["fields"])
+        assert import_metadata(tmp_path / "exported.json").primary_key == key
+
+    def test_primary_key_of_one_column_checked_once(self):
+        import polars as pl
+
+        for unique in (True, False):
+            meta = MetadataImport(
+                source_format="test",
+                variables=[VariableMetadata(name="id", dtype="Int64", unique=unique)],
+                primary_key=["id"],
+            )
+            plan = meta.to_validate(data=pl.DataFrame({"id": [1, 1]})).interrogate()
+            assert [info.assertion_type for info in plan.validation_info] == [
+                "col_schema_match",
+                "rows_distinct",
+            ]
+            assert plan.validation_info[1].n_failed == 2
+
+    def test_primary_key_with_a_unique_column_not_checked_again(self, tmp_path):
+        """Two unique columns exported as a key aren't checked a third time when read back."""
+        import polars as pl
+        from pointblank.metadata._export import export_metadata
+
+        variables = [
+            VariableMetadata(name=name, dtype="Int64", required=True, unique=True)
+            for name in ("a", "b")
+        ]
+        meta = MetadataImport(source_format="test", variables=variables)
+        export_metadata(meta, destination=tmp_path / "exported.json")
+        meta = import_metadata(tmp_path / "exported.json")
+        assert meta.primary_key == ["a", "b"]
+
+        plan = meta.to_validate(data=pl.DataFrame({"a": [1, 2], "b": [1, 2]}))
+        steps = [(info.assertion_type, info.column) for info in plan.validation_info]
+        assert steps.count(("rows_distinct", ["a", "b"])) == 0
+        assert "  Primary key: a, b" in meta.summary().splitlines()
+
     def test_export_to_file(self, tmp_path):
         import json
         from pointblank.metadata._export import export_metadata

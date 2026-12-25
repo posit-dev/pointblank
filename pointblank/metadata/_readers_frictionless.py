@@ -259,10 +259,11 @@ def _parse_frictionless_table_schema(
             pattern = _match_whole_pattern(pattern)
         enum = constraints.get("enum")
 
-        # Primary key columns are implicitly required and unique
+        # Primary key columns are implicitly required, and a single one is also unique (the values
+        # of several are only distinct together)
         if field_name in primary_key:
             required = True
-            unique = True
+            unique = unique or len(primary_key) == 1
 
         # Create codelist from enum values
         codelist_ref = None
@@ -324,6 +325,7 @@ def _parse_frictionless_table_schema(
         variables=variables,
         codelists=codelists,
         missing_value_codes=missing_codes,
+        primary_key=primary_key,
     )
 
 
@@ -526,7 +528,7 @@ def _parse_csvw_table(
                 description=description,
                 dtype=dtype,
                 required=required,
-                unique=col_name in primary_key,
+                unique=primary_key == [col_name],
                 min_val=min_val,
                 max_val=max_val,
                 min_length=min_length,
@@ -545,4 +547,5 @@ def _parse_csvw_table(
         variables=variables,
         codelists=codelists,
         missing_value_codes=missing_codes,
+        primary_key=primary_key,
     )

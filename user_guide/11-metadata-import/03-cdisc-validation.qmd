@@ -547,6 +547,7 @@ Frictionless constraints map directly onto Pointblank validation steps:
 |-------------------------|-----------------|
 | `"required": true` | `~~pointblank.Validate.col_vals_not_null()` |
 | `"unique": true` | `~~pointblank.Validate.rows_distinct()` |
+| `"primaryKey": [...]` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them together |
 | `"minimum": 0` | `col_vals_ge(value=0)` |
 | `"maximum": 100` | `col_vals_le(value=100)` |
 | `"pattern": "..."` | `col_vals_regex(pattern="...")` |
