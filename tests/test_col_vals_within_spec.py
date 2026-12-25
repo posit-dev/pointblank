@@ -159,6 +159,9 @@ IPV4_ADDRESS_INVALID = [
     "256.255.255.255",
     "2001:0db8:0000:85a3:0000:0000:ac1f:8001",
     "",
+    # A leading zero reads as octal to some resolvers, so it is not an octet.
+    "010.010.010.010",
+    "1.2.3.04",
 ]
 
 IPV6_ADDRESS_VALID = [
