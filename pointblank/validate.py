@@ -222,6 +222,8 @@ from pointblank.column import (
     ColumnSelector,
     ColumnSelectorNarwhals,
     ReferenceColumn,
+    _selector_has_code,
+    _selector_to_code,
     col,
 )
 from pointblank.geo import GeoMeasure, GeoPoint
@@ -5752,18 +5754,30 @@ def _validation_info_to_step(
 
     def _columns_param(key: str = "columns") -> None:
         # Aggregate methods store `column` as a list of resolved names; column-value methods
-        # store a single string (or a Column selector, which can't be serialized simply). A
-        # selector is replaced at interrogation by each column it resolves to (or, for
-        # `columns_subset=`, by the list of them), so the original selector is used when the
-        # step's objects are kept.
+        # store a single string (or a Column selector). A selector is replaced at interrogation by
+        # each column it resolves to (or, for `columns_subset=`, by the list of them), so the
+        # original selector is used when the step's objects are kept.
         column = vi.column
         if keep_objects and not as_interrogated and vi.column_spec is not None:
+            column = vi.column_spec
+        elif not keep_objects and vi.column_spec is not None and column == str(vi.column_spec):
+            # The selector matched no columns, so the step has its text in place of a name
             column = vi.column_spec
         # A `pb.list_len()`, `pb.elements()` or `pb.geo.point()` column is kept (it's written out
         # exactly)
         helper = column[0] if isinstance(column, (list, tuple)) and len(column) == 1 else column
         if isinstance(helper, (ListColumn, GeoPoint)):
             params[key] = helper
+            return
+        # So is a selector such as `pb.starts_with()`, but not a Narwhals one (or one combined with
+        # a Narwhals one), which doesn't keep the arguments it was made with
+        selector = helper.exprs if isinstance(helper, Column) else helper
+        if (
+            isinstance(selector, ColumnSelector)
+            and _selector_has_code(selector)
+            and not keep_objects
+        ):
+            params[key] = selector
             return
         if isinstance(column, (list, tuple)):
             names = [_column_to_name(c) for c in column]
@@ -6489,6 +6503,8 @@ def _render_code_value(value: Any, in_segments: bool = False) -> str:
         return _render_schema_code(value)
     if isinstance(value, MissingSpec):
         return _missing_spec_to_code(value)
+    if isinstance(value, ColumnSelector):
+        return _selector_to_code(value)
     if isinstance(value, Segment):
         return f"pb.seg_group({_render_code_value(value.segments, in_segments)})"
     if isinstance(value, tuple):
@@ -6693,6 +6709,9 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
         return _schema_to_yaml(value)
     if isinstance(value, MissingSpec):
         return _missing_spec_to_yaml(value)
+    if isinstance(value, ColumnSelector):
+        # One of the calls that `yaml_interrogate()` runs without needing `allow_python=True`
+        return {"python": _selector_to_code(value)}
     if isinstance(value, Segment):
         return {"python": _render_code_value(value, in_segments=True)}
     if isinstance(value, tuple):

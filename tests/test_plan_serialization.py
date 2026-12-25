@@ -984,6 +984,82 @@ def test_add_steps_copies_expanded_steps_as_defined():
     ]
 
 
+@pytest.mark.parametrize(
+    "selector, code",
+    [
+        (pb.starts_with("a"), 'pb.starts_with("a")'),
+        (pb.ends_with("_ID", case_sensitive=True), 'pb.ends_with("_ID", case_sensitive=True)'),
+        (pb.contains("é😀"), 'pb.contains("é😀")'),
+        (pb.matches(r"^[ab]\d$"), r'pb.matches("^[ab]\\d$")'),
+        (pb.everything(), "pb.everything()"),
+        (pb.first_n(2), "pb.first_n(2)"),
+        (pb.last_n(1, offset=1), "pb.last_n(1, offset=1)"),
+        (pb.col(pb.starts_with("b")), 'pb.starts_with("b")'),
+        (
+            pb.col(pb.everything() - (pb.first_n(1) | pb.contains("é"))),
+            'pb.everything() - (pb.first_n(1) | pb.contains("é"))',
+        ),
+        (
+            pb.col(~(pb.starts_with("a") & pb.ends_with("1")) & ~pb.last_n(1)),
+            '~(pb.starts_with("a") & pb.ends_with("1")) & ~pb.last_n(1)',
+        ),
+    ],
+)
+def test_column_selectors_roundtrip(selector, code, recwarn):
+    import polars as pl
+
+    data = pl.DataFrame({"a1": [1, 2], "b1": [3, 3], "b_ID": [5, None], "é😀": [7, 8]})
+
+    def build():
+        return (
+            Validate(data=data)
+            .col_vals_gt(columns=selector, value=1)
+            .col_sum_gt(columns=selector, value=6)
+            .rows_distinct(columns_subset=selector)
+        )
+
+    from_code = build().to_code()
+    assert f"columns={code}," in from_code
+    assert f"columns_subset={code})" in from_code
+    from_yaml = yaml_interrogate(build().to_yaml(), set_tbl=data)
+
+    expected = _results(build().interrogate())
+    assert _results(_exec_code(from_code, data).interrogate()) == expected
+    assert _results(from_yaml) == expected
+    assert not recwarn.list
+
+
+def test_column_selector_matching_no_columns_is_serialized_after_interrogation(small_table):
+    validation = Validate(data=small_table).col_vals_not_null(columns=pb.starts_with("zz"))
+    validation.interrogate()
+
+    # The step has the text of the selector as its column, which isn't the name of a column
+    assert 'columns=pb.starts_with("zz")' in validation.to_code()
+    assert 'python: pb.starts_with("zz")' in validation.to_yaml()
+
+
+def test_narwhals_selector_is_still_a_placeholder(small_table):
+    import narwhals.selectors as ncs
+
+    validation = Validate(data=small_table).col_vals_not_null(columns=ncs.numeric())
+    with pytest.warns(UserWarning, match="column selector"):
+        validation.to_code()
+
+
+@pytest.mark.parametrize("wrap", [False, True])
+def test_selector_combined_with_a_narwhals_selector_is_a_placeholder(small_table, wrap):
+    import narwhals.selectors as ncs
+
+    selector = pb.starts_with("d") & ncs.numeric()
+    validation = Validate(data=small_table).col_vals_not_null(
+        columns=pb.col(selector) if wrap else selector
+    )
+    with pytest.warns(UserWarning, match="column selector"):
+        validation.to_code()
+    with pytest.warns(UserWarning, match="column selector"):
+        validation.to_yaml()
+
+
 def test_add_steps_keeps_unserializable_arguments():
     # The arguments that `to_code()` replaces with placeholders (callables, tables, actions) are
     # copied as they are
