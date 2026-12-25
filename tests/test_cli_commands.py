@@ -151,6 +151,25 @@ def test_validate_options_left_over_are_errors(data_csv, options, message):
     assert "validation completed" not in result.output
 
 
+@pytest.mark.parametrize(
+    ("column", "values", "expected"),
+    [
+        ("a", "1, 2", "1 invalid value found in column 'a'"),
+        ("price", "1.5,2", "1 invalid value found in column 'price'"),
+        ("code", "1,2", "Validation PASSED"),
+        ("a", "1,x", "can't be compared with the value"),
+    ],
+)
+def test_validate_set_of_numbers(tmp_path, column, values, expected):
+    path = tmp_path / "data.parquet"
+    pl.DataFrame({"a": [1, 2, 3], "price": [1.5, 2.0, 2.5], "code": ["1", "2", "1"]}).write_parquet(
+        path
+    )
+
+    options = ["--check", "col-vals-in-set", "--column", column, "--set", values]
+    assert expected in _text(_invoke("validate", path, *options))
+
+
 def test_validate_missing_option_explains_the_matching_in_order(data_csv):
     result = _invoke(
         "validate",
