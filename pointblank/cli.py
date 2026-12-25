@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import datetime
 import html
 import math
@@ -6644,23 +6645,19 @@ def pl(
             }
 
             try:
-                # Check if this is a single expression or multiple statements
-                if "\n" in query_code.strip() or any(
-                    keyword in query_code
-                    for keyword in [
-                        " = ",
-                        "import",
-                        "for ",
-                        "if ",
-                        "def ",
-                        "class ",
-                        "with ",
-                        "try:",
-                    ]
-                ):
-                    # Multiple statements - use exec()
-                    exec(query_code, namespace)
+                # Run the code, and take the value of its last expression as the result
+                tree = ast.parse(query_code.lstrip(" \t"), "<string>")
+                last = tree.body[-1] if tree.body else None
+                if isinstance(last, ast.Expr):
+                    tree.body.pop()
+                exec(compile(tree, "<string>", "exec"), namespace)
+                result = None
+                if isinstance(last, ast.Expr):
+                    expression = ast.Expression(last.value)
+                    result = eval(compile(expression, "<string>", "eval"), namespace)
 
+                # Without a table there (e.g., the code ends with an assignment or a `print()`)
+                if tree.body and not (hasattr(result, "collect") or hasattr(result, "columns")):
                     # Look for the result in the namespace
                     # Try common variable names first
                     result = None
@@ -6711,10 +6708,6 @@ def pl(
                             )
                             console.print("[dim]Or ensure your last line returns a DataFrame[/dim]")
                         sys.exit(1)
-
-                else:
-                    # Single expression - use eval()
-                    result = eval(query_code, namespace)
 
                 # Validate result
                 if not hasattr(result, "collect") and not hasattr(result, "columns"):
