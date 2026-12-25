@@ -926,6 +926,23 @@ def test_col_summary_tbl_number_bounds_without_dates(tbl_type):
     assert "9999.99" not in html
 
 
+@pytest.mark.parametrize("to_backend", [pl.DataFrame.to_pandas, pl.DataFrame.to_arrow, lambda x: x])
+def test_col_summary_tbl_small_numbers(to_backend):
+    # Two decimals show these values as 0
+    rate = pl.DataFrame({"rate": [-0.0018, 0.0012, 0.0024]})
+    html = col_summary_tbl(to_backend(rate)).as_raw_html()
+
+    # The minimum, the median and the maximum
+    assert ">−1.8E−3<" in html
+    assert ">1.2E−3<" in html
+    assert ">2.4E−3<" in html
+    assert ">0<" not in html.replace("0<br>0", "")
+
+    # The zeros of a column stay as they are
+    zero = pl.DataFrame({"zero": [0.0, 0.0]})
+    assert "E−" not in col_summary_tbl(to_backend(zero)).as_raw_html()
+
+
 def test_col_summary_tbl_labels_and_string_note():
     note = "For string columns, the statistics describe the lengths of the strings."
 

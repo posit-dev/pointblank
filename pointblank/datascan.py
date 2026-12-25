@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import narwhals as nw
 from great_tables import GT, google_font, html, loc, style
-from great_tables.vals import fmt_number
+from great_tables.vals import fmt_number, fmt_scientific
 from narwhals.dataframe import LazyFrame
 
 from pointblank._utils import _badge_tbl_type, _get_tbl_type, _with_text_column_names
@@ -556,7 +556,7 @@ class DataScan:
         # The Min and Max columns usually hold text (in `data` they are a mix of numbers and
         # dates, or of integers and floats), so their cells are made here from each column's
         # profile (the rows of `data` follow the order of `column_profiles`): a date-like value
-        # goes over one or two lines, and a number is formatted as `fmt_number()` would format it
+        # goes over one or two lines, and a number is formatted as in the other columns
         for stat_name in [c for c in ("min", "max") if c in present_stat_cols]:
             cells: list[str | None] = []
             for prof in self.profile.column_profiles:
@@ -565,6 +565,10 @@ class DataScan:
                     cells.append(None)
                 elif isinstance(prof, _DateProfile):
                     cells.append(_fmt_date_bound(val))
+                elif _is_small(val):
+                    cells.append(
+                        cast(list[str], fmt_scientific(float(val), decimals=1, exp_style="E1"))[0]
+                    )
                 elif isinstance(val, numbers.Number):
                     cells.append(
                         cast(
@@ -719,6 +723,16 @@ class DataScan:
                 }
             )
         )
+
+        # Two decimals would show the small values as 0
+        for stat_name in fmt_float:
+            small = [
+                i for i, val in enumerate(formatted_data[stat_name].to_list()) if _is_small(val)
+            ]
+            if small:
+                gt_tbl = gt_tbl.fmt_scientific(
+                    columns=stat_name, rows=small, decimals=1, exp_style="E1"
+                )
 
         # TODO: this is more proactive than it should be
         gt_tbl = gt_tbl.sub_missing(missing_text="—")
@@ -1382,6 +1396,11 @@ def _same_stat(a: Any, b: Any) -> bool:
             return math.isnan(a) and math.isnan(b)
         return math.isclose(a, b, rel_tol=1e-9)
     return a == b
+
+
+def _is_small(value: Any) -> bool:
+    """Is a value close enough to 0 that two decimals wouldn't show it?"""
+    return isinstance(value, numbers.Number) and 0 < abs(cast(float, value)) < 0.01
 
 
 def _is_float(value: Any) -> bool:
