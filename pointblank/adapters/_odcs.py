@@ -96,7 +96,7 @@ class ODCSAdapter(ContractAdapter):
             path = Path(source)
             if path.suffix in (".yml", ".yaml", ".json") and path.exists():
                 try:
-                    with open(path) as f:
+                    with open(path, encoding="utf-8") as f:
                         if path.suffix == ".json":
                             data = json.load(f)
                         else:
@@ -132,7 +132,7 @@ class ODCSAdapter(ContractAdapter):
             path = Path(source)
             if not path.exists():
                 raise FileNotFoundError(f"ODCS contract file not found: {source}")
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 if path.suffix == ".json":
                     doc = json.load(f)
                 else:
@@ -187,7 +187,7 @@ class ODCSAdapter(ContractAdapter):
         if destination is not None:
             path = Path(destination)
             path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 if path.suffix == ".json":
                     json.dump(doc, f, indent=2)
                 else:

@@ -4768,7 +4768,7 @@ def run(
 
             with console.status("[bold green]Running Python validation script..."):
                 # Read and execute the validation script
-                script_content = Path(validation_file).read_text()
+                script_content = Path(validation_file).read_text(encoding="utf-8")
 
                 # Create a namespace with pointblank and optional CLI data
                 namespace = {
@@ -6584,7 +6584,7 @@ def pl(
 
         if file:
             # Read from file
-            query_code = Path(file).read_text()
+            query_code = Path(file).read_text(encoding="utf-8")
         elif edit:
             # Determine which editor to use
             chosen_editor = editor or _get_best_editor()
@@ -7047,7 +7047,9 @@ def _edit_with_vscode() -> str | None:
     import tempfile
 
     # Create a temporary Python file
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".py", prefix="pb_pl_", delete=False) as f:
+    with tempfile.NamedTemporaryFile(
+        mode="w", suffix=".py", prefix="pb_pl_", delete=False, encoding="utf-8"
+    ) as f:
         f.write("import polars as pl\n")
         f.write("\n")
         f.write("# Enter your Polars query here\n")
@@ -7077,7 +7079,7 @@ def _edit_with_vscode() -> str | None:
             console.print(f"[yellow]VS Code exited with code {result.returncode}[/yellow]")
 
         # Read the edited content
-        with open(temp_file, "r") as f:
+        with open(temp_file, "r", encoding="utf-8") as f:
             content = f.read()
 
         # Remove comments, empty lines, and import statements for cleaner execution

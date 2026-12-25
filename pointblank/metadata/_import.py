@@ -217,7 +217,7 @@ def _detect_json_format(path: Path) -> str:
         raise FileNotFoundError(f"File not found: {path}")
 
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             doc = json.load(f)
     except json.JSONDecodeError as e:
         raise ValueError(f"Invalid JSON file: {path} — {e}") from None

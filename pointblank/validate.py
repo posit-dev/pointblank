@@ -30012,7 +30012,7 @@ class Validate:
 
             out_path = Path(path)
             out_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(out_path, "w") as f:
+            with open(out_path, "w", encoding="utf-8") as f:
                 json.dump(schema_doc, f, indent=2)
 
         return cast(dict[str, Any], schema_doc)

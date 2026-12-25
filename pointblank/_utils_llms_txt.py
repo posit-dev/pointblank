@@ -543,7 +543,7 @@ def _get_examples_text() -> str:
             f"{example_file.parent.name}/{example_file.stem}.html"
         )
 
-        example_text = example_file.read_text()
+        example_text = example_file.read_text(encoding="utf-8")
 
         # Extract title and description from YAML front matter
         title_match = re.search(r'^title:\s*"(.+?)"', example_text, re.MULTILINE)

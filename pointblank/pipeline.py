@@ -1553,7 +1553,7 @@ class Pipeline:
         if not yaml_path.exists():
             raise FileNotFoundError(f"YAML file not found: {path}")
 
-        with open(yaml_path, "r") as f:
+        with open(yaml_path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
         if data is None:
@@ -1651,7 +1651,7 @@ class Pipeline:
 
             yaml_path = Path(path)
             yaml_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(yaml_path, "w") as f:
+            with open(yaml_path, "w", encoding="utf-8") as f:
                 f.write(yaml_str)
 
         return yaml_str

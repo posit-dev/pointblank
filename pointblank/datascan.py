@@ -992,7 +992,7 @@ class DataScan:
         [`load_from_json()`](`pointblank.DataScan.load_from_json`) gives back the same profile,
         without needing the table itself.
         """
-        with open(output_file, "w") as f:
+        with open(output_file, "w", encoding="utf-8") as f:
             f.write(self.to_json())
 
     @classmethod
@@ -1228,7 +1228,7 @@ class DataScan:
         data but stands out in a comparison of profiles, and a check such as
         [`Validate.col_vals_ge()`](`pointblank.Validate.col_vals_ge`) can then guard against it.
         """
-        with open(input_file) as f:
+        with open(input_file, encoding="utf-8") as f:
             return cls.from_json(f.read())
 
     def compare(self, baseline: DataScan) -> DataScanDiff:

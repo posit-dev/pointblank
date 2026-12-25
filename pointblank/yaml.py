@@ -2860,11 +2860,11 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     """
     # First, parse the raw YAML to detect Polars/Pandas expressions in the source code
     if isinstance(yaml, Path):
-        yaml_content = yaml.read_text()  # pragma: no cover
+        yaml_content = yaml.read_text(encoding="utf-8")  # pragma: no cover
     elif isinstance(yaml, str):
         # Check if it's a file path (single line, reasonable length, no newlines)
         if len(yaml) < 260 and "\n" not in yaml and Path(yaml).exists():
-            yaml_content = Path(yaml).read_text()
+            yaml_content = Path(yaml).read_text(encoding="utf-8")
         else:
             yaml_content = yaml
     else:

@@ -91,7 +91,7 @@ class DbtAdapter(ContractAdapter):
             path = Path(source)
             if path.suffix in (".yml", ".yaml") and path.exists():
                 try:
-                    with open(path) as f:
+                    with open(path, encoding="utf-8") as f:
                         data = yaml.safe_load(f)
                     return isinstance(data, dict) and _is_dbt_schema(data)
                 except (yaml.YAMLError, OSError):
@@ -124,7 +124,7 @@ class DbtAdapter(ContractAdapter):
             path = Path(source)
             if not path.exists():
                 raise FileNotFoundError(f"dbt schema file not found: {source}")
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 doc = yaml.safe_load(f)
         elif isinstance(source, dict):
             doc = source
@@ -177,7 +177,7 @@ class DbtAdapter(ContractAdapter):
         if destination is not None:
             path = Path(destination)
             path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 yaml.dump(doc, f, default_flow_style=False, sort_keys=False)
 
         return doc

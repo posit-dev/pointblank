@@ -105,7 +105,7 @@ def save_validation_files(validations, output_dir):
         json_path = output_path / f"{name}.json"
         try:
             json_report = validation.get_json_report()
-            with open(json_path, "w") as f:
+            with open(json_path, "w", encoding="utf-8") as f:
                 f.write(json_report)
             print(f"Saved {name} validation JSON to {json_path}")
         except Exception as e:  # pragma: no cover

@@ -501,9 +501,10 @@ def parse_region(region: Any, ref_table: Any = None, ref_column: Any = None) -> 
         path = Path(region)
         if not path.is_file():
             raise ValueError(f"The GeoJSON file of `region=` ({str(region)!r}) doesn't exist.")
+        geojson = path.read_text(encoding="utf-8")
         if shapely is None:
-            return Region("geometry", region, unread=("geojson", path.read_text()))
-        return Region("geometry", region, geometry=_geojson_geometry(path.read_text(), region))
+            return Region("geometry", region, unread=("geojson", geojson))
+        return Region("geometry", region, geometry=_geojson_geometry(geojson, region))
 
     if isinstance(region, str):
         text = region.strip()
