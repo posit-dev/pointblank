@@ -2109,8 +2109,7 @@ def validate(
                 elif check == "col-exists":
                     validation = validation.col_exists(columns=column)
                 elif check == "col-vals-in-set":
-                    # Parse the comma-separated set values
-                    allowed_values = [v.strip() for v in cast(str, set_val).split(",")]
+                    allowed_values = _parse_set(cast(str, set_val), column=column, data=data)
                     validation = validation.col_vals_in_set(columns=column, set=allowed_values)
                 elif check == "col-vals-gt":
                     validation = validation.col_vals_gt(columns=column, value=value)
@@ -3572,6 +3571,26 @@ def _resolve_column_indices(columns_list: list[str], data):
         else:
             resolved.append(col)
     return resolved
+
+
+def _parse_set(text: str, column: str, data: Any) -> list[Any]:
+    """Split the comma-separated values of a `--set`, as numbers if the column has numbers."""
+    import narwhals as nw
+
+    def to_number(value: str) -> int | float:
+        try:
+            return int(value)
+        except ValueError:
+            return float(value)
+
+    values = [value.strip() for value in text.split(",")]
+    dtype = nw.from_native(data).collect_schema().get(column)
+    if dtype is not None and dtype.is_numeric():
+        try:
+            return [to_number(value) for value in values]
+        except ValueError:
+            pass  # The validation step reports the value that isn't a number
+    return values
 
 
 def _not_evaluated_message(check: str, source: str) -> str:
