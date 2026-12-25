@@ -14545,8 +14545,8 @@ class Validate:
         be used:
 
         - `"isbn"`: The International Standard Book Number (ISBN) is a unique numerical identifier
-          for books. This keyword validates both 10-digit and 13-digit ISBNs. Use `"isbn-10"` or
-          `"isbn-13"` to accept only one of the two lengths.
+          for books. This keyword validates both 10-digit and 13-digit ISBNs (the latter start with
+          978 or 979). Use `"isbn-10"` or `"isbn-13"` to accept only one of the two lengths.
 
         - `"vin"`: A vehicle identification number (VIN) is a unique code used by the automotive
           industry to identify individual motor vehicles.
