@@ -4958,10 +4958,7 @@ def data_freshness(
         if max_dt_aware and not ref_dt_aware:
             # Add timezone to reference time
             if timezone:
-                try:
-                    ref_time = ref_time.replace(tzinfo=ZoneInfo(timezone))
-                except KeyError:  # pragma: no cover
-                    ref_time = ref_time.replace(tzinfo=datetime.timezone.utc)
+                ref_time = ref_time.replace(tzinfo=_get_tz_from_string(timezone))
             else:
                 # Assume UTC
                 ref_time = ref_time.replace(tzinfo=datetime.timezone.utc)
@@ -4969,11 +4966,7 @@ def data_freshness(
         elif not max_dt_aware and ref_dt_aware:
             # Localize the max_datetime if we have a timezone
             if timezone:
-                try:
-                    max_datetime = max_datetime.replace(tzinfo=ZoneInfo(timezone))
-                except KeyError:  # pragma: no cover
-                    # Remove timezone from reference for comparison
-                    ref_time = ref_time.replace(tzinfo=None)
+                max_datetime = max_datetime.replace(tzinfo=_get_tz_from_string(timezone))
             else:
                 # Remove timezone from reference for comparison
                 ref_time = ref_time.replace(tzinfo=None)

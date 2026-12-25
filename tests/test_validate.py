@@ -25717,6 +25717,33 @@ def test_data_freshness_timezone_offset_formats() -> None:
     assert validation_4.n_passed(i=1, scalar=True) == 1
 
 
+@pytest.mark.parametrize("timezone", ["America/Phoenix", "-7", "-07:00"])
+@pytest.mark.parametrize("naive_side", ["data", "reference"])
+def test_data_freshness_timezone_offset_one_naive_side(naive_side, timezone) -> None:
+    """An offset is used for the naive side, as the name of a timezone is."""
+    # 10:00 in UTC-7 is 17:00 in UTC
+    if naive_side == "data":
+        data_time = datetime.datetime(2024, 1, 5, 10)
+        reference_time = datetime.datetime(2024, 1, 5, 17, tzinfo=datetime.timezone.utc)
+    else:
+        data_time = datetime.datetime(2024, 1, 5, 17, tzinfo=datetime.timezone.utc)
+        reference_time = datetime.datetime(2024, 1, 5, 10)
+
+    validation = (
+        Validate(pl.DataFrame({"updated_at": [data_time]}))
+        .data_freshness(
+            column="updated_at",
+            max_age="1 hour",
+            reference_time=reference_time,
+            timezone=timezone,
+        )
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].val_info["age"] == datetime.timedelta(0)
+    assert validation.all_passed()
+
+
 def test_data_freshness_reference_time_iso_string_with_tz() -> None:
     """Test reference_time as ISO string with timezone offset."""
     utc = datetime.timezone.utc
