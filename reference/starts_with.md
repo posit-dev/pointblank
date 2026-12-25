@@ -4,7 +4,7 @@ Select columns that start with specified text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L640-L802)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L690-L852)
 
 ```python
 starts_with(

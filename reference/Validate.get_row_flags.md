@@ -4,7 +4,7 @@ Get the target table with columns flagging the validation steps each row failed.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L31470-L31729)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L31489-L31748)
 
 ```python
 Validate.get_row_flags(

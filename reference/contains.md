@@ -4,7 +4,7 @@ Select columns that contain specified text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L969-L1131)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1019-L1181)
 
 ```python
 contains(

@@ -4,7 +4,7 @@ Reference a column from the reference data for aggregate comparisons.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L552-L637)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L602-L687)
 
 ```python
 ref(column_name)

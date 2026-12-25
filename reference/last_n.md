@@ -4,7 +4,7 @@ Select the last `n` columns in the column list.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1599-L1757)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1649-L1807)
 
 ```python
 last_n(

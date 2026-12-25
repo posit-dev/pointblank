@@ -4,7 +4,7 @@ Restore a [DataScan](DataScan.md#pointblank.DataScan) from a JSON string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1104-L1160)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1118-L1174)
 
 ```python
 DataScan.from_json(json_string)

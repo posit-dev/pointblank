@@ -4,7 +4,7 @@ Select the first `n` columns in the column list.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1438-L1596)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1488-L1646)
 
 ```python
 first_n(

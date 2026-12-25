@@ -4,7 +4,7 @@ Export the profile as a JSON string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L893-L943)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L907-L957)
 
 ```python
 DataScan.to_json()

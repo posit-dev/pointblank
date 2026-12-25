@@ -4,7 +4,7 @@ Select columns that match a specified regular expression pattern.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1134-L1296)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1184-L1346)
 
 ```python
 matches(

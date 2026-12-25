@@ -4,7 +4,7 @@ Select columns that end with specified text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L805-L966)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L855-L1016)
 
 ```python
 ends_with(
