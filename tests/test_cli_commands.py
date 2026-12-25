@@ -363,3 +363,32 @@ def test_make_template_python_examples_run(tmp_path, template_data):
     result = _invoke("run", path, "--fail-on", "any")
     assert result.exit_code == 0, result.output
     assert "All validations passed" in result.output
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        # The text has a word that is also a Python keyword
+        "pl.read_csv(path).filter(pl.col('s') != 'waiting for y').head(2)",
+        "pl.read_csv(path).head(n = 2)",
+        "(\n    pl.read_csv(path)\n    .head(2)\n)",
+        "# A comment\npl.read_csv(path).head(2)",
+        "df = pl.read_csv(path)\ndf.head(2)",
+        "df = pl.read_csv(path).head(2)\nprint(df.height)",
+        "df = pl.read_csv(path)\nresult = df.head(2)",
+    ],
+)
+def test_pl_result_is_the_last_expression(data_csv, code):
+    result = _invoke("pl", code.replace("path", repr(str(data_csv))))
+
+    assert result.exit_code == 0, result.output
+    assert "Showing all 2 rows." in _text(result)
+
+
+def test_pl_result_that_is_not_a_table_is_an_error(data_csv):
+    result = _invoke("pl", "1 + 1")
+    assert result.exit_code == 1
+    assert "Expression must return a Polars DataFrame or LazyFrame" in _text(result)
+
+    result = _invoke("pl", "import math\nmath.pi")
+    assert result.exit_code == 1
