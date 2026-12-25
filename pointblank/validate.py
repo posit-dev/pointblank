@@ -6455,7 +6455,7 @@ def _render_code_value(value: Any, in_segments: bool = False) -> str:
     if value is None:
         return "None"
     if isinstance(value, str):
-        return json.dumps(value)
+        return json.dumps(value, ensure_ascii=False)
     if isinstance(value, float) and not math.isfinite(value):
         # `repr()` gives `inf`, `-inf`, or `nan`, which aren't names that Python knows
         return f'float("{value!r}")'
@@ -6473,12 +6473,16 @@ def _render_code_value(value: Any, in_segments: bool = False) -> str:
         # e.g., `datetime.time(9, 30)` (the code then needs `import datetime`)
         return repr(value)
     if isinstance(value, ReferenceColumn):
-        return f"pb.ref({json.dumps(value.column_name)})"
+        return f"pb.ref({_render_code_value(value.column_name)})"
     if isinstance(value, (_HistoryMarker, _SqlFilter, ListColumn, GeoPoint)):
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
-        return f"pb.col({json.dumps(name)})" if name is not None else json.dumps(str(value))
+        return (
+            f"pb.col({_render_code_value(name)})"
+            if name is not None
+            else _render_code_value(str(value))
+        )
     if isinstance(value, Thresholds):
         return _render_thresholds_code(value)
     if isinstance(value, Schema):
@@ -6577,19 +6581,19 @@ def _render_schema_code(schema: Schema | None) -> str:
         if len(entry) >= 2 and entry[1] is not None:
             dtype = entry[1]
             if isinstance(dtype, (list, tuple)):
-                dtype_code = "[" + ", ".join(json.dumps(str(d)) for d in dtype) + "]"
-                parts.append(f"({json.dumps(name)}, {dtype_code})")
+                dtype_code = "[" + ", ".join(_render_code_value(str(d)) for d in dtype) + "]"
+                parts.append(f"({_render_code_value(name)}, {dtype_code})")
             else:
-                parts.append(f"({json.dumps(name)}, {json.dumps(str(dtype))})")
+                parts.append(f"({_render_code_value(name)}, {_render_code_value(str(dtype))})")
         else:
-            parts.append(f"({json.dumps(name)},)")
+            parts.append(f"({_render_code_value(name)},)")
     return "pb.Schema(columns=[" + ", ".join(parts) + "])"
 
 
 def _render_columns_arg(value: Any) -> str:
     """Render a `columns=`/`columns_subset=` value, collapsing single-item lists to a string."""
     if isinstance(value, list) and len(value) == 1 and isinstance(value[0], str):
-        return json.dumps(value[0])
+        return _render_code_value(value[0])
     return _render_code_value(value)
 
 
@@ -29649,9 +29653,9 @@ class Validate:
             ("data=your_data", "  # Replace your_data with the actual data variable")
         ]
         if self.tbl_name is not None:
-            validate_args.append((f"tbl_name={json.dumps(self.tbl_name)}", None))
+            validate_args.append((f"tbl_name={_render_code_value(self.tbl_name)}", None))
         if self.label is not None:
-            validate_args.append((f"label={json.dumps(self.label)}", None))
+            validate_args.append((f"label={_render_code_value(self.label)}", None))
         thresholds = self._normalized_thresholds()
         brief = self._normalized_brief()
         lang = self._normalized_lang()
@@ -29673,12 +29677,12 @@ class Validate:
         for attr in ("owner", "version"):
             value = getattr(self, attr)
             if value is not None:
-                validate_args.append((f"{attr}={json.dumps(value)}", None))
+                validate_args.append((f"{attr}={_render_code_value(value)}", None))
         if self.consumers is not None:
             validate_args.append((f"consumers={_render_code_value(self.consumers)}", None))
         reference_source = self._reference_source
         if reference_source is not None and not _has_password(reference_source):
-            validate_args.append((f"reference={json.dumps(reference_source)}", None))
+            validate_args.append((f"reference={_render_code_value(reference_source)}", None))
         elif self.reference is not None or reference_source is not None:
             validate_args.append(
                 (
