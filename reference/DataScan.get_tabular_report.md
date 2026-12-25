@@ -4,7 +4,7 @@ Get a tabular report of the scan.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L392-L747)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L392-L761)
 
 ```python
 DataScan.get_tabular_report(
