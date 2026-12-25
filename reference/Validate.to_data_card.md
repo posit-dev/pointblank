@@ -186,7 +186,7 @@ The data has 5 rows and 3 columns.
 
 ## Data Quality
 
-The data was validated with Pointblank 0.1.dev1+g8923107e5 on 2026-12-25: 1 of 3 checks passed for every row (or other test unit).
+The data was validated with Pointblank 0.1.dev1+g0e79e6d10 on 2026-12-25: 1 of 3 checks passed for every row (or other test unit).
 
 The health score (the share of the test units that passed, from 0 to 100) is **80.0**.
 
@@ -230,7 +230,7 @@ The validation found problems in 2 of 3 checks (see *Data Quality*): 1 test unit
 
 Data Team
 
-*This card was made with [Pointblank](https://posit-dev.github.io/pointblank/) 0.1.dev1+g8923107e5.*
+*This card was made with [Pointblank](https://posit-dev.github.io/pointblank/) 0.1.dev1+g0e79e6d10.*
 ```
 
 The card starts with the front matter of a Hugging Face card, then has the structure of

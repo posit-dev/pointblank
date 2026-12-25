@@ -141,8 +141,8 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-25T05:38:08.515+00:00",
-        "proc_duration_s": 0.006696,
+        "time_processed": "2026-12-25T05:39:01.780+00:00",
+        "proc_duration_s": 0.00961,
         "notes": null
     },
     {
@@ -170,8 +170,8 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-25T05:38:08.517+00:00",
-        "proc_duration_s": 0.002128,
+        "time_processed": "2026-12-25T05:39:01.785+00:00",
+        "proc_duration_s": 0.004615,
         "notes": null
     }
 ]
