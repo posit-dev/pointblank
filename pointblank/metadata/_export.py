@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -155,6 +156,15 @@ def export_metadata(
     return result
 
 
+def _bound_to_frictionless(value: Any, format: str | None) -> Any:
+    """The bound of a variable as in a Frictionless field, where dates and times are text."""
+    if not isinstance(value, (datetime.date, datetime.time)):
+        return value
+    if format and "%" in format:
+        return value.strftime(format)
+    return value.isoformat().replace("+00:00", "Z")
+
+
 def _export_to_frictionless(
     meta: MetadataImport,
     include_constraints: bool = True,
@@ -205,9 +215,9 @@ def _export_to_frictionless(
             if var.unique:
                 constraints["unique"] = True
             if var.min_val is not None:
-                constraints["minimum"] = var.min_val
+                constraints["minimum"] = _bound_to_frictionless(var.min_val, var.display_format)
             if var.max_val is not None:
-                constraints["maximum"] = var.max_val
+                constraints["maximum"] = _bound_to_frictionless(var.max_val, var.display_format)
             if var.min_length is not None:
                 constraints["minLength"] = var.min_length
             if var.max_length is not None:

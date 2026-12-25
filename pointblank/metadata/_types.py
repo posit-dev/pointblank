@@ -403,7 +403,8 @@ class VariableMetadata:
     unique
         Whether every value must be different. The default is `False`.
     min_val
-        The smallest allowed value (inclusive). The default is `None`.
+        The smallest allowed value (inclusive), which is a number, or a date or time for a variable
+        of that type. The default is `None`.
     max_val
         The largest allowed value (inclusive). The default is `None`.
     min_length
@@ -509,8 +510,8 @@ class VariableMetadata:
     # Constraints (map directly to validation steps)
     required: bool = False
     unique: bool = False
-    min_val: float | None = None
-    max_val: float | None = None
+    min_val: float | datetime.date | datetime.time | None = None
+    max_val: float | datetime.date | datetime.time | None = None
     min_length: int | None = None
     max_length: int | None = None
     pattern: str | None = None

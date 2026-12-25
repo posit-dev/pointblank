@@ -1031,6 +1031,58 @@ class TestFrictionlessTableSchema:
         email_var = meta.get_variable("email")
         assert email_var.pattern == r"^[^@]+@[^@]+\.[^@]+$"
 
+    @pytest.mark.parametrize(
+        "field, minimum",
+        [
+            ({"type": "date"}, "2024-01-02"),
+            ({"type": "date", "format": "%d/%m/%Y"}, "02/01/2024"),
+            ({"type": "datetime"}, "2024-01-02T00:00:00Z"),
+            ({"type": "time"}, "09:30:00"),
+        ],
+    )
+    def test_bounds_of_date_and_time_fields(self, field, minimum, tmp_path):
+        import datetime
+        import json
+        import polars as pl
+        from pointblank.metadata._export import export_metadata
+
+        field = {"name": "x", **field, "constraints": {"minimum": minimum}}
+        path = tmp_path / "schema.json"
+        path.write_text(json.dumps({"fields": [field]}))
+
+        meta = import_metadata(path)
+
+        values = {
+            "date": [datetime.date(2024, 1, 1), datetime.date(2024, 1, 2)],
+            "datetime": [
+                datetime.datetime(2024, 1, day, tzinfo=datetime.timezone.utc) for day in (1, 2)
+            ],
+            "time": [datetime.time(9), datetime.time(9, 30)],
+        }
+        assert meta.variables[0].min_val == values[field["type"]][1]
+
+        data = pl.DataFrame({"x": values[field["type"]]})
+        check = meta.to_validate(data=data).interrogate().validation_info[-1]
+        assert (check.assertion_type, check.n_passed, check.n_failed) == ("col_vals_ge", 1, 1)
+
+        assert export_metadata(meta)["fields"] == [field]
+
+    @pytest.mark.parametrize(
+        "field, expected",
+        [
+            ({"type": "date", "format": "any", "constraints": {"minimum": "02/01/2024"}}, "date"),
+            ({"type": "number", "constraints": {"maximum": "high"}}, "number"),
+        ],
+    )
+    def test_bound_that_cant_be_read(self, field, expected, tmp_path):
+        import json
+
+        path = tmp_path / "schema.json"
+        path.write_text(json.dumps({"fields": [{"name": "x", **field}]}))
+
+        with pytest.raises(ValueError, match=f"of the field 'x' can't be read.*{expected}"):
+            import_metadata(path)
+
     def test_primary_key_implies_required_unique(self, frictionless_table_schema):
         meta = import_metadata(frictionless_table_schema)
 
@@ -1230,6 +1282,44 @@ class TestCSVWReader:
 
         assert meta.get_variable("low").min_val == 0.0
         assert meta.get_variable("high").max_val == 0.0
+
+    def test_bounds_and_format_of_date_column(self, tmp_path):
+        """The bounds of a date are kept, and only the format of a string is a pattern."""
+        import datetime
+        import json
+        import polars as pl
+
+        columns = [
+            {
+                "name": "day",
+                "datatype": {
+                    "base": "date",
+                    "format": "yyyy-MM-dd",
+                    "minimum": "2024-01-02",
+                    "maximum": "2024-12-31",
+                },
+            },
+            {"name": "amount", "datatype": {"base": "decimal", "format": "#,##0.00"}},
+            {"name": "code", "datatype": {"base": "string", "format": "[A-Z]{2}"}},
+        ]
+        path = tmp_path / "sales-csv-metadata.json"
+        path.write_text(json.dumps({"url": "sales.csv", "tableSchema": {"columns": columns}}))
+
+        meta = import_metadata(path, format="csvw")
+        data = pl.DataFrame(
+            {
+                "day": [datetime.date(2024, 1, 1), datetime.date(2024, 1, 2)],
+                "amount": [1.5, 1000.0],
+                "code": ["AB", "ab"],
+            }
+        )
+
+        steps = meta.to_validate(data=data).interrogate().validation_info
+        assert [(step.assertion_type, step.column, step.n_failed) for step in steps] == [
+            ("col_schema_match", None, 0),
+            ("col_vals_between", "day", 1),
+            ("col_vals_regex", "code", 1),
+        ]
 
     def test_max_length(self, csvw_metadata):
         meta = import_metadata(csvw_metadata)
