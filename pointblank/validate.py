@@ -5724,6 +5724,7 @@ def _validation_info_to_step(
     warnings_out: list[str],
     keep_objects: bool = False,
     as_interrogated: bool = False,
+    global_brief: str | None = None,
 ) -> tuple[str, dict[str, Any]] | None:
     """Map a `_ValidationInfo` to its `(method_name, kwargs)` pair.
 
@@ -6343,8 +6344,11 @@ def _validation_info_to_step(
     if segments is not None:
         params["segments"] = segments
 
-    step_thresholds = _thresholds_as_dict(vi.thresholds)
-    if step_thresholds and step_thresholds != _thresholds_as_dict(global_thresholds):
+    # (An empty `Thresholds()` is written too if there are global thresholds, since it's what keeps
+    # the step from using them)
+    if vi.thresholds is not None and (
+        _thresholds_as_dict(vi.thresholds) != _thresholds_as_dict(global_thresholds)
+    ):
         params["thresholds"] = vi.thresholds
 
     if vi.actions is not None and vi.actions is not global_actions:
@@ -6363,6 +6367,9 @@ def _validation_info_to_step(
     brief = vi.brief_spec if vi.active_spec is not None else vi.brief
     if brief is not None and brief is not False:
         params["brief"] = True if brief == "{auto}" else brief
+    elif global_brief:
+        # The step was given `brief=False`, so it doesn't have the global brief
+        params["brief"] = False
 
     # Emit `dimension=` only when it deviates from the built-in default inference (i.e., an
     # explicit per-step override or a `dimension_map` remap), so generated plans reproduce the
@@ -7157,6 +7164,7 @@ def _extract_steps_from_validate(validation: Validate) -> list:
             global_actions=validation.actions,
             warnings_out=[],
             keep_objects=True,
+            global_brief=validation._normalized_brief(),
         )
         if step is None:  # pragma: no cover
             raise ValueError(
@@ -29559,6 +29567,7 @@ class Validate:
                 global_thresholds=self._normalized_thresholds(),
                 global_actions=self.actions,
                 warnings_out=warnings_out,
+                global_brief=self._normalized_brief(),
             )
             if step is not None:
                 steps.append(step)
@@ -29593,8 +29602,8 @@ class Validate:
         Notes on Fidelity
         -----------------
         Most validation steps round-trip exactly. Steps that carry non-serializable Python
-        objects, such as `pre=` preprocessing callables, `actions=`, callable `active=`
-        conditions, or the expressions used by
+        objects, such as `pre=` preprocessing callables, `actions=`, `final_actions=`, callable
+        `active=` conditions, or the expressions used by
         [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`),
         [`conjointly()`](`pointblank.Validate.conjointly`), and
         [`specially()`](`pointblank.Validate.specially`), cannot be reproduced from memory. For
@@ -29686,6 +29695,8 @@ class Validate:
             warnings_out.append(
                 "Table-level `actions=` cannot be serialized to code and were omitted."
             )
+        if self.final_actions is not None:
+            warnings_out.append("`final_actions=` cannot be serialized to code and were omitted.")
         if brief is not None and brief is not False:
             brief_val = True if brief == "{auto}" else brief
             validate_args.append((f"brief={_render_code_value(brief_val)}", None))
@@ -29785,7 +29796,8 @@ class Validate:
         Notes on Fidelity
         -----------------
         As with [`to_code()`](`pointblank.Validate.to_code`), steps carrying non-serializable
-        Python objects (`pre=` callables, `actions=`, callable `active=`, and the expressions of
+        Python objects (`pre=` callables, `actions=`, `final_actions=`, callable `active=`, and the
+        expressions of
         `~~pointblank.Validate.col_vals_expr()`/`~~pointblank.Validate.conjointly()`/`specially()`)
         cannot be represented in YAML; a placeholder is emitted and a warning is raised. The SQL
         condition of a `~~pointblank.Validate.col_vals_sql()` step is written out exactly.
@@ -29895,6 +29907,8 @@ class Validate:
             warnings_out.append(
                 "Table-level `actions=` cannot be serialized to YAML and were omitted."
             )
+        if self.final_actions is not None:
+            warnings_out.append("`final_actions=` cannot be serialized to YAML and were omitted.")
 
         yaml_steps: list[Any] = []
         for method, params in steps:

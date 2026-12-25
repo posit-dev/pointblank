@@ -137,6 +137,56 @@ def test_to_code_step_level_thresholds_rendered_when_differing(small_table):
     assert "thresholds=pb.Thresholds(warning=0.5)" in code
 
 
+@pytest.mark.parametrize("interrogated", [False, True])
+def test_steps_without_the_global_thresholds_and_brief_roundtrip(small_table, interrogated):
+    validation = (
+        Validate(data=small_table, thresholds=(1, 0.5), brief="Step {step}")
+        .col_vals_gt(columns="d", value=9000)
+        .col_vals_gt(columns="d", value=9000, thresholds=pb.Thresholds(), brief=False)
+        .col_vals_gt(columns="d", value=9000, thresholds=2, brief="Another")
+    )
+    if interrogated:
+        validation.interrogate()
+
+    code = validation.to_code()
+    assert "value=9000, thresholds=pb.Thresholds(), brief=False)" in code
+
+    yaml_config = validation.to_yaml()
+    python_code = pb.yaml_to_python(yaml_config)
+    assert "thresholds=pb.Thresholds()" in python_code and "brief=False" in python_code
+
+    rebuilt = [
+        _exec_code(code, small_table),
+        yaml_interrogate(yaml_config, set_tbl=small_table),
+        Validate(data=small_table, thresholds=(1, 0.5), brief="Step {step}").add_steps(validation),
+        # Without the global values, there's nothing for the step to leave out
+        Validate(data=small_table).add_steps(validation),
+    ]
+
+    def outcome(validation):
+        steps = validation.interrogate().validation_info
+        return [(s.warning, s.error, s.critical, s.brief) for s in steps]
+
+    expected = [
+        (True, True, None, "Step 1"),
+        (None, None, None, None),
+        (True, None, None, "Another"),
+    ]
+    assert outcome(validation) == expected
+    assert [outcome(v) for v in rebuilt[:3]] == [expected] * 3
+    assert outcome(rebuilt[3])[1:] == expected[1:]
+
+
+def test_final_actions_are_reported_as_lost(small_table):
+    final_actions = pb.FinalActions(lambda: None)
+    validation = Validate(data=small_table, final_actions=final_actions).col_exists(columns="a")
+
+    with pytest.warns(UserWarning, match="`final_actions=` cannot be serialized to code"):
+        validation.to_code()
+    with pytest.warns(UserWarning, match="`final_actions=` cannot be serialized to YAML"):
+        validation.to_yaml()
+
+
 def test_to_code_na_pass_rendered_only_when_true(small_table):
     validation = (
         Validate(data=small_table)
