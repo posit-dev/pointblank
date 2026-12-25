@@ -4,7 +4,7 @@ Export metadata as a Frictionless Table Schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_export.py#L33-L155)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_export.py#L34-L156)
 
 ```python
 export_metadata(

@@ -4,7 +4,7 @@ The metadata for several datasets, read from one source.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1129-L1370)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1130-L1371)
 
 ```python
 MetadataPackage(
@@ -130,7 +130,7 @@ Get the metadata of a dataset by name.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1286-L1326)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1287-L1327)
 
 ```python
 get_domain(name)
@@ -192,7 +192,7 @@ Get the names of the datasets in the package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1237-L1258)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1238-L1259)
 
 ```python
 keys()
@@ -234,7 +234,7 @@ Get the metadata of the datasets in the package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1260-L1284)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1261-L1285)
 
 ```python
 values()
@@ -276,7 +276,7 @@ Get a text summary of the package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1328-L1364)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1329-L1365)
 
 ```python
 summary()

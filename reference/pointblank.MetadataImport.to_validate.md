@@ -4,7 +4,7 @@ Build a validation plan for a table from the metadata.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L749-L849)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L750-L850)
 
 ```python
 MetadataImport.to_validate(

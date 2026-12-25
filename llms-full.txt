@@ -54423,7 +54423,7 @@ print(package.summary())
 The package is named after the study in the Define-XML document, and holds 13 variables
 for the `DM` dataset and 10 for `AE`.
 
-VariableMetadata(name: str, label: str | None = None, description: str | None = None, dtype: str | None = None, role: str | None = None, required: bool = False, unique: bool = False, min_val: float | None = None, max_val: float | None = None, min_length: int | None = None, max_length: int | None = None, pattern: str | None = None, allowed_values: list[Any] | None = None, codelist_ref: str | None = None, display_format: str | None = None, value_labels: dict[Any, str] | None = None, missing_values: list[Any] | None = None, missing_value_labels: dict[Any, str] | None = None, origin: str | None = None, computational_method: str | None = None, controlled_term: str | None = None, significant_digits: int | None = None, cdisc_domain: str | None = None, cdisc_role: str | None = None, adam_derivation: str | None = None, traceability_ref: str | None = None, unit: str | None = None, unit_system: str | None = None)
+VariableMetadata(name: str, label: str | None = None, description: str | None = None, dtype: str | None = None, role: str | None = None, required: bool = False, unique: bool = False, min_val: float | datetime.date | datetime.time | None = None, max_val: float | datetime.date | datetime.time | None = None, min_length: int | None = None, max_length: int | None = None, pattern: str | None = None, allowed_values: list[Any] | None = None, codelist_ref: str | None = None, display_format: str | None = None, value_labels: dict[Any, str] | None = None, missing_values: list[Any] | None = None, missing_value_labels: dict[Any, str] | None = None, origin: str | None = None, computational_method: str | None = None, controlled_term: str | None = None, significant_digits: int | None = None, cdisc_domain: str | None = None, cdisc_role: str | None = None, adam_derivation: str | None = None, traceability_ref: str | None = None, unit: str | None = None, unit_system: str | None = None)
 
 The metadata for a single variable (column).
 
@@ -54476,11 +54476,12 @@ descriptive, and are kept so that you can use them in your own checks or reports
 
 :   Whether every value must be different. The default is `False`.
 
-`<code>`{=html}[min\_val]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[min\_val]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link} | [datetime.date](`datetime.date`){.gd-type-link} | [datetime.time](`datetime.time`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   The smallest allowed value (inclusive). The default is `None`.
+:   The smallest allowed value (inclusive), which is a number, or a date or time for a variable
+    of that type. The default is `None`.
 
-`<code>`{=html}[max\_val]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[max\_val]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link} | [datetime.date](`datetime.date`){.gd-type-link} | [datetime.time](`datetime.time`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The largest allowed value (inclusive). The default is `None`.
 

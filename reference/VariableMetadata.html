@@ -161,7 +161,7 @@ Methods
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L370-L584" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L370-L585" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">VariableMetadata</span>(</span>
@@ -242,11 +242,12 @@ Whether the variable must have a value in every row. The default is <code>False<
 <dd>
 Whether every value must be different. The default is <code>False</code>.
 </dd>
-<dt><code><span class="doc-parameter-name">min_val</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">min_val</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float | datetime.date | datetime.time | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-The smallest allowed value (inclusive). The default is <code>None</code>.
+The smallest allowed value (inclusive), which is a number, or a date or time for a variable
+of that type. The default is <code>None</code>.
 </dd>
-<dt><code><span class="doc-parameter-name">max_val</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">max_val</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float | datetime.date | datetime.time | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 The largest allowed value (inclusive). The default is <code>None</code>.
 </dd>
@@ -433,7 +434,7 @@ Get the metadata of a variable by name.
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L540-L584" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L541-L585" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">to_missing_spec</span>()</span></code></pre></div>

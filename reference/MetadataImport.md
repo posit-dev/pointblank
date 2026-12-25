@@ -4,7 +4,7 @@ The metadata for a single dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L587-L1126)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L588-L1127)
 
 ```python
 MetadataImport(

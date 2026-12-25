@@ -4,7 +4,7 @@ Get a text summary of the metadata.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1025-L1113)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1026-L1114)
 
 ```python
 MetadataImport.summary()

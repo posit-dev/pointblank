@@ -4,7 +4,7 @@ The metadata for a single variable (column).
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L370-L584)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L370-L585)
 
 ```python
 VariableMetadata(
@@ -72,9 +72,10 @@ descriptive, and are kept so that you can use them in your own checks or reports
   - Whether the variable must have a value in every row. The default is `False`.
 * `unique: bool = False`
   - Whether every value must be different. The default is `False`.
-* `min_val: float | None = None`
-  - The smallest allowed value (inclusive). The default is `None`.
-* `max_val: float | None = None`
+* `min_val: float | datetime.date | datetime.time | None = None`
+  - The smallest allowed value (inclusive), which is a number, or a date or time for a variable
+    of that type. The default is `None`.
+* `max_val: float | datetime.date | datetime.time | None = None`
   - The largest allowed value (inclusive). The default is `None`.
 * `min_length: int | None = None`
   - The shortest allowed string length. The default is `None`.
@@ -206,7 +207,7 @@ Build a [`MissingSpec`](MissingSpec.md#pointblank.MissingSpec) from this variabl
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L540-L584)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L541-L585)
 
 ```python
 to_missing_spec()
