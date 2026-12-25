@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import logging
 
 import pytest
 from click.testing import CliRunner
@@ -158,3 +159,22 @@ def test_assistant_docs(monkeypatch):
 
     with pytest.raises(ValueError, match="Unsupported provider"):
         pb.assistant(model="invalid:model")
+
+
+def test_mcp_log_file(tmp_path, monkeypatch):
+    pytest.importorskip("fastmcp", reason="fastmcp package not installed", exc_type=ImportError)
+    from pointblank.mcp import _config
+
+    log_path = tmp_path / "mcp_server.log"
+    monkeypatch.setattr(_config, "_get_log_path", lambda: log_path)
+
+    existing = list(logging.getLogger("pointblank.mcp").handlers)
+    logger = _config.configure_logging()
+    try:
+        logger.info("Loaded São Paulo")
+    finally:
+        for handler in [h for h in logger.handlers if h not in existing]:
+            logger.removeHandler(handler)
+            handler.close()
+
+    assert "Loaded São Paulo" in log_path.read_text(encoding="utf-8")
