@@ -105,7 +105,7 @@ def _read_dataset_json(path: Path) -> tuple[Any, str | None]:
             "Install it with: pip install pandas"
         ) from None
 
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         doc = json.load(f)
 
     # ── Dataset-JSON 1.1: top-level columns + rows ──
@@ -2211,7 +2211,7 @@ class ConformanceReport:
         else:
             data = {"summary": self.summary(), "issues": self.issues()}
 
-        with open(dest, "w") as f:
+        with open(dest, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, default=str)
         return dest
 

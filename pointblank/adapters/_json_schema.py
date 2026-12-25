@@ -84,7 +84,7 @@ class JSONSchemaAdapter(ContractAdapter):
             path = Path(source)
             if path.suffix == ".json" and path.exists():
                 try:
-                    with open(path) as f:
+                    with open(path, encoding="utf-8") as f:
                         data = json.load(f)
                     return "$schema" in data or ("type" in data and "properties" in data)
                 except (json.JSONDecodeError, OSError):
@@ -114,7 +114,7 @@ class JSONSchemaAdapter(ContractAdapter):
             path = Path(source)
             if not path.exists():
                 raise FileNotFoundError(f"JSON Schema file not found: {source}")
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 schema_doc = json.load(f)
         elif isinstance(source, dict):
             schema_doc = source
@@ -162,7 +162,7 @@ class JSONSchemaAdapter(ContractAdapter):
         if destination is not None:
             path = Path(destination)
             path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 json.dump(schema_doc, f, indent=2)
 
         return schema_doc

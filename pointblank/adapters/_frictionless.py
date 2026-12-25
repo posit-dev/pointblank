@@ -80,7 +80,7 @@ class FrictionlessAdapter(ContractAdapter):
             path = Path(source)
             if path.suffix == ".json" and path.exists():
                 try:
-                    with open(path) as f:
+                    with open(path, encoding="utf-8") as f:
                         data = json.load(f)
                     return (
                         "fields" in data and isinstance(data.get("fields"), list)
@@ -115,7 +115,7 @@ class FrictionlessAdapter(ContractAdapter):
             path = Path(source)
             if not path.exists():
                 raise FileNotFoundError(f"Frictionless schema file not found: {source}")
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 doc = json.load(f)
         elif isinstance(source, dict):
             doc = source
@@ -168,7 +168,7 @@ class FrictionlessAdapter(ContractAdapter):
         if destination is not None:
             path = Path(destination)
             path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 json.dump(table_schema, f, indent=2)
 
         return table_schema

@@ -151,7 +151,7 @@ def _read_frictionless_metadata(
     if not path.exists():
         raise FileNotFoundError(f"Frictionless schema file not found: {path}")
 
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         doc = json.load(f)
 
     # Determine if this is a Table Schema or a Data Package
@@ -399,7 +399,7 @@ def _read_csvw_metadata(path: Path, **kwargs: Any) -> MetadataImport | MetadataP
     if not path.exists():
         raise FileNotFoundError(f"CSVW metadata file not found: {path}")
 
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         doc = json.load(f)
 
     # CSVW can be a Table (has "tableSchema") or a TableGroup (has "tables")

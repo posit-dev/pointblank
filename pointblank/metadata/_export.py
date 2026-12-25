@@ -150,7 +150,7 @@ def export_metadata(
     if destination is not None:
         path = Path(destination)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             json.dump(result, f, indent=2, default=str)
 
     return result
