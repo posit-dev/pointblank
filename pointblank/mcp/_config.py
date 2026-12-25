@@ -72,7 +72,7 @@ def configure_logging() -> logging.Logger:
     mcp_logger.addHandler(stream_handler)
 
     if log_path:
-        file_handler = logging.FileHandler(str(log_path))
+        file_handler = logging.FileHandler(str(log_path), encoding="utf-8")
         file_handler.setFormatter(formatter)
         mcp_logger.addHandler(file_handler)
 
