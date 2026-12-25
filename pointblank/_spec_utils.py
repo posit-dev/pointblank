@@ -768,7 +768,9 @@ def is_isbn_13(x: str) -> bool:
     """
     x = remove_hyphens(x)
 
-    if not re.match(r"\d{13}", x):
+    # Other 13-digit barcode numbers (EANs) have the same check digit, but only those that start
+    # with 978 or 979 are ISBNs
+    if not re.fullmatch(r"97[89][0-9]{10}", x):
         return False
 
     try:

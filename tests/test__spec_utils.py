@@ -213,6 +213,12 @@ class TestCheckIsbn:
     def test_digits_10_rejects_isbn13(self):
         assert check_isbn(["0-306-40615-2", "978-0-306-40615-7"], digits=10) == [True, False]
 
+    @pytest.mark.parametrize("digits", [None, 13])
+    def test_other_barcode_numbers_are_not_isbns(self, digits):
+        # The barcode numbers (EANs) of other products have the same check digit as ISBN-13
+        values = ["9780306406157", "979-10-90636-07-1", "4006381333931", "5901234123457"]
+        assert check_isbn(values, digits=digits) == [True, True, False, False]
+
     def test_digits_13_rejects_isbn10(self):
         assert check_isbn(["0-306-40615-2", "978-0-306-40615-7"], digits=13) == [False, True]
 
