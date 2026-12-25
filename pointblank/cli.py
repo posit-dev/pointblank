@@ -3155,8 +3155,8 @@ def _rich_print_scan_table(
 
             # Try to parse as a number for better formatting
             try:
-                # Try to convert to float first
-                num_val = float(str_val)
+                # Try to convert to float first (the min and max are text such as "−1,234.5")
+                num_val = float(str_val.replace(",", "").replace("−", "-"))
 
                 # Handle special cases
                 if not math.isfinite(num_val):
@@ -3168,15 +3168,9 @@ def _rich_print_scan_table(
                     # Simple integers under 10000
                     return str(int(num_val))
                 elif abs(num_val) >= 10000000 and abs(num_val) < 100000000:
-                    # Likely dates in YYYYMMDD format: format as date-like
-                    int_val = int(num_val)
-                    if 19000101 <= int_val <= 29991231:  # Reasonable date range
-                        str_date = str(int_val)
-                        if len(str_date) == 8:
-                            return (
-                                f"{str_date[:4]}-{str_date[4:6]}-{str_date[6:]}"[: max_width - 1]
-                                + "…"
-                            )
+                    # Could be dates in YYYYMMDD format: show all the digits
+                    if 19000101 <= num_val <= 29991231:
+                        return f"{num_val:.0f}"
                     # Otherwise treat as large number
                     return f"{num_val / 1000000:.1f}M"
                 elif abs(num_val) >= 1000000:

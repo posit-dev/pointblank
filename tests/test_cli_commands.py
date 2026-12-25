@@ -233,6 +233,25 @@ def test_run_output_that_cannot_be_saved_is_an_error(tmp_path, data_csv):
     assert (tmp_path / "report.json").exists()
 
 
+def test_scan_shows_large_numbers(tmp_path):
+    path = tmp_path / "data.parquet"
+    pl.DataFrame(
+        {
+            "people": [19_500_000, 23_250_000, 27_000_000],
+            "revenue": [-3_000_000.0, 12_345.5, 323_456_789.0],
+            "day": [20240101, 20240102, 20240103],
+        }
+    ).write_parquet(path)
+
+    lines = [line.split() for line in _invoke("scan", path).output.splitlines()]
+    rows = {line[0]: line[4:] for line in lines if line and line[0] in ("people", "revenue", "day")}
+
+    # The mean, SD, min, median and max
+    assert rows["people"][:5] == ["23250000", "3.8M", "19500000", "23250000", "27000000"]
+    assert rows["revenue"][:5] == ["106.8M", "187.6M", "-3.0M", "12.3k", "323.5M"]
+    assert rows["day"][:5] == ["20240102", "1", "20240101", "20240102", "20240103"]
+
+
 def test_scan_output_that_cannot_be_saved_is_an_error(tmp_path, data_csv):
     result = _invoke("scan", data_csv, "--output-html", tmp_path / "missing" / "scan.html")
 
