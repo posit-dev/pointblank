@@ -225,6 +225,23 @@ def test_get_column_dtype_pd(tbl_multiple_types_pd):
     assert _get_column_dtype(dfn=dfn, column="str", lowercased=False) == "String"
 
 
+def test_object_boolean_column_is_refused_as_boolean():
+    """A pandas object column of booleans is refused like a real boolean column (#764)."""
+    object_tbl = pd.DataFrame({"v": pd.Series([True, False, True, None], dtype=object)})
+    bool_tbl = pd.DataFrame({"v": pd.Series([True, False, True, None], dtype="boolean")})
+
+    for tbl in (object_tbl, bool_tbl):
+        with pytest.raises(TypeError, match="is a boolean"):
+            _column_test_prep(df=tbl, column="v", allowed_types=["numeric"])
+
+    # An object column of something else, and one with no values at all, are left alone.
+    decimals_tbl = pd.DataFrame({"v": pd.Series([Decimal("1.5"), Decimal("2.5")], dtype=object)})
+    assert _column_test_prep(df=decimals_tbl, column="v", allowed_types=["numeric"]) is not None
+
+    nulls_tbl = pd.DataFrame({"v": pd.Series([None, None], dtype=object)})
+    assert _column_test_prep(df=nulls_tbl, column="v", allowed_types=["numeric"]) is not None
+
+
 def test_get_column_dtype_pl(tbl_multiple_types_pl):
     dfn = _convert_to_narwhals(tbl_multiple_types_pl)
 
