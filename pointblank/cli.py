@@ -6992,6 +6992,11 @@ def _handle_pl_pipe(result: Any, pipe_format: str) -> None:
     try:
         import tempfile
 
+        import polars as pl
+
+        if isinstance(result, pl.LazyFrame):
+            result = result.collect()
+
         # Create a temporary file to store the data
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=f".{pipe_format}", prefix="pb_pipe_", delete=False
