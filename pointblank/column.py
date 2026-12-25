@@ -190,6 +190,21 @@ def _operand_to_code(selector: ColumnSelector) -> str:
     return f"({code})" if type(selector) in _SELECTOR_OPERATORS else code
 
 
+def _selector_has_code(selector: Any) -> bool:
+    """Whether a selector is made only of the `pb` selectors, so that it can be written as code.
+
+    A selector combined with a Narwhals selector (e.g., `pb.starts_with("a") & ncs.numeric()`)
+    can't be, since the Narwhals one doesn't keep the arguments it was made with.
+    """
+    if isinstance(selector, NotSelector):
+        return _selector_has_code(selector.selector)
+    if isinstance(selector, (AndSelector, OrSelector, SubSelector)):
+        return _selector_has_code(selector.left) and _selector_has_code(selector.right)
+    return isinstance(
+        selector, (StartsWith, EndsWith, Contains, Matches, Everything, FirstN, LastN)
+    )
+
+
 @dataclass
 class Column:
     """
