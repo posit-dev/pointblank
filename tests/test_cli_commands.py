@@ -73,6 +73,25 @@ def test_unreadable_run_data_is_an_error_where_it_is_loaded(tmp_path, data_csv):
     assert "Loaded data override" not in output
 
 
+def test_preview_shows_the_rows_asked_for():
+    options = ["--columns", "player_id", "--head", 40, "--tail", 20, "--limit", 60]
+    result = _invoke("preview", "game_revenue", *options)
+
+    # The row numbers
+    rows = [int(n) for n in re.findall(r"^ +(\d+) ", result.output, flags=re.MULTILINE)]
+    assert rows == [*range(1, 41), *range(1981, 2001)]
+    assert "Showing first 40 and last 20 rows from 2,000 total rows." in _text(result)
+
+
+def test_pl_shows_the_rows_asked_for():
+    options = ["--preview-head", 60, "--preview-tail", 0]
+    result = _invoke("pl", "pl.DataFrame({'a': range(100)})", *options)
+
+    assert result.exit_code == 0, result.output
+    rows = [int(n) for n in re.findall(r"^ +(\d+) ", result.output, flags=re.MULTILINE)]
+    assert rows == [*range(1, 61)]
+
+
 def test_validate_comparison_failures_include_nulls(data_csv):
     result = _invoke("validate", data_csv, "--check", "col-vals-gt", "--column", "a", "--value", 1)
     output = _text(result)
