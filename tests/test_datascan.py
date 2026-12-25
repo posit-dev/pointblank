@@ -750,6 +750,27 @@ def test_col_summary_tbl_profiles_decimal_and_time_columns(tbl_type):
     assert isinstance(col_summary_tbl(tbl), GT)
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pyarrow", "duckdb"])
+def test_datascan_mean_of_a_decimal_column_isnt_rounded(tbl_type):
+    values = [decimal.Decimal(v) for v in (1, 1, 2, 2, 2)]
+    tbl = pl.DataFrame({"stars": pl.Series(values, dtype=pl.Decimal(10, 0))})
+    if tbl_type == "pandas":
+        pd = pytest.importorskip("pandas")
+        tbl = tbl.to_arrow().to_pandas(types_mapper=pd.ArrowDtype)
+    elif tbl_type == "pyarrow":
+        tbl = tbl.to_arrow()
+    elif tbl_type == "duckdb":
+        tbl = pytest.importorskip("ibis").duckdb.connect().create_table("stars", tbl.to_arrow())
+
+    (profile,) = DataScan(data=tbl).profile.column_profiles
+    stats = {s.name: s.val for s in profile.statistics}
+
+    assert stats["mean"] == pytest.approx(1.6)
+    # The bounds are values of the column, so they stay as they are
+    assert (stats["min"], stats["max"]) == (1, 2)
+    assert isinstance(stats["max"], decimal.Decimal)
+
+
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas"])
 def test_datascan_raises_for_table_with_no_columns(tbl_type):
     tbl = pl.DataFrame() if tbl_type == "polars" else pytest.importorskip("pandas").DataFrame()
