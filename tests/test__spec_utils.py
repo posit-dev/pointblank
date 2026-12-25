@@ -354,6 +354,38 @@ class TestCheckPostalCode:
             assert check_postal_code(valid, country=country) == [True] * len(valid)
             assert check_postal_code(invalid, country=country) == [False] * len(invalid)
 
+    @pytest.mark.parametrize(
+        "countries,valid,invalid",
+        [
+            (("AF", "AFG"), ["100208", "1001"], ["10020", "1002081"]),
+            (("AS", "ASM"), ["96799-1234", "96799"], ["96799-123", "96798"]),
+            (("BM", "BMU"), ["HM GX", "HMGX", "FL 07"], ["HM G7", "HM GXX"]),
+            (("EG", "EGY"), ["3759914", "11511"], ["375991", "37599140"]),
+            (("FM", "FSM"), ["96941-1234", "96941"], ["96941-12", "96945"]),
+            (("GU", "GUM"), ["96910-1234", "96910"], ["96910-12", "96810"]),
+            (("HT", "HTI"), ["HT6120", "6120"], ["HT612", "HT61200", "6120HT"]),
+            (("IE", "IRL"), ["D6W F2C4", "D6WF2C4", "T37 F8HK"], ["D6X F2C4", "DW6 F2C4"]),
+            (("IR", "IRN"), ["11936-12345", "1193653471"], ["119365347", "1193-653471"]),
+            (("MH", "MHL"), ["96960-1234", "96970"], ["96960-12", "96961"]),
+            (("MP", "MNP"), ["96950-1234", "96950"], ["96950-12", "96953"]),
+            (("PR", "PRI"), ["00901-1234", "00901"], ["00901-12", "00801"]),
+            (("PW", "PLW"), ["96939", "96940-1234", "96940"], ["96938", "96940-12"]),
+            (("RS", "SRB"), ["456769", "24210"], ["2421", "4567690"]),
+            (("SO", "SOM"), ["JH  09010", "JH 09010", "JH09010"], ["JH   09010", "09010"]),
+            (
+                ("TW", "TWN"),
+                ["100057", "100-057", "100-41", "10041", "100"],
+                ["1000", "1000570", "100-"],
+            ),
+            (("VI", "VIR"), ["00802-1222", "00802"], ["00802-12", "00902"]),
+            (("VN", "VNM"), ["11517", "700000"], ["1151", "7000000"]),
+        ],
+    )
+    def test_postal_code_current_and_older_forms(self, countries, valid, invalid):
+        for country in countries:
+            assert check_postal_code(valid, country=country) == [True] * len(valid)
+            assert check_postal_code(invalid, country=country) == [False] * len(invalid)
+
     @pytest.mark.parametrize("country", COUNTRIES_WITH_FULL_DATA)
     def test_generated_postal_codes_are_valid(self, country):
         gen = LocaleGenerator(country, seed=1)
