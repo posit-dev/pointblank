@@ -33085,9 +33085,11 @@ class Validate:
             column_position = None
 
         # The types to show for the geometry columns (which are `Binary` columns of WKB in the
-        # extract of a database table, and in a table of WKB)
+        # extract of a database table, and in a table of WKB) and the interval columns of a
+        # database table (which are text in its extract)
         dtype_labels = {
             **(_ibis_geometry_labels(step_data) or {}),
+            **(_ibis_interval_labels(step_data) or {}),
             **_wkb_geometry_labels(step_data, assertion_type, column),
         } or None
 
@@ -33191,6 +33193,7 @@ class Validate:
                 limit=limit,
                 lang=lang,
                 locale=locale,
+                dtype_labels=dtype_labels,
             )
 
         elif assertion_type == "col_schema_match":
@@ -42538,6 +42541,19 @@ def _ibis_geometry_labels(data: Any) -> dict[str, str] | None:
         return None
 
 
+def _ibis_interval_labels(data: Any) -> dict[str, str] | None:
+    """
+    The type to show for each interval column of a database table in a step report's extract,
+    which has the intervals as text (see `_ibis_intervals_as_text()`).
+    """
+    if "ibis" not in type(data).__module__:
+        return None
+    try:
+        return {name: str(dtype) for name, dtype in data.schema().items() if dtype.is_interval()}
+    except Exception:  # pragma: no cover
+        return None
+
+
 def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[str, str]:
     """
     The type to show for a column of WKB (a `Binary` column) in a step report, if the step read
@@ -43072,6 +43088,7 @@ def _step_report_rows_distinct(
     limit: int | None,
     lang: str,
     locale: str = "en",
+    dtype_labels: dict[str, str] | None = None,
 ) -> GT:
     # Determine whether the `lang` value represents a right-to-left language
     is_rtl_lang = lang in RTL_LANGUAGES
@@ -43147,6 +43164,7 @@ def _step_report_rows_distinct(
             min_tbl_width=600,
             incl_header=False,
             mark_missing_values=False,
+            dtype_labels=dtype_labels,
         )
 
         title = STEP_REPORT_TEXT["report_for_step_i"][lang].format(i=i) + " " + CROSS_MARK_SPAN
