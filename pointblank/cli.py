@@ -644,7 +644,8 @@ def _rich_print_gt_table(
                 rows = [[f"Error extracting data: {e}"]]  # pragma: no cover
 
             # Add rows to Rich table with separator between head and tail
-            max_rows = 50  # Reasonable limit for terminal display
+            # (a preview has a limit of its own, given with `--limit`)
+            max_rows = len(rows) if preview_info else 50
 
             # Get preview info to determine head/tail separation
             head_rows_count = 0
@@ -6819,6 +6820,7 @@ def _handle_pl_preview(result: Any, head: int, tail: int, output_html: str | Non
             data=result,
             n_head=head,
             n_tail=tail,
+            limit=head + tail,
             show_row_numbers=True,
         )
 
