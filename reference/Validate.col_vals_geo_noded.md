@@ -4,7 +4,7 @@ Validate whether the lines of a column meet only at their vertices.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21578-L21847)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21582-L21851)
 
 ```python
 Validate.col_vals_geo_noded(

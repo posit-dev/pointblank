@@ -4,7 +4,7 @@ Validate rows using AI/LLM-powered analysis.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17459-L18036)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17463-L18040)
 
 ```python
 Validate.prompt(
