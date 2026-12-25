@@ -382,6 +382,13 @@ class TestCheckIpv4:
     def test_invalid_ipv4(self):
         assert check_ipv4_address(["999.999.999.999"]) == [False]
 
+    def test_leading_zeros_rejected(self):
+        # `010` reads as octal to some resolvers, so it is not a valid octet.
+        assert check_ipv4_address(["010.010.010.010", "1.2.3.04"]) == [False, False]
+
+    def test_zero_octet_accepted(self):
+        assert check_ipv4_address(["0.0.0.0"]) == [True]
+
     def test_none_returns_false(self):
         assert check_ipv4_address([None]) == [False]
 

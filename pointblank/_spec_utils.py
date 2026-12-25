@@ -26,7 +26,12 @@ def regex_phone() -> str:
 
 def regex_ipv4_address() -> str:
     """Regex pattern for IPv4 address validation."""
-    return r"^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
+    # An octet has no leading zero, the same way `ipaddress.ip_address()` and Go's `net.ParseIP`
+    # refuse one: `010` reads as octal to some resolvers, so a value that passes here could reach
+    # a different host than it appears to. The dotted-quad tail of `regex_ipv6_address()` uses
+    # this octet pattern too, so both specs agree.
+    octet = r"(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"
+    return rf"^(?:{octet}\.){{3}}{octet}$"
 
 
 def regex_ipv6_address() -> str:
