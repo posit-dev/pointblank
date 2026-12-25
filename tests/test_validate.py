@@ -26084,6 +26084,20 @@ def test_data_freshness_all_nulls() -> None:
     assert validation.n_passed(i=1, scalar=True) == 0
 
 
+@pytest.mark.parametrize(
+    "dtype", ["datetime64[ns]", "datetime64[ns, UTC]", pd.ArrowDtype(pa.timestamp("us"))]
+)
+@pytest.mark.parametrize("values", [[], [None, None]])
+def test_data_freshness_pandas_without_values(values, dtype) -> None:
+    """A Pandas column without values fails (its maximum is `NaT` or `NA`, not `None`)."""
+    df = pd.DataFrame({"updated_at": pd.Series(values, dtype=dtype)})
+
+    validation = Validate(df).data_freshness(column="updated_at", max_age="1 hour").interrogate()
+
+    assert validation.n_failed(i=1, scalar=True) == 1
+    assert "column_empty" in validation.validation_info[0].notes
+
+
 def test_data_freshness_mixed_time_string_formats() -> None:
     """Test various string formats for max_age."""
     df = pl.DataFrame({"updated_at": [datetime.datetime.now() - datetime.timedelta(minutes=90)]})
