@@ -240,6 +240,22 @@ def test_scan_output_that_cannot_be_saved_is_an_error(tmp_path, data_csv):
     assert "Error: Could not save HTML report" in _text(result)
 
 
+def test_scan_columns(tmp_path, data_csv):
+    path = tmp_path / "scan.html"
+    result = _invoke("scan", data_csv, "--columns", "s, a")
+    output = _text(result)
+
+    assert re.search(r"\bs str\b.*\ba i64\b", output)
+    assert not re.search(r"\bb i64\b", output)
+
+    _invoke("scan", data_csv, "--columns", "s, a", "--output-html", path)
+    assert re.findall(r">(a|b|s)</div>", path.read_text(encoding="utf-8")) == ["s", "a"]
+
+    result = _invoke("scan", data_csv, "--columns", "a,missing")
+    assert result.exit_code == 1
+    assert "missing" in _text(result)
+
+
 @pytest.mark.parametrize("suffix", [".py", ".yaml"])
 def test_make_template_keeps_a_file_that_exists(tmp_path, suffix):
     path = tmp_path / f"validation{suffix}"

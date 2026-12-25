@@ -1534,7 +1534,12 @@ def scan(
         with console.status("[bold green]Generating data scan..."):
             # Use col_summary_tbl for comprehensive column scanning
             # Data is already processed by _load_data_source
-            scan_result = pb.col_summary_tbl(data=data)
+            scan_data = data
+            if columns_list:
+                import narwhals as nw
+
+                scan_data = nw.from_native(data).select(columns_list).to_native()
+            scan_result = pb.col_summary_tbl(data=scan_data)
 
             # Create friendly source type for display
             if is_piped_data:
