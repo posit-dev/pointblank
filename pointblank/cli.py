@@ -283,7 +283,8 @@ def _format_dtype_compact(dtype_str: str) -> str:
         Compact formatted data type string
     """
     # Remove common prefixes and make compact
-    dtype_str = dtype_str.lower()
+    # (Ibis writes a type that can't be null with a `!` in front, e.g., `!array<int32>`)
+    dtype_str = dtype_str.lower().lstrip("!")
 
     # Types whose name can have the name of another type in it (e.g., `List(Int64)`)
     for name in ("list", "array", "struct", "map", "enum"):
