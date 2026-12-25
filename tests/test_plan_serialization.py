@@ -1046,6 +1046,20 @@ def test_narwhals_selector_is_still_a_placeholder(small_table):
         validation.to_code()
 
 
+@pytest.mark.parametrize("wrap", [False, True])
+def test_selector_combined_with_a_narwhals_selector_is_a_placeholder(small_table, wrap):
+    import narwhals.selectors as ncs
+
+    selector = pb.starts_with("d") & ncs.numeric()
+    validation = Validate(data=small_table).col_vals_not_null(
+        columns=pb.col(selector) if wrap else selector
+    )
+    with pytest.warns(UserWarning, match="column selector"):
+        validation.to_code()
+    with pytest.warns(UserWarning, match="column selector"):
+        validation.to_yaml()
+
+
 def test_add_steps_keeps_unserializable_arguments():
     # The arguments that `to_code()` replaces with placeholders (callables, tables, actions) are
     # copied as they are
