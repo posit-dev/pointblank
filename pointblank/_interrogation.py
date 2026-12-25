@@ -4888,12 +4888,15 @@ def data_freshness(
         max_val_result = nw_frame.select(nw.col(column).max())
         if is_narwhals_lazyframe(max_val_result):  # pragma: no cover
             max_val_result = max_val_result.collect()
-        max_datetime_raw = cast(Any, max_val_result).item()
+        max_val_result = cast(Any, max_val_result)
 
-        if max_datetime_raw is None:
+        # (in Pandas, the maximum of a column without values is `NaT` or `NA`, not `None`)
+        if max_val_result[column].null_count():
             result["column_empty"] = True
             result["passed"] = False
             return result
+
+        max_datetime_raw = max_val_result.item()
 
         # Convert to Python datetime if needed
         if hasattr(max_datetime_raw, "to_pydatetime"):
