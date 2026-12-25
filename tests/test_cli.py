@@ -341,6 +341,9 @@ def test_format_dtype_compact():
         ("interval('us')", "duration"),
         ("timestamp(6)", "datetime"),
         ("Time", "time"),
+        ("!array<int32>", "array"),
+        ("!struct<x: int32>", "struct"),
+        ("!int64", "i64"),
     ],
 )
 def test_format_dtype_compact_similar_names(dtype, expected):
