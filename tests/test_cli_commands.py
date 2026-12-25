@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import re
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -191,6 +192,18 @@ def test_limit_must_be_positive(tmp_path, data_csv, limit):
     result = _invoke("run", config, "--write-extract", tmp_path / "extracts", "--limit", limit)
     assert result.exit_code == 2
     assert "Invalid value for '--limit'" in result.output
+
+
+@pytest.mark.parametrize("pipe_format", ["parquet", "csv"])
+def test_pl_pipes_a_lazyframe(data_csv, pipe_format):
+    expression = f"pl.scan_csv({str(data_csv)!r}).filter(pl.col('a') == 2)"
+    result = _invoke("pl", expression, "--pipe", "--pipe-format", pipe_format)
+
+    assert result.exit_code == 0, result.output
+    path = Path(result.stdout.strip())
+    piped = pl.read_parquet(path) if pipe_format == "parquet" else pl.read_csv(path)
+    path.unlink()
+    assert piped["a"].to_list() == [2, 2]
 
 
 def test_run_counts_a_validation_bound_to_two_names_once(tmp_path, data_csv):
