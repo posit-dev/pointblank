@@ -4,7 +4,7 @@ The metadata for a single dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L587-L1110)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L587-L1126)
 
 ```python
 MetadataImport(
@@ -20,6 +20,7 @@ MetadataImport(
     variables=list(),
     codelists=dict(),
     missing_value_codes=dict(),
+    primary_key=list(),
 )
 ```
 
@@ -76,6 +77,10 @@ dataset that doesn't come with a metadata file and still use the methods above. 
   - The declared missing-value codes, as a dictionary from column name to a list of
     [`MissingValueCode`](MissingValueCode.md#pointblank.MissingValueCode) objects. The default is an empty
     dictionary.
+* `primary_key: list[str] = list()`
+  - The names of the variables that make up the primary key. It's the combination of their
+    values that has to be unique, so the variables of a key of several aren't `unique` on their
+    own. The default is an empty list.
 
 :::
 

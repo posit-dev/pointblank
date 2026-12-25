@@ -4,7 +4,7 @@ Export metadata as a Frictionless Table Schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_export.py#L33-L156)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_export.py#L33-L155)
 
 ```python
 export_metadata(
@@ -29,9 +29,9 @@ Each variable becomes a field, with its dtype mapped to a Frictionless type (`"i
 `"number"`, `"string"`, `"date"` and so on) and its label and description used as the field's
 `title` and `description`. The constraints `required`, `unique`, `minimum`, `maximum`,
 `minLength`, `maxLength`, `pattern` and `enum` are written for the variables that have them,
-and declared missing values become the field's `missingValues`. Variables that are both
-required and unique make up the schema's `primaryKey`, and the dataset label and description
-become the schema's `title` and `description`.
+and declared missing values become the field's `missingValues`. The `primary_key` becomes the
+schema's `primaryKey` (if there's none, the variables that are both required and unique make it
+up), and the dataset label and description become the schema's `title` and `description`.
 
 ## Parameters
 
@@ -94,8 +94,7 @@ print(json.dumps(schema["fields"][:3], indent=2))
     "type": "string",
     "title": "Station ID",
     "constraints": {
-      "required": true,
-      "unique": true
+      "required": true
     }
   },
   {
@@ -103,8 +102,7 @@ print(json.dumps(schema["fields"][:3], indent=2))
     "type": "datetime",
     "title": "Observation Time",
     "constraints": {
-      "required": true,
-      "unique": true
+      "required": true
     }
   },
   {
@@ -134,8 +132,7 @@ print(schema["title"])
 Weather Station Observations
 ```
 
-The two required and unique columns form the primary key, and the title comes from the
-dataset label in the CSVW file.
+The primary key is the one of the CSVW file, and the title comes from its dataset label.
 
 Give a `destination=` to write the schema to a file. Here it's written to a temporary
 directory and then imported again:

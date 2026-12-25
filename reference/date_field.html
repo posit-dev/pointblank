@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1370-L1488" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1372-L1492" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">date_field</span>(</span>
@@ -172,8 +172,10 @@ generating synthetic data with <a href="generate_dataset.html#pointblank.generat
 <code>min_date=</code> and <code>max_date=</code>, enforce uniqueness with <code>unique=True</code>, and introduce null
 values with <code>nullable=True</code> and <code>null_probability=</code>.</p>
 <p>Dates are generated uniformly within the specified range. If no range is provided, the
-default range is 2000-01-01 to 2030-12-31. Both <code>min_date=</code> and <code>max_date=</code> accept either
-<code>datetime.date</code> objects or ISO 8601 date strings (e.g., <code>&quot;2024-06-15&quot;</code>).</p>
+default range is 2000-01-01 to 2030-12-31. If only one of the dates is given and it’s outside
+of that range, the range starts or ends at it and has the same length. Both <code>min_date=</code> and
+<code>max_date=</code> accept either <code>datetime.date</code> objects or ISO 8601 date strings (e.g.,
+<code>&quot;2024-06-15&quot;</code>).</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

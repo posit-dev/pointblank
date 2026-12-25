@@ -121,14 +121,15 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1012-L1097" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1025-L1113" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">MetadataImport</span><span class="hl-operator">.</span><span class="hl-function">summary</span>()</span></code></pre></div>
 </div>
 <div class="doc-text">
 <p>The summary gives the format, the source file, the dataset name, label and domain (when
-known), and the numbers of variables and codelists. It then lists each variable with its
+known), the numbers of variables and codelists, and the primary key (if there’s one). It
+then lists each variable with its
 dtype, its label, and its constraints: <code>required</code>, <code>unique</code>, the range, the number of
 allowed values, and the codelist. Printing a <a href="MetadataImport.html#pointblank.MetadataImport" class="gdls-link gdls-code">MetadataImport</a> with <code>print()</code> shows the same
 summary.</p>

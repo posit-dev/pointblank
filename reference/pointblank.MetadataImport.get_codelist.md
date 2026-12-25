@@ -4,7 +4,7 @@ Get a codelist by name.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L954-L991)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L967-L1004)
 
 ```python
 MetadataImport.get_codelist(name)

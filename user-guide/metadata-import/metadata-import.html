@@ -867,30 +867,36 @@ validation steps. Each constraint type maps to a specific Pointblank method:</p>
 </td>
 </tr>
 <tr class="odd">
+<td><code>primary_key</code> of several columns
+</td>
+<td><a href="../../reference/Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> over all of them together
+</td>
+</tr>
+<tr class="even">
 <td><code>min_val</code> / <code>max_val</code>
 </td>
 <td><a href="../../reference/Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>max_length</code>
 </td>
 <td><a href="../../reference/Validate.col_vals_expr.html#pointblank.Validate.col_vals_expr" class="gdls-link gdls-code">col_vals_expr()</a> (string length check)
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pattern</code>
 </td>
 <td><a href="../../reference/Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>allowed_values</code> or codelist
 </td>
 <td><a href="../../reference/Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Schema (column names + types)
 </td>
 <td><a href="../../reference/Validate.col_schema_match.html#pointblank.Validate.col_schema_match" class="gdls-link gdls-code">col_schema_match()</a>

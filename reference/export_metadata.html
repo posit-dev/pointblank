@@ -159,7 +159,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_export.py#L33-L156" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_export.py#L33-L155" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">export_metadata</span>(</span>
@@ -183,9 +183,9 @@ definitions in a Define-XML document.</p>
 <code>&quot;number&quot;</code>, <code>&quot;string&quot;</code>, <code>&quot;date&quot;</code> and so on) and its label and description used as the field’s
 <code>title</code> and <code>description</code>. The constraints <code>required</code>, <code>unique</code>, <code>minimum</code>, <code>maximum</code>,
 <code>minLength</code>, <code>maxLength</code>, <code>pattern</code> and <code>enum</code> are written for the variables that have them,
-and declared missing values become the field’s <code>missingValues</code>. Variables that are both
-required and unique make up the schema’s <code>primaryKey</code>, and the dataset label and description
-become the schema’s <code>title</code> and <code>description</code>.</p>
+and declared missing values become the field’s <code>missingValues</code>. The <code>primary_key</code> becomes the
+schema’s <code>primaryKey</code> (if there’s none, the variables that are both required and unique make it
+up), and the dataset label and description become the schema’s <code>title</code> and <code>description</code>.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -257,8 +257,7 @@ Frictionless Table Schema:</p>
     &quot;type&quot;: &quot;string&quot;,
     &quot;title&quot;: &quot;Station ID&quot;,
     &quot;constraints&quot;: {
-      &quot;required&quot;: true,
-      &quot;unique&quot;: true
+      &quot;required&quot;: true
     }
   },
   {
@@ -266,8 +265,7 @@ Frictionless Table Schema:</p>
     &quot;type&quot;: &quot;datetime&quot;,
     &quot;title&quot;: &quot;Observation Time&quot;,
     &quot;constraints&quot;: {
-      &quot;required&quot;: true,
-      &quot;unique&quot;: true
+      &quot;required&quot;: true
     }
   },
   {
@@ -294,8 +292,7 @@ keys of the schema describe the table as a whole:</p>
 Weather Station Observations</code></pre>
 </div>
 </div>
-<p>The two required and unique columns form the primary key, and the title comes from the
-dataset label in the CSVW file.</p>
+<p>The primary key is the one of the CSVW file, and the title comes from its dataset label.</p>
 <p>Give a <code>destination=</code> to write the schema to a file. Here it’s written to a temporary
 directory and then imported again:</p>
 <div class="cell">

@@ -164,7 +164,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L899-L1096" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L899-L1098" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">string_field</span>(</span>
@@ -187,7 +187,9 @@ matching a regular expression via <code>pattern=</code>, or (3) realistic data u
 <code>&quot;email&quot;</code>, <code>&quot;name&quot;</code>, <code>&quot;address&quot;</code>). You can also restrict values to a fixed set with
 <code>allowed=</code>. Only one of <code>preset=</code>, <code>pattern=</code>, or <code>allowed=</code> can be specified at a time.</p>
 <p>When no special mode is selected, random alphanumeric strings are generated with lengths
-between <code>min_length=</code> and <code>max_length=</code> (defaulting to 1–20 characters).</p>
+between <code>min_length=</code> and <code>max_length=</code> (defaulting to 1–20 characters). If only one of the
+lengths is given and it’s outside of that range, the range starts or ends at it and has the
+same length (but no length is below 0).</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

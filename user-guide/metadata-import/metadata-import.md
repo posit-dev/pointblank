@@ -107,15 +107,16 @@ The [`to_validate()`](../../reference/pointblank.MetadataImport.to_validate.md) 
 all constraints from the metadata and generates a complete [Validate](../../reference/Validate.md#pointblank.Validate) object with the appropriate
 validation steps. Each constraint type maps to a specific Pointblank method:
 
-| Metadata Constraint           | Generated Validation Step                                                                                              |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `required=True`               | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)          |
-| `unique=True`                 | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                        |
-| `min_val` / `max_val`         | [col\_vals\_between()](../../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between)              |
-| `max_length`                  | [col\_vals\_expr()](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr) (string length check) |
-| `pattern`                     | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                    |
-| `allowed_values` or codelist  | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                |
-| Schema (column names + types) | [col\_schema\_match()](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match)              |
+| Metadata Constraint              | Generated Validation Step                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `required=True`                  | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)             |
+| `unique=True`                    | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                           |
+| `primary_key` of several columns | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them together |
+| `min_val` / `max_val`            | [col\_vals\_between()](../../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between)                 |
+| `max_length`                     | [col\_vals\_expr()](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr) (string length check)    |
+| `pattern`                        | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                       |
+| `allowed_values` or codelist     | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                   |
+| Schema (column names + types)    | [col\_schema\_match()](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match)                 |
 
 The generated workflow covers everything the metadata specifies. You can run it as-is for
 comprehensive validation, or add your own steps on top for business rules that go beyond

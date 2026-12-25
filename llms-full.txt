@@ -51593,7 +51593,9 @@ matching a regular expression via `pattern=`, or (3) realistic data using `prese
 `allowed=`. Only one of `preset=`, `pattern=`, or `allowed=` can be specified at a time.
 
 When no special mode is selected, random alphanumeric strings are generated with lengths
-between `min_length=` and `max_length=` (defaulting to 1--20 characters).
+between `min_length=` and `max_length=` (defaulting to 1--20 characters). If only one of the
+lengths is given and it's outside of that range, the range starts or ends at it and has the
+same length (but no length is below 0).
 :::
 
 ## Parameters {.doc-parameters}
@@ -51909,8 +51911,10 @@ generating synthetic data with `generate_dataset()`. You can control the date ra
 values with `nullable=True` and `null_probability=`.
 
 Dates are generated uniformly within the specified range. If no range is provided, the
-default range is 2000-01-01 to 2030-12-31. Both `min_date=` and `max_date=` accept either
-`datetime.date` objects or ISO 8601 date strings (e.g., `"2024-06-15"`).
+default range is 2000-01-01 to 2030-12-31. If only one of the dates is given and it's outside
+of that range, the range starts or ends at it and has the same length. Both `min_date=` and
+`max_date=` accept either `datetime.date` objects or ISO 8601 date strings (e.g.,
+`"2024-06-15"`).
 :::
 
 ## Parameters {.doc-parameters}
@@ -52036,8 +52040,10 @@ values with `nullable=True` and `null_probability=`.
 
 Datetime values are generated uniformly (at second-level resolution) within the specified
 range. If no range is provided, the default range is 2000-01-01T00:00:00 to
-2030-12-31T23:59:59. Both `min_date=` and `max_date=` accept `datetime` objects, `date`
-objects (which are converted to datetimes at midnight), or ISO 8601 datetime strings.
+2030-12-31T23:59:59. If only one of the datetimes is given and it's outside of that range, the
+range starts or ends at it and has the same length. Both `min_date=` and `max_date=` accept
+`datetime` objects, `date` objects (which are converted to datetimes at midnight), or ISO 8601
+datetime strings.
 :::
 
 ## Parameters {.doc-parameters}
@@ -52290,9 +52296,10 @@ control the duration range with `min_duration=` and `max_duration=`, enforce uni
 with `unique=True`, and introduce null values with `nullable=True` and `null_probability=`.
 
 Duration values are generated uniformly (at second-level resolution) within the specified
-range. If no range is provided, the default range is 0 seconds to 30 days. Both
-`min_duration=` and `max_duration=` accept `datetime.timedelta` objects or colon-separated
-strings in `"HH:MM:SS"` or `"MM:SS"` format.
+range. If no range is provided, the default range is 0 seconds to 30 days. If only one of the
+durations is given and it's outside of that range, the range starts or ends at it and has the
+same length. Both `min_duration=` and `max_duration=` accept `datetime.timedelta` objects or
+colon-separated strings in `"HH:MM:SS"` or `"MM:SS"` format.
 :::
 
 ## Parameters {.doc-parameters}
@@ -53459,9 +53466,9 @@ Each variable becomes a field, with its dtype mapped to a Frictionless type (`"i
 `"number"`, `"string"`, `"date"` and so on) and its label and description used as the field's
 `title` and `description`. The constraints `required`, `unique`, `minimum`, `maximum`,
 `minLength`, `maxLength`, `pattern` and `enum` are written for the variables that have them,
-and declared missing values become the field's `missingValues`. Variables that are both
-required and unique make up the schema's `primaryKey`, and the dataset label and description
-become the schema's `title` and `description`.
+and declared missing values become the field's `missingValues`. The `primary_key` becomes the
+schema's `primaryKey` (if there's none, the variables that are both required and unique make it
+up), and the dataset label and description become the schema's `title` and `description`.
 :::
 
 ## Parameters {.doc-parameters}
@@ -53530,8 +53537,7 @@ print(schema["primaryKey"])
 print(schema["title"])
 ```
 
-The two required and unique columns form the primary key, and the title comes from the
-dataset label in the CSVW file.
+The primary key is the one of the CSVW file, and the title comes from its dataset label.
 
 Give a `destination=` to write the schema to a file. Here it's written to a temporary
 directory and then imported again:
@@ -53644,7 +53650,7 @@ dataset.
 
 :   Read metadata from a file, such as one of these examples.
 
-MetadataImport(source_format: str, source_path: str | None = None, source_version: str | None = None, dataset_name: str | None = None, dataset_label: str | None = None, dataset_description: str | None = None, creation_date: str | datetime.datetime | None = None, study_id: str | None = None, domain: str | None = None, variables: list[VariableMetadata] = list(), codelists: dict[str, Codelist] = dict(), missing_value_codes: dict[str, list[MissingValueCode]] = dict())
+MetadataImport(source_format: str, source_path: str | None = None, source_version: str | None = None, dataset_name: str | None = None, dataset_label: str | None = None, dataset_description: str | None = None, creation_date: str | datetime.datetime | None = None, study_id: str | None = None, domain: str | None = None, variables: list[VariableMetadata] = list(), codelists: dict[str, Codelist] = dict(), missing_value_codes: dict[str, list[MissingValueCode]] = dict(), primary_key: list[str] = list())
 
 The metadata for a single dataset.
 
@@ -53726,6 +53732,12 @@ dataset that doesn't come with a metadata file and still use the methods above. 
 :   The declared missing-value codes, as a dictionary from column name to a list of
     [`MissingValueCode`](`pointblank.MissingValueCode`) objects. The default is an empty
     dictionary.
+
+`<code>`{=html}[primary\_key]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [list()]{.doc-parameter-default}`</code>`{=html}
+
+:   The names of the variables that make up the primary key. It's the combination of their
+    values that has to be unique, so the variables of a key of several aren't `unique` on their
+    own. The default is an empty list.
 :::
 
 ## Examples {.doc-examples}
@@ -53817,11 +53829,17 @@ be checked against its own documentation. The first step is a
 - [`col_vals_not_in_set()`](`pointblank.Validate.col_vals_not_in_set`) with its
   `missing_values`, if it's a string variable that declares some
 
-The last step checks that the declared missing-value markers don't appear in the data, as
-when a file was read without converting markers like `"NA"` to nulls. The `min_length` and
-`max_length` of a variable aren't checked. None of the steps pass null values, so a null in
-an optional variable fails its range, set and pattern checks. To change any of the steps,
-get the plan as code with [`to_code()`](`pointblank.Validate.to_code`) and edit it.
+If there's a `primary_key` of several variables, a
+[`rows_distinct()`](`pointblank.Validate.rows_distinct`) step on all of them follows, since
+it's the combination of their values that has to be unique. The step is left out when one
+of the key's variables is `unique`, as the combination is then distinct already.
+
+The steps for `missing_values` check that the declared missing-value markers don't appear in
+the data, as when a file was read without converting markers like `"NA"` to nulls. The
+`min_length` and `max_length` of a variable aren't checked. None of the steps pass null
+values, so a null in an optional variable fails its range, set and pattern checks. To change
+any of the steps, get the plan as code with [`to_code()`](`pointblank.Validate.to_code`) and
+edit it.
 :::
 
 ## Parameters {.doc-parameters}
@@ -54113,7 +54131,8 @@ Get a text summary of the metadata.
 ::: {.doc-text}
 
 The summary gives the format, the source file, the dataset name, label and domain (when
-known), and the numbers of variables and codelists. It then lists each variable with its
+known), the numbers of variables and codelists, and the primary key (if there's one). It
+then lists each variable with its
 dtype, its label, and its constraints: `required`, `unique`, the range, the number of
 allowed values, and the codelist. Printing a `MetadataImport` with `print()` shows the same
 summary.
@@ -87121,6 +87140,7 @@ validation steps. Each constraint type maps to a specific Pointblank method:
 |---------------------|--------------------------|
 | `required=True` | `~~pointblank.Validate.col_vals_not_null()` |
 | `unique=True` | `~~pointblank.Validate.rows_distinct()` |
+| `primary_key` of several columns | `~~pointblank.Validate.rows_distinct()` over all of them together |
 | `min_val` / `max_val` | `~~pointblank.Validate.col_vals_between()` |
 | `max_length` | `~~pointblank.Validate.col_vals_expr()` (string length check) |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
@@ -88135,6 +88155,7 @@ Frictionless constraints map directly onto Pointblank validation steps:
 |-------------------------|-----------------|
 | `"required": true` | `~~pointblank.Validate.col_vals_not_null()` |
 | `"unique": true` | `~~pointblank.Validate.rows_distinct()` |
+| `"primaryKey": [...]` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them together |
 | `"minimum": 0` | `col_vals_ge(value=0)` |
 | `"maximum": 100` | `col_vals_le(value=100)` |
 | `"pattern": "..."` | `col_vals_regex(pattern="...")` |

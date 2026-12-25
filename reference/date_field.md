@@ -4,7 +4,7 @@ Create a date column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1370-L1488)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1372-L1492)
 
 ```python
 date_field(
@@ -23,8 +23,10 @@ generating synthetic data with [generate\_dataset()](generate_dataset.md#pointbl
 values with `nullable=True` and `null_probability=`.
 
 Dates are generated uniformly within the specified range. If no range is provided, the
-default range is 2000-01-01 to 2030-12-31. Both `min_date=` and `max_date=` accept either
-`datetime.date` objects or ISO 8601 date strings (e.g., `"2024-06-15"`).
+default range is 2000-01-01 to 2030-12-31. If only one of the dates is given and it's outside
+of that range, the range starts or ends at it and has the same length. Both `min_date=` and
+`max_date=` accept either `datetime.date` objects or ISO 8601 date strings (e.g.,
+`"2024-06-15"`).
 
 ## Parameters
 

@@ -126,7 +126,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L742-L836" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L749-L849" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">MetadataImport</span><span class="hl-operator">.</span><span class="hl-function">to_validate</span>(</span>
@@ -150,11 +150,16 @@ and <code>max_val</code>, or <a href="Validate.col_vals_ge.html#pointblank.Valid
 <li><a href="Validate.col_vals_not_in_set.html#pointblank.Validate.col_vals_not_in_set" class="gdls-link"><code>col_vals_not_in_set()</code></a> with its
 <code>missing_values</code>, if it’s a string variable that declares some</li>
 </ul>
-<p>The last step checks that the declared missing-value markers don’t appear in the data, as
-when a file was read without converting markers like <code>&quot;NA&quot;</code> to nulls. The <code>min_length</code> and
-<code>max_length</code> of a variable aren’t checked. None of the steps pass null values, so a null in
-an optional variable fails its range, set and pattern checks. To change any of the steps,
-get the plan as code with <a href="Validate.to_code.html#pointblank.Validate.to_code" class="gdls-link"><code>to_code()</code></a> and edit it.</p>
+<p>If there’s a <code>primary_key</code> of several variables, a
+<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link"><code>rows_distinct()</code></a> step on all of them follows, since
+it’s the combination of their values that has to be unique. The step is left out when one
+of the key’s variables is <code>unique</code>, as the combination is then distinct already.</p>
+<p>The steps for <code>missing_values</code> check that the declared missing-value markers don’t appear in
+the data, as when a file was read without converting markers like <code>&quot;NA&quot;</code> to nulls. The
+<code>min_length</code> and <code>max_length</code> of a variable aren’t checked. None of the steps pass null
+values, so a null in an optional variable fails its range, set and pattern checks. To change
+any of the steps, get the plan as code with <a href="Validate.to_code.html#pointblank.Validate.to_code" class="gdls-link"><code>to_code()</code></a> and
+edit it.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

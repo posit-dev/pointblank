@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1587-L1710" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1591-L1716" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">datetime_field</span>(</span>
@@ -173,8 +173,10 @@ with <code>min_date=</code> and <code>max_date=</code>, enforce uniqueness with 
 values with <code>nullable=True</code> and <code>null_probability=</code>.</p>
 <p>Datetime values are generated uniformly (at second-level resolution) within the specified
 range. If no range is provided, the default range is 2000-01-01T00:00:00 to
-2030-12-31T23:59:59. Both <code>min_date=</code> and <code>max_date=</code> accept <code>datetime</code> objects, <code>date</code>
-objects (which are converted to datetimes at midnight), or ISO 8601 datetime strings.</p>
+2030-12-31T23:59:59. If only one of the datetimes is given and it’s outside of that range, the
+range starts or ends at it and has the same length. Both <code>min_date=</code> and <code>max_date=</code> accept
+<code>datetime</code> objects, <code>date</code> objects (which are converted to datetimes at midnight), or ISO 8601
+datetime strings.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

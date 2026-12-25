@@ -4,7 +4,7 @@ Build a validation plan for a table from the metadata.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L742-L836)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L749-L849)
 
 ```python
 MetadataImport.to_validate(
@@ -28,11 +28,17 @@ be checked against its own documentation. The first step is a
 * [`col_vals_not_in_set()`](Validate.col_vals_not_in_set.md#pointblank.Validate.col_vals_not_in_set) with its
   `missing_values`, if it's a string variable that declares some
 
-The last step checks that the declared missing-value markers don't appear in the data, as
-when a file was read without converting markers like `"NA"` to nulls. The `min_length` and
-`max_length` of a variable aren't checked. None of the steps pass null values, so a null in
-an optional variable fails its range, set and pattern checks. To change any of the steps,
-get the plan as code with [`to_code()`](Validate.to_code.md#pointblank.Validate.to_code) and edit it.
+If there's a `primary_key` of several variables, a
+[`rows_distinct()`](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step on all of them follows, since
+it's the combination of their values that has to be unique. The step is left out when one
+of the key's variables is `unique`, as the combination is then distinct already.
+
+The steps for `missing_values` check that the declared missing-value markers don't appear in
+the data, as when a file was read without converting markers like `"NA"` to nulls. The
+`min_length` and `max_length` of a variable aren't checked. None of the steps pass null
+values, so a null in an optional variable fails its range, set and pattern checks. To change
+any of the steps, get the plan as code with [`to_code()`](Validate.to_code.md#pointblank.Validate.to_code) and
+edit it.
 
 ## Parameters
 

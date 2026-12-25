@@ -650,14 +650,15 @@ Dataset: transactions
 
 Frictionless constraints map directly onto Pointblank validation steps:
 
-| Frictionless constraint | Pointblank step                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `"required": true`      | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) |
-| `"unique": true`        | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)               |
-| `"minimum": 0`          | `col_vals_ge(value=0)`                                                                                        |
-| `"maximum": 100`        | `col_vals_le(value=100)`                                                                                      |
-| `"pattern": "..."`      | `col_vals_regex(pattern="...")`                                                                               |
-| `"enum": [...]`         | `col_vals_in_set(set=[...])`                                                                                  |
+| Frictionless constraint | Pointblank step                                                                                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `"required": true`      | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                                |
+| `"unique": true`        | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                              |
+| `"primaryKey": [...]`   | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them together |
+| `"minimum": 0`          | `col_vals_ge(value=0)`                                                                                                                                                                                                                                       |
+| `"maximum": 100`        | `col_vals_le(value=100)`                                                                                                                                                                                                                                     |
+| `"pattern": "..."`      | `col_vals_regex(pattern="...")`                                                                                                                                                                                                                              |
+| `"enum": [...]`         | `col_vals_in_set(set=[...])`                                                                                                                                                                                                                                 |
 
 The constraint mapping is direct and complete. Every constraint expressible in a Frictionless
 Table Schema has a corresponding Pointblank validation step, making the translation lossless.

@@ -159,7 +159,7 @@ Functions
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L587-L1110" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L587-L1126" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">MetadataImport</span>(</span>
@@ -175,6 +175,7 @@ Functions
 <span class="hl-signature-line">    <span class="hl-variable">variables</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
 <span class="hl-signature-line">    <span class="hl-variable">codelists</span><span class="hl-operator">=</span><span class="hl-function-builtin">dict</span>(),</span>
 <span class="hl-signature-line">    <span class="hl-variable">missing_value_codes</span><span class="hl-operator">=</span><span class="hl-function-builtin">dict</span>(),</span>
+<span class="hl-signature-line">    <span class="hl-variable">primary_key</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
 <span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
@@ -252,6 +253,12 @@ The codelists used by the variables, as a dictionary from codelist name to
 The declared missing-value codes, as a dictionary from column name to a list of
 <a href="MissingValueCode.html#pointblank.MissingValueCode" class="gdls-link"><code>MissingValueCode</code></a> objects. The default is an empty
 dictionary.
+</dd>
+<dt><code><span class="doc-parameter-name">primary_key</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">list()</span></code></dt>
+<dd>
+The names of the variables that make up the primary key. It’s the combination of their
+values that has to be unique, so the variables of a key of several aren’t <code>unique</code> on their
+own. The default is an empty list.
 </dd>
 </dl>
 </div>

@@ -4,7 +4,7 @@ Get a [Schema](Schema.md#pointblank.Schema) of the variables\' names and types.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L708-L740)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L715-L747)
 
 ```python
 MetadataImport.to_schema()

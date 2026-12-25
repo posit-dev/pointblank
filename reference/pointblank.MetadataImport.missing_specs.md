@@ -4,7 +4,7 @@ Build a [`MissingSpec`](MissingSpec.md#pointblank.MissingSpec) for each variable
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L876-L952)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L889-L965)
 
 ```python
 MetadataImport.missing_specs()

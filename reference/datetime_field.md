@@ -4,7 +4,7 @@ Create a datetime column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1587-L1710)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1591-L1716)
 
 ```python
 datetime_field(
@@ -24,8 +24,10 @@ values with `nullable=True` and `null_probability=`.
 
 Datetime values are generated uniformly (at second-level resolution) within the specified
 range. If no range is provided, the default range is 2000-01-01T00:00:00 to
-2030-12-31T23:59:59. Both `min_date=` and `max_date=` accept `datetime` objects, `date`
-objects (which are converted to datetimes at midnight), or ISO 8601 datetime strings.
+2030-12-31T23:59:59. If only one of the datetimes is given and it's outside of that range, the
+range starts or ends at it and has the same length. Both `min_date=` and `max_date=` accept
+`datetime` objects, `date` objects (which are converted to datetimes at midnight), or ISO 8601
+datetime strings.
 
 ## Parameters
 

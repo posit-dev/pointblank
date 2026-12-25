@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2030-L2150" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2036-L2157" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">duration_field</span>(</span>
@@ -172,9 +172,10 @@ Examples
 control the duration range with <code>min_duration=</code> and <code>max_duration=</code>, enforce uniqueness
 with <code>unique=True</code>, and introduce null values with <code>nullable=True</code> and <code>null_probability=</code>.</p>
 <p>Duration values are generated uniformly (at second-level resolution) within the specified
-range. If no range is provided, the default range is 0 seconds to 30 days. Both
-<code>min_duration=</code> and <code>max_duration=</code> accept <code>datetime.timedelta</code> objects or colon-separated
-strings in <code>&quot;HH:MM:SS&quot;</code> or <code>&quot;MM:SS&quot;</code> format.</p>
+range. If no range is provided, the default range is 0 seconds to 30 days. If only one of the
+durations is given and it’s outside of that range, the range starts or ends at it and has the
+same length. Both <code>min_duration=</code> and <code>max_duration=</code> accept <code>datetime.timedelta</code> objects or
+colon-separated strings in <code>&quot;HH:MM:SS&quot;</code> or <code>&quot;MM:SS&quot;</code> format.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
