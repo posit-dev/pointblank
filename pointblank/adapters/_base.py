@@ -125,7 +125,7 @@ class ContractImport:
     or saved as YAML
     - [`to_python()`](`pointblank.ContractImport.to_python`) writes equivalent Python code, for
     when the imported rules should become a starting point that's edited by hand
-    - [`to_yaml()`](`pointblank.ContractImport.to_yaml`) lists the steps as YAML
+    - [`to_yaml()`](`pointblank.ContractImport.to_yaml`) writes the steps as a YAML configuration
     - [`summary()`](`pointblank.ContractImport.summary`) describes what was imported and what
     wasn't
 
@@ -656,6 +656,9 @@ class ContractImport:
 
         pb.yaml_interrogate(imported.to_yaml(), set_tbl=tbl)
         ```
+
+        The table has the columns and types of the schema, but a missing `id` and a `score` above
+        `100` make the two steps from the constraints fail for one row each.
         """
         # The steps don't depend on the table, and `Validate.to_yaml()` writes a placeholder for it
         return self.to_validate(data=None).to_yaml()
