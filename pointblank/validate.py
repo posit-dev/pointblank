@@ -44252,14 +44252,16 @@ def _step_report_schema(
         "dtype_exp_correct",
     ]
 
-    # Polars is an optional dependency, so the table is built with it only when it's installed;
-    # a pandas table otherwise raised ModuleNotFoundError just for having a schema step.
+    # Polars is an optional dependency, so without it the table is built with pandas
     try:
         import polars as pl
     except ImportError:  # pragma: no cover - exercised without polars installed
         import pandas as pd
 
-        schema_combined = pd.DataFrame(rows, columns=target_cols + schema_cols)
+        # (with the nullable integer type, as a missing index would make the column floats)
+        schema_combined = pd.DataFrame(rows, columns=target_cols + schema_cols).astype(
+            {col: "Int64" for col in target_cols + schema_cols if col.startswith("index_")}
+        )
     else:
         schema_combined = pl.DataFrame(
             rows,
