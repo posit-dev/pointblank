@@ -7530,8 +7530,9 @@ The `format` values `email`, `uri`, `ipv4`, and `ipv6` map to
 warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
 that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
 `$schema` is recorded as the source version.
-- **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`)
-or a Data Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
+- **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`), a
+Data Resource (with a `schema`, or the path of its file relative to the document), or a Data
+Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
 `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
 `primaryKey` becomes `~~pointblank.Validate.col_vals_not_null()` on each key column plus
 `~~pointblank.Validate.rows_distinct()` over all of them. Each of the `uniqueKeys` becomes a
@@ -83974,6 +83975,11 @@ print(f"Constraints: {len(orders_import.constraints)}")
 The `resource=` parameter accepts either a string (the resource name) or an integer (the resource
 index). When omitted, the first resource in the package is used. This makes it straightforward to
 work with multi-table data packages where each table has its own schema definition.
+
+A single Data Resource can be imported too, such as the `.resource.json` file that you get from
+`frictionless describe orders.csv --json`. The `schema` of a resource is often written out in the
+document, but it can also be the path of a file with the Table Schema (relative to the folder of the
+document).
 
 ### dbt `schema.yml`
 

@@ -174,7 +174,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L298" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L299" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -290,8 +290,9 @@ The <code>format</code> values <code>email</code>, <code>uri</code>, <code>ipv4<
 warning. A property given as <code>anyOf</code> (or <code>oneOf</code>) of a schema and <code>{&quot;type&quot;: &quot;null&quot;}</code> is read as
 that schema with nulls allowed. The <code>title</code> and <code>description</code> keywords are kept as metadata and
 <code>$schema</code> is recorded as the source version.</li>
-<li><strong>Frictionless Table Schema</strong> (<code>&quot;frictionless&quot;</code>): a standalone Table Schema (with <code>fields</code>)
-or a Data Package (with <code>resources</code>). The field constraints <code>required</code>, <code>unique</code>, <code>minimum</code>,
+<li><strong>Frictionless Table Schema</strong> (<code>&quot;frictionless&quot;</code>): a standalone Table Schema (with <code>fields</code>), a
+Data Resource (with a <code>schema</code>, or the path of its file relative to the document), or a Data
+Package (with <code>resources</code>). The field constraints <code>required</code>, <code>unique</code>, <code>minimum</code>,
 <code>maximum</code>, <code>exclusiveMinimum</code>, <code>exclusiveMaximum</code>, <code>enum</code>, and <code>pattern</code> are mapped, and a
 <code>primaryKey</code> becomes <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> on each key column plus
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> over all of them. Each of the <code>uniqueKeys</code> becomes a

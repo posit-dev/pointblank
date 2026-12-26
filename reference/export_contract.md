@@ -4,7 +4,7 @@ Export a Pointblank validation or contract to another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L301-L492)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L302-L493)
 
 ```python
 export_contract(

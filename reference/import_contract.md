@@ -4,7 +4,7 @@ Import a contract or schema written in another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L298)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L299)
 
 ```python
 import_contract(
@@ -109,8 +109,9 @@ a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_val
   warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
   that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
   `$schema` is recorded as the source version.
-* **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`)
-  or a Data Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
+* **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`), a
+  Data Resource (with a `schema`, or the path of its file relative to the document), or a Data
+  Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
   `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
   `primaryKey` becomes [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column plus
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them. Each of the `uniqueKeys` becomes a

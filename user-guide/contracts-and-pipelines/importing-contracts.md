@@ -355,6 +355,11 @@ The `resource=` parameter accepts either a string (the resource name) or an inte
 index). When omitted, the first resource in the package is used. This makes it straightforward to
 work with multi-table data packages where each table has its own schema definition.
 
+A single Data Resource can be imported too, such as the `.resource.json` file that you get from
+`frictionless describe orders.csv --json`. The `schema` of a resource is often written out in the
+document, but it can also be the path of a file with the Table Schema (relative to the folder of the
+document).
+
 ## dbt `schema.yml`
 
 [dbt](https://www.getdbt.com/) (data build tool) is the standard for transformation workflows in
