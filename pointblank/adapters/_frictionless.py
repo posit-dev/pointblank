@@ -418,10 +418,12 @@ class FrictionlessAdapter(ContractAdapter):
 
 def _is_frictionless(data: dict[str, Any]) -> bool:
     # A Table Schema has "fields", a Data Package has "resources", and a Data Resource has a Table
-    # Schema in its "schema"
+    # Schema in its "schema" (or the path of its file, along with the "path" or "data" of the table)
     if isinstance(data.get("fields"), list) or "resources" in data:
         return True
     schema = data.get("schema")
+    if isinstance(schema, str):
+        return "path" in data or "data" in data
     return isinstance(schema, dict) and isinstance(schema.get("fields"), list)
 
 
@@ -430,6 +432,11 @@ def _resource_schema(resource: dict[str, Any], source_path: str | None) -> dict[
     schema = resource.get("schema", {})
 
     if isinstance(schema, str):
+        if "://" in schema:
+            raise ValueError(
+                f"The schema of the resource is a URL ({schema!r}), which isn't downloaded. Save "
+                f"the Table Schema in a file and import that."
+            )
         # The path is relative to the folder of the document (and can't lead out of it)
         relative_path = PurePosixPath(schema)
         if relative_path.is_absolute() or ".." in relative_path.parts:
