@@ -125,7 +125,7 @@ class ContractImport:
     or saved as YAML
     - [`to_python()`](`pointblank.ContractImport.to_python`) writes equivalent Python code, for
     when the imported rules should become a starting point that's edited by hand
-    - [`to_yaml()`](`pointblank.ContractImport.to_yaml`) lists the steps as YAML
+    - [`to_yaml()`](`pointblank.ContractImport.to_yaml`) writes the steps as a YAML configuration
     - [`summary()`](`pointblank.ContractImport.summary`) describes what was imported and what
     wasn't
 
@@ -610,19 +610,19 @@ class ContractImport:
         return "\n".join(lines)
 
     def to_yaml(self) -> str:
-        """List the imported validation steps as YAML.
+        """Write the imported validation steps as a YAML configuration.
 
         YAML is easier to scan than Python for people who don't write code, so this method is handy
-        for sharing what an import produced, such as in a code review or a ticket. The output has a
-        `validation:` key holding a `steps:` list. That list starts with a
-        `~~pointblank.Validate.col_schema_match` step (when any column has a type) and then has one
-        entry per constraint, each named after its validation method and holding that method's
-        arguments.
+        for sharing what an import produced, such as in a code review or a ticket. The output is a
+        configuration that [`yaml_interrogate()`](`pointblank.yaml_interrogate`) can run, written in
+        the same way as with [`Validate.to_yaml()`](`pointblank.Validate.to_yaml`). Its `steps:`
+        list starts with a `~~pointblank.Validate.col_schema_match` step (when any column has a type)
+        and then has one entry per constraint, each named after its validation method and holding
+        that method's arguments.
 
-        This is a listing of the steps rather than a complete YAML validation configuration: it has
-        no `tbl:` entry and its steps are nested under `validation:`, so it can't be passed to
-        [`yaml_interrogate()`](`pointblank.yaml_interrogate`) as is. To keep the imported rules in
-        a YAML file that Pointblank can read back, convert them to a contract with
+        An import has no table of its own, so `tbl:` is the placeholder `your_data`. Replace it with
+        the table to use (such as the path of a file), or give the table to `yaml_interrogate()` in
+        `set_tbl=`. To keep the imported rules as a contract instead, convert them with
         [`to_contract()`](`pointblank.ContractImport.to_contract`) and write that with
         [`Contract.to_yaml()`](`pointblank.Contract.to_yaml`).
 
@@ -640,7 +640,7 @@ class ContractImport:
         pb.config(report_incl_footer_timings=False, preview_incl_header=False)
         ```
 
-        Here's the YAML listing for a small Frictionless Table Schema.
+        Here's the YAML configuration for a small Frictionless Table Schema.
 
         ```{python}
         import pointblank as pb
@@ -658,23 +658,21 @@ class ContractImport:
         ```
 
         The column types appear under the schema step, and each constraint has become a step with
-        its arguments.
+        its arguments. With a table given in `set_tbl=`, the configuration can be run as it is.
+
+        ```{python}
+        import polars as pl
+
+        tbl = pl.DataFrame({"id": [1, 2, None], "score": [88.5, 104.0, 91.0]})
+
+        pb.yaml_interrogate(imported.to_yaml(), set_tbl=tbl)
+        ```
+
+        The table has the columns and types of the schema, but a missing `id` and a `score` above
+        `100` make the two steps from the constraints fail for one row each.
         """
-        import yaml
-
-        steps_list = []
-
-        # Schema step
-        schema_cols = {name: dtype for name, dtype in self.columns if dtype is not None}
-        if schema_cols:
-            steps_list.append({"col_schema_match": {"schema": schema_cols}})
-
-        # Constraint steps
-        for constraint in self.constraints:
-            steps_list.append({constraint.method: dict(constraint.kwargs)})
-
-        doc = {"validation": {"steps": steps_list}}
-        return yaml.dump(doc, default_flow_style=False, sort_keys=False)
+        # The steps don't depend on the table, and `Validate.to_yaml()` writes a placeholder for it
+        return self.to_validate(data=None).to_yaml()
 
     def summary(self) -> str:
         """Describe what was imported and what was left out.

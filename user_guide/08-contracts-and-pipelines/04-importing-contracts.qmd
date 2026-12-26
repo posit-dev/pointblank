@@ -637,7 +637,8 @@ print(imported.to_yaml())
 The YAML output follows Pointblank's validation YAML format, with each constraint appearing as a
 separate step entry. You can save this output to a file and use it with `pb.yaml_interrogate()` or
 `pb.validate_yaml()` for configuration-driven workflows where validation rules are managed as YAML
-files rather than Python code.
+files rather than Python code. The table isn't part of an import, so replace the `your_data` of
+`tbl:` with your own table, or give it to `pb.yaml_interrogate()` in `set_tbl=`.
 
 ## Exporting Contracts
 
