@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
-from pointblank.contract import Step
+from pointblank.contract import Step, _check_metadata, _version_string
 from pointblank.multivalidate import (
     MultiValidate,
     _estate_overview_html,
@@ -920,8 +920,9 @@ class Standard:
     ValueError
         If `name=` is empty or a step names something other than a validation method.
     TypeError
-        If `steps=` isn't a list of `Step` objects or a `Steps` object, or `applies_to=` isn't a
-        table selector.
+        If `steps=` isn't a list of `Step` objects or a `Steps` object, `applies_to=` isn't a table
+        selector, or `version=`, `owner=`, `description=`, or `consumers=` isn't a string (or, for
+        `consumers=`, a list of strings).
 
     Sources of Tables
     -----------------
@@ -1055,6 +1056,8 @@ class Standard:
     def __post_init__(self) -> None:
         if not self.name or not isinstance(self.name, str):
             raise ValueError("Standard name must be a non-empty string.")
+
+        _check_metadata("Standard", self)
 
         if isinstance(self.steps, Steps):
             self.steps = list(self.steps._steps)
@@ -1532,7 +1535,8 @@ class Standard:
         maps any of `"warning"`, `"error"`, and `"critical"` to a value (or is a number or a list
         of the levels, as with `Validate(thresholds=)`), and `"applies_to"` is a
         `{"python": <code>}` block that makes a table selector. A column selector in a step's
-        arguments is a `{"python": <code>}` block too.
+        arguments is a `{"python": <code>}` block too. A whole-number `"version"` is taken as a
+        string.
 
         The code of a block is read without being run when it only calls the selector functions
         (`pb.matches()`, `pb.tbl_starts_with()`, `pb.in_schema()`, and the others) with literal
@@ -1560,7 +1564,9 @@ class Standard:
             If `"name"` is missing, a key isn't one of the standard's fields, or a step names
             something other than a validation method.
         TypeError
-            If `"steps"` isn't a list, or `"applies_to"` doesn't make a table selector.
+            If `"steps"` isn't a list, `"applies_to"` doesn't make a table selector, or `"version"`,
+            `"owner"`, `"description"`, or `"consumers"` isn't a string (or, for `"consumers"`, a
+            list of strings).
         YAMLValidationError
             If a block has Python code that isn't allowed to run, or running it fails.
 
@@ -1643,7 +1649,7 @@ class Standard:
             name=data["name"],
             steps=steps,
             applies_to=applies_to,
-            version=data.get("version"),
+            version=_version_string(data.get("version")),
             owner=data.get("owner"),
             consumers=data.get("consumers"),
             description=data.get("description"),

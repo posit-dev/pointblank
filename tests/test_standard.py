@@ -792,6 +792,42 @@ def test_yaml_round_trip(tmp_path):
     assert plain.thresholds == pb.Thresholds(warning=3)
 
 
+def test_whole_number_version_in_yaml(tmp_path):
+    path = tmp_path / "ids.yaml"
+    path.write_text("name: ids\nversion: 2\nsteps:\n- rows_distinct\n", encoding="utf-8")
+
+    standard = pb.Standard.from_yaml(path)
+    assert standard.version == "2"
+
+    validation = standard.validate(pl.DataFrame({"a": [1, 2]}))
+    assert validation.version == "2"
+    assert validation.label == "Standard: ids v2"
+
+
+@pytest.mark.parametrize("version, value", [("1.10", r"float 1\.1"), ("yes", "bool True")])
+def test_version_that_is_not_a_string_in_yaml(tmp_path, version, value):
+    path = tmp_path / "ids.yaml"
+    path.write_text(f"name: ids\nversion: {version}\nsteps:\n- rows_distinct\n", encoding="utf-8")
+
+    # The error comes when the standard is read, not for each table that it's applied to
+    with pytest.raises(TypeError, match=rf"Standard version must be a string, got {value} \(in"):
+        pb.Standard.from_yaml(path)
+
+
+@pytest.mark.parametrize(
+    "param, value, message",
+    [
+        ("version", 2, "Standard version must be a string, got int 2"),
+        ("owner", ["a"], "Standard owner must be a string, got list"),
+        ("description", 5, "Standard description must be a string, got int 5"),
+        ("consumers", ["a", 7], "Standard consumers must be a string or a list of strings"),
+    ],
+)
+def test_metadata_that_is_not_a_string(param, value, message):
+    with pytest.raises(TypeError, match=message):
+        pb.Standard(name="ids", steps=[pb.Step("rows_distinct")], **{param: value})
+
+
 def test_from_yaml_errors(tmp_path):
     path = tmp_path / "standard.yaml"
     with pytest.raises(FileNotFoundError):
