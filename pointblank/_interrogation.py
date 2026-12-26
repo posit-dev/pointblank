@@ -526,7 +526,8 @@ class SpeciallyValidation:
             "pandas" in str(type(result))
             or "polars" in str(type(result))
             or "ibis" in str(type(result))
-            or "pyarrow" in str(type(result))
+            # (a PyArrow table only, so that an array gets the error below)
+            or "pyarrow.lib.Table" in str(type(result))
         ):
             # Get the type of the table
             tbl_type = _get_tbl_type(data=result)
