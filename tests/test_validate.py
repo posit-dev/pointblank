@@ -3219,6 +3219,28 @@ def test_comparison_infinity_pandas_decimal_column() -> None:
     assert validation.n_passed(i=1, scalar=True) == 2
 
 
+@pytest.mark.parametrize("tbl_type", ["pandas", "polars"])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"allowed": [1.1, 2.2]},
+        {"allowed": [1.1], "min_val": 2.2, "max_val": 2.2},
+        {"min_val": 1.1, "max_val": 2.2},
+    ],
+)
+def test_missing_only_coded_float_decimal_column(tbl_type, kwargs) -> None:
+    # The missing codes and the allowed values are compared as written as well
+    data = {"amt": [None, Decimal("1.1"), Decimal("2.2"), Decimal("-9.9"), Decimal("3.3")]}
+    tbl = pd.DataFrame(data) if tbl_type == "pandas" else pl.DataFrame(data)
+    missing = MissingSpec(reasons={-9.9: "refused"})
+
+    validation = (
+        Validate(tbl).col_missing_only_coded(columns="amt", missing=missing, **kwargs).interrogate()
+    )
+
+    assert validation.n_passed(i=1, scalar=True) == 4
+
+
 def test_comparison_large_integer_pandas_decimal_column() -> None:
     # as a `float`, 2**53 + 1 is the same as 2**53
     tbl = pd.DataFrame({"id": [Decimal(2**53)]})
