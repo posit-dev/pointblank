@@ -3180,6 +3180,37 @@ def test_comparison_integer_pandas_decimal_column(method, kwargs, n_passed) -> N
     assert validation.n_failed(i=1, scalar=True) == 3 - n_passed
 
 
+@pytest.mark.parametrize("tbl_type", ["pandas", "polars"])
+@pytest.mark.parametrize(
+    "method, args, n_passed",
+    [
+        ("col_vals_eq", (1.1,), 1),
+        ("col_vals_ne", (1.1,), 1),
+        ("col_vals_gt", (1.1,), 1),
+        ("col_vals_ge", (1.1,), 2),
+        ("col_vals_lt", (2.2,), 1),
+        ("col_vals_le", (2.2,), 2),
+        ("col_vals_ge", (np.float64(1.1),), 2),
+        ("col_vals_lt", (float("inf"),), 2),
+        ("col_vals_between", (1.1, 2.2), 2),
+        ("col_vals_outside", (1.1, 2.2), 0),
+        ("col_vals_in_set", ([1.1, 2.2],), 2),
+        ("col_vals_in_set", ([1, 2.2, None],), 2),
+        ("col_vals_not_in_set", ([1.1],), 1),
+    ],
+)
+def test_comparison_float_decimal_column(tbl_type, method, args, n_passed) -> None:
+    # `Decimal("1.1")` isn't equal to the float `1.1`, which is slightly larger, so pandas `object`
+    # columns gave a different result than the other backends
+    data = {"amt": [None, Decimal("1.1"), Decimal("2.2")]}
+    tbl = pd.DataFrame(data) if tbl_type == "pandas" else pl.DataFrame(data)
+
+    validation = getattr(Validate(tbl), method)("amt", *args).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == n_passed
+    assert validation.n_failed(i=1, scalar=True) == 3 - n_passed
+
+
 def test_comparison_large_integer_pandas_decimal_column() -> None:
     # as a `float`, 2**53 + 1 is the same as 2**53
     tbl = pd.DataFrame({"id": [Decimal(2**53)]})

@@ -80,11 +80,11 @@ def _align_decimal_compare_val(nw_tbl: Any, column: str, compare_val: Any) -> An
     `decimal.InvalidOperation` as soon as the column has a `NaN`; the other backends compare the
     two as floats anyway. A `Decimal` value against a decimal or integer column is left as is,
     except on an Ibis version that can't compare a decimal column with a `Decimal` literal, where
-    the value is compared as a float as well. An integer is converted to a `Decimal` if the
-    column is a pandas column of `Decimal` values (see `_integer_as_decimal()`).
+    the value is compared as a float as well. A number is converted to a `Decimal` if the
+    column is a pandas column of `Decimal` values (see `_number_as_decimal()`).
     """
     if not isinstance(compare_val, Decimal):
-        return _integer_as_decimal(nw_tbl, column, compare_val)
+        return _number_as_decimal(nw_tbl, column, compare_val)
 
     dtype = nw_tbl.collect_schema().get(column)
     if dtype is not None and dtype.is_float():
@@ -101,29 +101,57 @@ def _align_decimal_compare_val(nw_tbl: Any, column: str, compare_val: Any) -> An
     return compare_val
 
 
-def _integer_as_decimal(nw_tbl: Any, column: str, compare_val: Any) -> Any:
+def _has_decimal_objects(nw_tbl: Any, column: str) -> bool:
     """
-    Convert an integer to a `Decimal` if it's compared with a pandas column of `Decimal` values.
+    Check whether a column is a pandas `object` column of `Decimal` values.
 
-    pandas returns such an `object` column when it reads a decimal column from a Parquet file.
-    Narwhals turns the integer into a NumPy integer, and comparing a `Decimal` with that raises a
-    `TypeError`. pandas catches the error for `==` and `!=` and treats the values as different, but
-    not for `<` and `>`.
+    pandas returns such a column when it reads a decimal column from a Parquet file.
     """
-    if not isinstance(compare_val, numbers.Integral) or isinstance(compare_val, bool):
-        return compare_val
-
     native = nw_tbl.to_native()
     # Check the pandas dtype, as Narwhals reports a string if the first 100 values are missing
-    if (
+    return (
         is_pandas_dataframe(native)
         and column in native.columns
         and native[column].dtype == object
         and any(isinstance(value, Decimal) for value in native[column])
-    ):
-        return Decimal(int(compare_val))
+    )
 
-    return compare_val
+
+def _is_plain_number(value: Any) -> bool:
+    """Check whether a value is an integer or a finite float (and not a boolean)."""
+    if isinstance(value, bool):
+        return False
+    return isinstance(value, numbers.Integral) or (
+        isinstance(value, numbers.Real) and math.isfinite(value)
+    )
+
+
+def _number_as_decimal(nw_tbl: Any, column: str, compare_val: Any) -> Any:
+    """
+    Convert a number to a `Decimal` if it's compared with a pandas column of `Decimal` values.
+
+    Narwhals turns an integer into a NumPy integer, and comparing a `Decimal` with that raises a
+    `TypeError`. pandas catches the error for `==` and `!=` and treats the values as different, but
+    not for `<` and `>`. A float is compared by its exact binary value, so `Decimal("1.1")` is
+    neither equal to `1.1` nor at least `1.1`. The other backends compare it as written.
+    """
+    if not _is_plain_number(compare_val) or not _has_decimal_objects(nw_tbl, column):
+        return compare_val
+    if isinstance(compare_val, numbers.Integral):
+        return Decimal(int(compare_val))
+    return Decimal(str(compare_val))
+
+
+def _numbers_as_decimals(nw_tbl: Any, column: str, values: Any) -> Any:
+    """Apply `_number_as_decimal()` to a set of values, checking the column only once."""
+    if not any(isinstance(value, float) for value in values) or not _has_decimal_objects(
+        nw_tbl, column
+    ):
+        return values
+    return [
+        Decimal(str(value)) if isinstance(value, float) and math.isfinite(value) else value
+        for value in values
+    ]
 
 
 def _ibis_compares_decimal_literal(ibis_table: Any, column: str) -> bool:
@@ -1745,6 +1773,7 @@ def interrogate_isin(tbl: IntoFrame | Frame, column: str, set_values: Any) -> An
     nw_tbl = nw.from_native(tbl)
     assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
     _check_set_comparable(nw_tbl, column, set_values)
+    set_values = _numbers_as_decimals(nw_tbl, column, set_values)
 
     can_be_null: bool = None in set_values
     # `is_in()` gives null for a missing value on Polars and nullable pandas dtypes, which is
@@ -2023,6 +2052,7 @@ def interrogate_notin(
     nw_tbl = nw.from_native(tbl)
     assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
     _check_set_comparable(nw_tbl, column, set_values)
+    set_values = _numbers_as_decimals(nw_tbl, column, set_values)
     # Missing values fail unless `na_pass=True`; `is_in()` gives null for them on most backends
     # (and False for NaN in pandas), so make the result a plain boolean
     in_set = _is_in(column, set_values, nw_tbl.collect_schema()[column]).fill_null(False)
@@ -2771,8 +2801,8 @@ def interrogate_missing_only_coded(
     """
     nw_tbl = nw.from_native(tbl)
     dtype = nw_tbl.collect_schema()[column]
-    min_val = _integer_as_decimal(nw_tbl, column, min_val)
-    max_val = _integer_as_decimal(nw_tbl, column, max_val)
+    min_val = _number_as_decimal(nw_tbl, column, min_val)
+    max_val = _number_as_decimal(nw_tbl, column, max_val)
 
     good = None
 
