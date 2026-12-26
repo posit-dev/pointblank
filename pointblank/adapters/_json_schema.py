@@ -22,11 +22,11 @@ _JSON_SCHEMA_TYPE_MAP: dict[str, str] = {
     "boolean": "Boolean",
 }
 
-# Mapping from JSON Schema "format" to `col_vals_within_spec()` specs
+# Mapping from JSON Schema "format" to `col_vals_within_spec()` specs (there's none for
+# `uri-reference`, since a relative reference such as `/images/logo.png` isn't a URL)
 _JSON_SCHEMA_FORMAT_MAP: dict[str, str] = {
     "email": "email",
     "uri": "url",
-    "uri-reference": "url",
     "ipv4": "ipv4",
     "ipv6": "ipv6",
 }
