@@ -7,6 +7,7 @@ import ibis
 import narwhals as nw
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
@@ -1266,3 +1267,58 @@ def test_numeric_summary_when_first_usable_column_is_after_100_null_columns():
     assert len(rows) == 101
     assert rows[0]["mean_delta"] is None
     assert rows[-1]["mean_delta"] == 5.0
+
+
+def _nested_table(tbl_type: str, values: list):
+    tbl = pa.table({"id": [1, 2, 3], "v": pa.array(values)})
+    if tbl_type == "polars":
+        return pl.from_arrow(tbl)
+    if tbl_type == "pandas":
+        # (a list column has NumPy arrays, as when it's read from a Parquet file)
+        return tbl.to_pandas()
+    if tbl_type == "pandas_pyarrow":
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype)
+    return tbl
+
+
+@pytest.mark.parametrize("keys", ["id", None])
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pandas_pyarrow", "pyarrow"])
+@pytest.mark.parametrize(
+    "values, changed",
+    [
+        ([[1], None, [2, 3]], [[1], None, [2, 4]]),
+        ([[1], None, [2, 3]], [[1], None, [2]]),
+        ([[1, None], [], None], [[1, 5], [], None]),
+        ([["a"], ["b", "c"], None], [["a"], ["b", "d"], None]),
+        ([[[1]], [[2], [3]], None], [[[1]], [[2], [4]], None]),
+        ([{"x": 1}, None, {"x": 2}], [{"x": 1}, None, {"x": 3}]),
+        ([[{"x": 1}], [], None], [[{"x": 2}], [], None]),
+        ([{"x": [1]}, None, {"x": [2, 3]}], [{"x": [1]}, None, {"x": [2, 4]}]),
+    ],
+)
+def test_nested_columns(tbl_type, keys, values, changed):
+    # Before, equal values were an error, or counted as changed for PyArrow-backed pandas columns
+    same = pb.compare(_nested_table(tbl_type, values), _nested_table(tbl_type, values), keys=keys)
+    assert same.identical
+    assert same.n_changed == 0
+
+    other = pb.compare(_nested_table(tbl_type, values), _nested_table(tbl_type, changed), keys=keys)
+    assert not other.identical
+    assert other.n_changed == 1
+    assert len(other.rows("changed")) == 1
+
+
+def test_nested_columns_with_nan_pandas():
+    # A list with a NaN isn't equal to an equal list (with another NaN) in Python
+    def make(last):
+        return pd.DataFrame({"id": [1, 2], "v": [[1.0, float("nan")], [last]]})
+
+    assert pb.compare(make(2.0), make(2.0), keys="id").identical
+    assert pb.compare(make(2.0), make(3.0), keys="id").n_changed == 1
+
+
+def test_null_type_column_pyarrow():
+    tbl = pa.table({"id": [1, 2], "v": pa.nulls(2)})
+
+    assert pb.compare(tbl, tbl, keys="id").identical
+    assert pb.Validate(tbl).tbl_match(tbl).interrogate().all_passed()
