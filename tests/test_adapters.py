@@ -640,6 +640,71 @@ class TestFrictionlessExport:
         assert "fields" in data
 
 
+class TestFrictionlessV2:
+    """The rules of a Table Schema that aren't in the `constraints` of its fields."""
+
+    @staticmethod
+    def _import(*fields, **table_schema):
+        result = import_contract({"fields": list(fields), **table_schema}, format="frictionless")
+        return result, [(c.method, c.kwargs) for c in result.constraints]
+
+    def test_unique_keys(self):
+        result, rules = self._import(
+            {"name": "a", "constraints": {"unique": True}},
+            {"name": "b"},
+            uniqueKeys=[["a"], ["a", "b"]],
+        )
+
+        # The one for `a` is also a constraint of its field
+        assert rules == [
+            ("rows_distinct", {"columns_subset": "a"}),
+            ("rows_distinct", {"columns_subset": ["a", "b"]}),
+        ]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+        tbl = pl.DataFrame({"a": [1, 1, 2], "b": [1, 1, 1]})
+        validation = result.to_validate(tbl).interrogate()
+        assert validation.n_failed() == {1: 2, 2: 2}
+
+    @pytest.mark.parametrize(
+        "categories", [[0, 1], [{"value": 0, "label": "no"}, {"value": 1, "label": "yes"}]]
+    )
+    def test_categories(self, categories):
+        result, rules = self._import({"name": "a", "type": "integer", "categories": categories})
+
+        assert rules == [("col_vals_in_set", {"columns": "a", "set": [0, 1, None]})]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+    @pytest.mark.parametrize("field_format, spec", [("email", "email"), ("uri", "url")])
+    def test_string_format(self, field_format, spec):
+        result, rules = self._import({"name": "a", "type": "string", "format": field_format})
+
+        assert rules == [("col_vals_within_spec", {"columns": "a", "spec": spec, "na_pass": True})]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+    def test_formats_without_a_check(self):
+        result, rules = self._import(
+            {"name": "a", "type": "string", "format": "uuid"},
+            {"name": "b", "type": "string", "format": "default"},
+            {"name": "c", "type": "date", "format": "%d/%m/%Y"},
+        )
+
+        assert rules == []
+        assert result.warnings == [
+            "Column 'a': Frictionless format 'uuid' has no Pointblank equivalent — skipped."
+        ]
+        assert result.coverage == 0.0
+
+    def test_coverage(self):
+        result, rules = self._import(
+            {"name": "a", "categories": ["x", "y"], "constraints": {"minLength": 1}},
+            uniqueKeys=[["a"]],
+        )
+
+        assert [method for method, _ in rules] == ["col_vals_in_set", "rows_distinct"]
+        assert result.coverage == pytest.approx(2 / 3)
+
+
 class TestImportContractAPI:
     def test_format_required_or_detectable(self):
         """Should raise if format can't be detected."""

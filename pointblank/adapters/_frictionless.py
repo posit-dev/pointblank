@@ -43,6 +43,12 @@ _FRICTIONLESS_BOUNDS = {
     "exclusiveMaximum": "col_vals_lt",
 }
 
+# The formats of a `string` field with a `col_vals_within_spec()` spec
+_FRICTIONLESS_FORMAT_MAP: dict[str, str] = {
+    "email": "email",
+    "uri": "url",
+}
+
 # The field constraints that are read; any other one produces a warning
 _FRICTIONLESS_READ_CONSTRAINTS = frozenset(
     {"required", "unique", "enum", "pattern", *_FRICTIONLESS_BOUNDS}
@@ -319,6 +325,40 @@ class FrictionlessAdapter(ContractAdapter):
                     )
                 )
 
+            # categories (plain values, or objects with a `value` and a `label`)
+            if field_def.get("categories"):
+                categories = [
+                    category.get("value") if isinstance(category, dict) else category
+                    for category in field_def["categories"]
+                ]
+                total_constraints += 1
+                constraints.append(
+                    MappedConstraint(
+                        method="col_vals_in_set",
+                        kwargs={"columns": field_name, "set": _with_nulls_allowed(categories)},
+                        source_description=f"categories: {categories}",
+                    )
+                )
+
+            # format of a string (for other types it's how the values are written in the file)
+            field_format = field_def.get("format", "default")
+            if field_type == "string" and field_format != "default":
+                total_constraints += 1
+                spec = _FRICTIONLESS_FORMAT_MAP.get(field_format)
+                if spec:
+                    constraints.append(
+                        MappedConstraint(
+                            method="col_vals_within_spec",
+                            kwargs={"columns": field_name, "spec": spec, "na_pass": True},
+                            source_description=f"format: {field_format}",
+                        )
+                    )
+                else:
+                    warnings.append(
+                        f"Column '{field_name}': Frictionless format '{field_format}' has no "
+                        f"Pointblank equivalent — skipped."
+                    )
+
             # Any other constraint (such as `minLength`)
             for key in field_constraints:
                 if key not in _FRICTIONLESS_READ_CONSTRAINTS:
@@ -356,6 +396,19 @@ class FrictionlessAdapter(ContractAdapter):
                         source_description=f"primaryKey: {primary_key} (composite unique)",
                     )
                 )
+
+        # Unique keys -> distinct
+        for unique_key in table_schema.get("uniqueKeys", []):
+            total_constraints += 1
+            constraints.append(
+                MappedConstraint(
+                    method="rows_distinct",
+                    kwargs={
+                        "columns_subset": unique_key[0] if len(unique_key) == 1 else unique_key
+                    },
+                    source_description=f"uniqueKeys: {', '.join(unique_key)}",
+                )
+            )
 
         # Foreign keys -> warnings (cross-table not supported yet)
         foreign_keys = table_schema.get("foreignKeys", [])
