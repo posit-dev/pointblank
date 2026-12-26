@@ -1028,6 +1028,10 @@ def _check_column_type(
     if _is_duration_dtype(dtype=column_dtype) and "duration" not in allowed_types:
         raise TypeError(f"Column '{column}' is a duration.")
 
+    # (other steps can check a time column, but it has no string methods)
+    if column_dtype == "time" and set(allowed_types) == {"str"}:
+        raise TypeError(f"Column '{column}' is a time.")
+
     if column_dtype.startswith(("list(", "array(")) and "nested" not in allowed_types:
         raise TypeError(f"Column '{column}' is a list.")
 
@@ -1048,6 +1052,7 @@ def _column_test_prep(
     # Check if the column is of the allowed types. Raise a TypeError if not.
     if allowed_types:
         dfn = _null_only_object_column_as_nulls(dfn=dfn, column=column, allowed_types=allowed_types)
+        dfn = _null_type_column_as_strings(dfn=dfn, column=column, allowed_types=allowed_types)
         _object_bool_column_as_boolean(dfn=dfn, column=column, allowed_types=allowed_types)
         _object_non_str_column_refused(dfn=dfn, column=column, allowed_types=allowed_types)
         _check_column_type(dfn=dfn, column=column, allowed_types=allowed_types)
@@ -1088,6 +1093,36 @@ def _null_only_object_column_as_nulls(
     return dfn.with_columns(
         nw.new_series(column, [None] * len(dfn), nw.Float64(), backend=dfn.implementation)
     )
+
+
+def _null_type_column_as_strings(
+    dfn: nw.DataFrame[Any] | nw.LazyFrame[Any],
+    column: str,
+    allowed_types: list[str],
+) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
+    """
+    Read a column of the null type as a string column, for a step that only takes strings.
+
+    Polars and PyArrow give a column without any values the null type (e.g., one made from a list
+    of `None`s), which has no string methods. All of its values are missing, so the step then
+    counts them the way it does for an all-null string column.
+    """
+
+    if set(allowed_types) != {"str"} or dfn.collect_schema().get(column) != nw.Unknown:
+        return dfn
+
+    native: Any = dfn.to_native()
+    if dfn.implementation.is_polars():
+        import polars as pl
+
+        is_null_type = native.collect_schema()[column] == pl.Null
+    elif dfn.implementation.is_pyarrow():
+        is_null_type = str(native.schema.field(column).type) == "null"
+    else:
+        # (the dtype of a PyArrow-backed pandas column)
+        is_null_type = str(getattr(native[column], "dtype", None)) == "null[pyarrow]"
+
+    return dfn.with_columns(nw.col(column).cast(nw.String)) if is_null_type else dfn
 
 
 def _object_bool_column_as_boolean(
