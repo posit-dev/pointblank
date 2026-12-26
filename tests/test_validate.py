@@ -6030,13 +6030,14 @@ def test_col_vals_expr_null_results_fail() -> None:
 
 
 def _expr_test_tables(data: dict) -> dict:
-    """The same data as Polars, pandas (NumPy and nullable dtypes), DuckDB, and memtable tables."""
+    """The same data as Polars, pandas (NumPy and nullable dtypes), PyArrow, and Ibis tables."""
     tbl_pl = pl.DataFrame(data)
     return {
         "polars": tbl_pl,
         "polars_lazy": tbl_pl.lazy(),
         "pandas": tbl_pl.to_pandas(),
         "pandas_nullable": tbl_pl.to_pandas().convert_dtypes(),
+        "pyarrow": tbl_pl.to_arrow(),
         "duckdb": ibis.duckdb.connect().create_table("tbl", tbl_pl),
         "memtable": ibis.memtable(tbl_pl),
     }
@@ -6604,6 +6605,24 @@ def test_conjointly_broken_expression_is_eval_error(tbl_name, n_good) -> None:
     assert validation.n_passed(i=2, scalar=True) == 4
 
 
+def test_conjointly_pyarrow_native() -> None:
+    tbl = pa.table(EXPR_TEST_DATA)
+
+    validation = (
+        Validate(data=tbl)
+        .conjointly(
+            lambda t: pc.greater(t["a"], 1),
+            lambda t: pa.array([True, True, False, True]),
+            lambda t: expr_col("c").is_not_null(),
+        )
+        .interrogate()
+    )
+
+    assert validation.n_passed(i=1, scalar=True) == 1
+    assert validation.n_failed(i=1, scalar=True) == 3
+    assert validation.get_data_extracts(i=1, frame=True)["_row_num_"].to_pylist() == [1, 2, 3]
+
+
 def test_conjointly_non_boolean_is_eval_error() -> None:
     tbl = pl.DataFrame(EXPR_TEST_DATA)
 
@@ -6688,6 +6707,8 @@ def test_specially_null_results_fail() -> None:
             lambda t: t.mutate(ok=t.a > 1),
         ),
         (ibis.memtable(pl.DataFrame(data)), lambda t: t.select(ok=t.a > 1)),
+        (pa.table(data), lambda t: t.append_column("ok", pc.greater(t["a"], 1))),
+        (pa.table(data), lambda t: pa.table({"ok": pc.greater(t["a"], 1)})),
     ]
 
     for tbl, fn in tbls_fns:

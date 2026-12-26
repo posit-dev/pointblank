@@ -343,6 +343,8 @@ class ConjointlyValidation:
             get_results = self._get_ibis_results
         elif "pyspark" in self.tbl_type:
             get_results = self._get_pyspark_results
+        elif "pyarrow" in self.tbl_type:
+            get_results = self._get_pyarrow_results
         else:  # pragma: no cover
             raise NotImplementedError(f"Support for {self.tbl_type} is not yet implemented")
 
@@ -453,6 +455,29 @@ class ConjointlyValidation:
         )
         return self.data_tbl.withColumn("pb_is_good_", functools.reduce(operator.and_, resolved))
 
+    def _get_pyarrow_results(self):
+        """Process expressions for PyArrow tables."""
+        import pyarrow as pa
+
+        data_nw = nw.from_native(self.data_tbl, eager_only=True)
+        resolved = self._resolve_expressions(
+            lambda x: isinstance(x, (pa.Array, pa.ChunkedArray)), "to_narwhals_expr", data_nw
+        )
+
+        series = []
+        for i, x in enumerate(resolved, start=1):
+            try:
+                if isinstance(x, nw.Expr):
+                    series.append(data_nw.select(pb_is_good_=x)["pb_is_good_"])
+                else:
+                    x = pa.chunked_array([x]) if isinstance(x, pa.Array) else x
+                    series.append(nw.from_native(x, series_only=True))
+            except Exception as e:
+                raise _conjointly_expression_error(i, _first_line(e)) from e
+        return data_nw.with_columns(
+            pb_is_good_=functools.reduce(operator.and_, series)
+        ).to_native()
+
 
 class SpeciallyValidation:
     def __init__(self, data_tbl, expression, threshold, tbl_type) -> None:
@@ -503,6 +528,7 @@ class SpeciallyValidation:
             "pandas" in str(type(result))
             or "polars" in str(type(result))
             or "ibis" in str(type(result))
+            or "pyarrow" in str(type(result))
         ):
             # Get the type of the table
             tbl_type = _get_tbl_type(data=result)
@@ -535,6 +561,13 @@ class SpeciallyValidation:
                 if is_last_col_bool:
                     # If the last column is a boolean column, rename it as `pb_is_good_`
                     result = result.rename(pb_is_good_=last_col_name)
+            elif tbl_type == "pyarrow":
+                # If it's a PyArrow table, check if the last column is a boolean column
+                import pyarrow as pa
+
+                if pa.types.is_boolean(result.schema.types[-1]):
+                    # If the last column is a boolean column, rename it as `pb_is_good_`
+                    result = result.rename_columns([*result.column_names[:-1], "pb_is_good_"])
 
             else:  # pragma: no cover
                 raise NotImplementedError(f"Support for {tbl_type} is not yet implemented")
@@ -542,12 +575,11 @@ class SpeciallyValidation:
             # A null result (e.g., from `pl.col("a") > 1` where `a` is null) is neither `True` nor
             # `False`, so it would be left out of both the passing and the failing counts; it is a
             # failing test unit, as in `col_vals_expr()` and `conjointly()`
-            if "pb_is_good_" in result.columns:
-                result = (
-                    nw.from_native(result)
-                    .with_columns(pb_is_good_=nw.col("pb_is_good_").fill_null(False))
-                    .to_native()
-                )
+            result_nw = nw.from_native(result)
+            if "pb_is_good_" in result_nw.collect_schema().names():
+                result = result_nw.with_columns(
+                    pb_is_good_=nw.col("pb_is_good_").fill_null(False)
+                ).to_native()
 
         elif isinstance(result, bool):
             # If it's a single boolean, return that as a list
