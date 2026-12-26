@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from narwhals.typing import IntoDataFrame
 
     from pointblank.schema import Schema
+    from pointblank.standard import Standard
     from pointblank.thresholds import Thresholds
     from pointblank.validate import Validate
 
@@ -752,29 +753,7 @@ class Contract:
                 f"not a {type(self.schema).__name__} object."
             )
 
-        for param in ("version", "owner", "description"):
-            value = getattr(self, param)
-            if value is not None and not isinstance(value, str):
-                hint = (
-                    ' (in YAML, put a version in quotes, as in `version: "1.10"`, so that it '
-                    "isn't read as a number)"
-                    if param == "version" and isinstance(value, (int, float))
-                    else ""
-                )
-                raise TypeError(
-                    f"Contract {param} must be a string, got {type(value).__name__} "
-                    f"{value!r}{hint}."
-                )
-        if self.consumers is not None and not (
-            isinstance(self.consumers, str)
-            or (
-                isinstance(self.consumers, list)
-                and all(isinstance(consumer, str) for consumer in self.consumers)
-            )
-        ):
-            raise TypeError(
-                f"Contract consumers must be a string or a list of strings, got {self.consumers!r}."
-            )
+        _check_metadata("Contract", self)
 
         # The thresholds can be given in any of the forms that `Validate(thresholds=)` takes, and
         # are kept as a `Thresholds` object (so that the contract can be written out)
@@ -1212,10 +1191,6 @@ class Contract:
             raise ValueError("Contract dictionary must include a 'name' key.")
 
         direction = data.get("direction", "source")
-        version = data.get("version")
-        # A whole number (as in `version: 2` in YAML) is taken as the version string it stands for
-        if isinstance(version, int) and not isinstance(version, bool):
-            version = str(version)
         owner = data.get("owner")
         consumers = data.get("consumers")
         description = data.get("description")
@@ -1254,7 +1229,7 @@ class Contract:
             direction=direction,
             schema=schema,
             steps=steps,
-            version=version,
+            version=_version_string(data.get("version")),
             owner=owner,
             consumers=consumers,
             description=description,
@@ -1586,6 +1561,37 @@ def _thresholds_to_dict(thresholds: Thresholds) -> dict[str, Any]:
     if trend is not None:
         result["trend"] = trend._as_dict()
     return result
+
+
+def _check_metadata(kind: str, source: Contract | Standard) -> None:
+    """Check the version, owner, description, and consumers of a contract or a standard."""
+    for param in ("version", "owner", "description"):
+        value = getattr(source, param)
+        if value is not None and not isinstance(value, str):
+            hint = (
+                ' (in YAML, put a version in quotes, as in `version: "1.10"`, so that it '
+                "isn't read as a number)"
+                if param == "version" and isinstance(value, (int, float))
+                else ""
+            )
+            raise TypeError(
+                f"{kind} {param} must be a string, got {type(value).__name__} {value!r}{hint}."
+            )
+    consumers = source.consumers
+    if consumers is not None and not (
+        isinstance(consumers, str)
+        or (isinstance(consumers, list) and all(isinstance(c, str) for c in consumers))
+    ):
+        raise TypeError(
+            f"{kind} consumers must be a string or a list of strings, got {consumers!r}."
+        )
+
+
+def _version_string(version: Any) -> Any:
+    """Take a whole number (as in `version: 2` in YAML) as the version string it stands for."""
+    if isinstance(version, int) and not isinstance(version, bool):
+        return str(version)
+    return version
 
 
 def _dict_to_thresholds(data: dict[str, Any]) -> Thresholds:
