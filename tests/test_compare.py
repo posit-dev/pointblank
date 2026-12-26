@@ -317,16 +317,41 @@ def test_numeric_tolerance_with_narrow_integers(backend, dtype, low, high):
     assert compare(s, t, keys="id", tolerance=20).n_changed == 2
 
 
-@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow", "pandas_pyarrow"])
 def test_numeric_tolerance_with_int64_extremes(backend):
     low, high = -(2**63), 2**63 - 1
 
     def make(values, name):
-        return _make(backend, {"id": [1, 2, 3], "v": values}, name)
+        df = pl.DataFrame({"id": [1, 2, 3, 4], "v": pl.Series(values, dtype=pl.Int64)})
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return _make(backend, df.to_dict(), name)
 
-    s = make([high, low, 2**62 + 5], "s_int64")
-    t = make([low, high, 2**62], "t_int64")
+    # (The last values are within the tolerance, and too large to be told apart as floats)
+    s = make([high, low, 2**62 + 5, 2**62 + 1], "s_int64")
+    t = make([low, high, 2**62, 2**62], "t_int64")
     assert compare(s, t, keys="id", tolerance=1).n_changed == 3
+
+
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize("dtype", [pl.Int8, pl.Int64, pl.UInt32, pl.Float64])
+@pytest.mark.parametrize("tolerance", [1, {"rtol": 0.5}])
+def test_numeric_tolerance_with_a_null_on_one_side(backend, dtype, tolerance):
+    # A null (or a NaN, which is read as one) is never within the tolerance of a value
+    def make(values, name):
+        df = pl.DataFrame({"id": [1, 2, 3], "v": pl.Series(values, dtype=dtype)})
+        if dtype == pl.Float64:
+            df = df.with_columns(pl.col("v").fill_null(float("nan")))
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return _make(backend, df.to_dict(), name)
+
+    s, t = make([None, 5, 7], "s_null"), make([5, None, 7], "t_null")
+    assert compare(s, t, keys="id", tolerance=tolerance).n_changed == 2
 
 
 def test_global_tolerance_skips_non_numeric_columns():
