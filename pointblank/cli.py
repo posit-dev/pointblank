@@ -218,7 +218,11 @@ def _get_column_dtypes(df: Any, columns: list[str]) -> dict[str, str]:
     dtypes_dict = {}
 
     try:
-        if hasattr(df, "dtypes"):
+        if "ibis.expr.types.relations.Table" in str(type(df)):
+            schema = df.schema()
+            for col in columns:
+                dtypes_dict[col] = _format_dtype_compact(str(schema[col]))
+        elif hasattr(df, "dtypes"):
             # Polars/Pandas style
             if hasattr(df.dtypes, "to_dict"):
                 # Polars DataFrame dtypes
@@ -241,7 +245,7 @@ def _get_column_dtypes(df: Any, columns: list[str]) -> dict[str, str]:
                     else:
                         dtypes_dict[col] = "?"
         elif hasattr(df, "schema"):
-            # Other schema-based systems (e.g., Ibis)
+            # Other schema-based systems
             schema = df.schema
             if hasattr(schema, "to_dict"):  # pragma: no cover
                 raw_dtypes = schema.to_dict()
@@ -280,7 +284,21 @@ def _format_dtype_compact(dtype_str: str) -> str:
         Compact formatted data type string
     """
     # Remove common prefixes and make compact
-    dtype_str = dtype_str.lower()
+    # (Ibis writes a type that can't be null with a `!` in front, e.g., `!array<int32>`)
+    dtype_str = dtype_str.lower().lstrip("!")
+
+    # Types whose name can have the name of another type in it (e.g., `List(Int64)`)
+    for name in ("list", "array", "struct", "map", "enum"):
+        if dtype_str.startswith(name):
+            return name
+    if any(name in dtype_str for name in ("duration", "timedelta", "interval(")):
+        return "duration"
+    elif "timestamp" in dtype_str:
+        return "datetime"
+    elif "uint64" in dtype_str:
+        return "u64"
+    elif "uint32" in dtype_str:
+        return "u32"
 
     # Polars types
     if "utf8" in dtype_str or "string" in dtype_str:
@@ -481,8 +499,8 @@ def _rich_print_gt_table(
             else:
                 display_columns = columns
 
-            # Get data types for columns
-            dtypes_dict = _get_column_dtypes(df, columns)
+            # Get data types for columns (some, such as lists, are already text in the preview table)
+            dtypes_dict = (preview_info or {}).get("dtypes") or _get_column_dtypes(df, columns)
 
             # Calculate row number column width if needed
             row_num_width = 6  # Default width
@@ -1434,6 +1452,7 @@ def preview(
                     "is_complete": is_complete,
                     "source_type": source_type,
                     "table_type": table_type,
+                    "dtypes": _get_column_dtypes(data, list(data.columns)),
                 }
 
             _rich_print_gt_table(gt_table, preview_info)
@@ -6814,6 +6833,8 @@ def pl(
 
 def _handle_pl_preview(result: Any, head: int, tail: int, output_html: str | None) -> None:
     """Handle preview output for Polars results."""
+    import narwhals as nw
+
     try:
         # Create preview using existing preview function
         gt_table = pb.preview(
@@ -6843,6 +6864,10 @@ def _handle_pl_preview(result: Any, head: int, tail: int, output_html: str | Non
                     "is_complete": total_rows <= (head + tail),
                     "source_type": "Polars expression",
                     "table_type": table_type,
+                    "dtypes": {
+                        col: _format_dtype_compact(str(dtype))
+                        for col, dtype in nw.from_native(result).collect_schema().items()
+                    },
                 }
 
                 _rich_print_gt_table(gt_table, preview_info)

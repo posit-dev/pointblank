@@ -326,6 +326,30 @@ def test_format_dtype_compact():
     assert _format_dtype_compact("short") == "short"
 
 
+@pytest.mark.parametrize(
+    ("dtype", "expected"),
+    [
+        ("UInt64", "u64"),
+        ("UInt32", "u32"),
+        ("List(Int64)", "list"),
+        ("Array(Int64, shape=(2,))", "array"),
+        ("Struct({'a': Int64})", "struct"),
+        ("map<string, int64>", "map"),
+        ("Enum(categories=['string'])", "enum"),
+        ("Duration(time_unit='us')", "duration"),
+        ("timedelta64[ns]", "duration"),
+        ("interval('us')", "duration"),
+        ("timestamp(6)", "datetime"),
+        ("Time", "time"),
+        ("!array<int32>", "array"),
+        ("!struct<x: int32>", "struct"),
+        ("!int64", "i64"),
+    ],
+)
+def test_format_dtype_compact_similar_names(dtype, expected):
+    assert _format_dtype_compact(dtype) == expected
+
+
 def test_get_column_dtypes_pandas_like():
     """Test column dtype extraction for pandas-like objects."""
     # Simple test using actual pandas if available

@@ -37,6 +37,34 @@ def _text(result):
     return " ".join(result.output.replace("│", " ").split())
 
 
+def test_preview_shows_the_types_of_nested_columns(tmp_path):
+    path = tmp_path / "data.parquet"
+    df = pl.DataFrame({"a": [[1, 2]], "b": [{"x": 1}], "c": [datetime.timedelta(hours=1)]})
+    df.write_parquet(path)
+
+    for args in (
+        ["preview", path],
+        ["pl", f"pl.read_parquet({str(path)!r})"],
+        ["pl", f"pl.scan_parquet({str(path)!r})"],
+    ):
+        assert re.findall(r"<\w+>", _invoke(*args).output) == ["<list>", "<struct>", "<duration>"]
+
+
+def test_missing_shows_the_column_types_of_a_database_table(tmp_path):
+    ibis = pytest.importorskip("ibis")
+    path = tmp_path / "data.ddb"
+    con = ibis.duckdb.connect(path)
+    con.raw_sql(
+        "CREATE TABLE t AS SELECT 1::BIGINT AS a, 'x' AS b, [1, 2] AS c, now()::TIMESTAMP AS d"
+    )
+    con.disconnect()
+
+    output = _invoke("missing", f"duckdb:///{path}::t").output
+
+    types = dict(re.findall(r"^ +([abcd]) +(\S+)", output, flags=re.MULTILINE))
+    assert types == {"a": "i64", "b": "str", "c": "array", "d": "datetime"}
+
+
 @pytest.mark.parametrize(
     "command",
     [
