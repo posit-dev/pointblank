@@ -3575,6 +3575,16 @@ def test_geography_columns_are_labeled_in_step_reports():
     assert _ibis_geometry_labels(pl.DataFrame({"x": [1]})) is None
 
 
+def test_rows_distinct_step_report_labels_the_geometry_columns():
+    tbl = _geometry_table("duckdb", "dupes", ["POINT (0 0)", "POINT (0 0)"], ids=False)
+    validation = pb.Validate(tbl).rows_distinct().interrogate()
+
+    # (the extract of a database table has its geometries as WKB, a `Binary` column)
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert ">geometry<" in html
+    assert "Binary" not in html
+
+
 def test_column_summary_badges_of_database_tables():
     pytest.importorskip("ibis")
     html = pb.col_summary_tbl(_stores("duckdb")).as_raw_html()

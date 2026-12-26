@@ -3457,7 +3457,9 @@ def _generate_display_table(
         # columns as abbreviated WKT computed in the database (or as WKB if the backend can't
         # give the text, since Polars before 2.0 can't take Ibis's extension type for them)
         def to_frame(table: Any) -> Any:
-            return table.to_polars() if df_lib_name_gt == "polars" else table.to_pandas()
+            if df_lib_name_gt == "polars":
+                return _ibis_intervals_as_text(table).to_polars()
+            return table.to_pandas()
 
         text_subset, points_columns = ibis_geometry_as_text(data_subset)
         try:
@@ -7069,6 +7071,15 @@ def _extract_collect_backend() -> str | None:
     return None  # pragma: no cover
 
 
+def _ibis_intervals_as_text(table: Any) -> Any:
+    """
+    An Ibis table with its interval columns cast to text, for conversion to Polars: PyArrow can't
+    convert the `month_day_nano` intervals that DuckDB gives.
+    """
+    intervals = {name: "string" for name, dtype in table.schema().items() if dtype.is_interval()}
+    return table.cast(intervals) if intervals else table
+
+
 def _collect_extract(frame: Any) -> Any:
     """
     Collect the rows of an extract from a lazy table, into a DataFrame of the library that
@@ -7077,11 +7088,13 @@ def _collect_extract(frame: Any) -> Any:
     The geometry columns of a database table are collected as WKB (binary): Ibis would give them
     as the `geoarrow.wkb` extension type, which Polars before 2.0 can't take.
     """
+    backend = _extract_collect_backend()
     if frame.implementation == nw.Implementation.IBIS:
-        frame = nw.from_native(_ibis_geometry_as_wkb(frame.to_native()))
-    return frame.collect(
-        backend=cast(Literal["polars", "pandas"] | None, _extract_collect_backend())
-    )
+        table = _ibis_geometry_as_wkb(frame.to_native())
+        if backend == "polars":
+            table = _ibis_intervals_as_text(table)
+        frame = nw.from_native(table)
+    return frame.collect(backend=cast(Literal["polars", "pandas"] | None, backend))
 
 
 # The arguments naming columns of the table that `add_steps(columns_map=)` renames (`keys=` only
@@ -33091,9 +33104,11 @@ class Validate:
             column_position = None
 
         # The types to show for the geometry columns (which are `Binary` columns of WKB in the
-        # extract of a database table, and in a table of WKB)
+        # extract of a database table, and in a table of WKB) and the interval columns of a
+        # database table (which are text in its extract)
         dtype_labels = {
             **(_ibis_geometry_labels(step_data) or {}),
+            **(_ibis_interval_labels(step_data) or {}),
             **_wkb_geometry_labels(step_data, assertion_type, column),
         } or None
 
@@ -33197,6 +33212,7 @@ class Validate:
                 limit=limit,
                 lang=lang,
                 locale=locale,
+                dtype_labels=dtype_labels,
             )
 
         elif assertion_type == "col_schema_match":
@@ -42544,6 +42560,19 @@ def _ibis_geometry_labels(data: Any) -> dict[str, str] | None:
         return None
 
 
+def _ibis_interval_labels(data: Any) -> dict[str, str] | None:
+    """
+    The type to show for each interval column of a database table in a step report's extract,
+    which has the intervals as text (see `_ibis_intervals_as_text()`).
+    """
+    if "ibis" not in type(data).__module__:
+        return None
+    try:
+        return {name: str(dtype) for name, dtype in data.schema().items() if dtype.is_interval()}
+    except Exception:  # pragma: no cover
+        return None
+
+
 def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[str, str]:
     """
     The type to show for a column of WKB (a `Binary` column) in a step report, if the step read
@@ -43078,6 +43107,7 @@ def _step_report_rows_distinct(
     limit: int | None,
     lang: str,
     locale: str = "en",
+    dtype_labels: dict[str, str] | None = None,
 ) -> GT:
     # Determine whether the `lang` value represents a right-to-left language
     is_rtl_lang = lang in RTL_LANGUAGES
@@ -43153,6 +43183,7 @@ def _step_report_rows_distinct(
             min_tbl_width=600,
             incl_header=False,
             mark_missing_values=False,
+            dtype_labels=dtype_labels,
         )
 
         title = STEP_REPORT_TEXT["report_for_step_i"][lang].format(i=i) + " " + CROSS_MARK_SPAN
