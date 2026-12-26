@@ -3191,7 +3191,6 @@ def test_comparison_integer_pandas_decimal_column(method, kwargs, n_passed) -> N
         ("col_vals_lt", (2.2,), 1),
         ("col_vals_le", (2.2,), 2),
         ("col_vals_ge", (np.float64(1.1),), 2),
-        ("col_vals_lt", (float("inf"),), 2),
         ("col_vals_between", (1.1, 2.2), 2),
         ("col_vals_outside", (1.1, 2.2), 0),
         ("col_vals_in_set", ([1.1, 2.2],), 2),
@@ -3209,6 +3208,15 @@ def test_comparison_float_decimal_column(tbl_type, method, args, n_passed) -> No
 
     assert validation.n_passed(i=1, scalar=True) == n_passed
     assert validation.n_failed(i=1, scalar=True) == 3 - n_passed
+
+
+def test_comparison_infinity_pandas_decimal_column() -> None:
+    # (not tested with Polars, whose version 1.33 doesn't compare decimals with infinity)
+    tbl = pd.DataFrame({"amt": [None, Decimal("1.1"), Decimal("2.2")]})
+
+    validation = Validate(tbl).col_vals_lt(columns="amt", value=float("inf")).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == 2
 
 
 def test_comparison_large_integer_pandas_decimal_column() -> None:
