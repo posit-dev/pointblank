@@ -334,6 +334,10 @@ can import these definitions directly.
 | `dbt_utils.not_empty_string` test with `trim_whitespace: false` | `~~pointblank.Validate.col_vals_ne()` with `value=""` and `na_pass=True` |
 | `relationships` test | Warning (cross-table not yet supported) |
 | A test with a `where` condition | Warning (it checks only some rows) |
+| `not_null` constraint | `~~pointblank.Validate.col_vals_not_null()` |
+| `unique` constraint | `~~pointblank.Validate.rows_distinct()` |
+| `primary_key` constraint | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
+| `check`, `foreign_key`, and `custom` constraints | Warning |
 
 Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported, and a test's
 arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for).
@@ -344,6 +348,9 @@ checking that they aren't `""`, so it finds the same strings as
 on every backend, whereas a database's `trim()` may only strip spaces.) With `trim_whitespace:
 false`, only the empty string fails. On export, `~~pointblank.Validate.col_vals_not_blank()`
 becomes `not_empty_string`, plus a `not_null` test unless the step has `na_pass=True`.
+
+The `constraints:` of a model contract are read for each column and for the model as a whole. A rule
+that's given both as a test and as a constraint becomes a single step.
 
 **Importing from a dict:**
 

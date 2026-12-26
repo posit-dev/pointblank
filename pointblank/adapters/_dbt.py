@@ -246,6 +246,25 @@ class DbtAdapter(ContractAdapter):
                         f"Column '{col_name}': unrecognized test format {type(test).__name__} — skipped."
                     )
 
+            # The constraints of a model contract
+            for constraint in col_def.get("constraints") or []:
+                total_constraints += 1
+                if not _map_model_constraint(constraint, [col_name], constraints):
+                    warnings.append(
+                        f"Column '{col_name}': dbt constraint {_constraint_type(constraint)!r} has no "
+                        f"Pointblank equivalent — skipped."
+                    )
+
+        # Model-level constraints, each with its own `columns:`
+        for constraint in model_def.get("constraints") or []:
+            total_constraints += 1
+            col_names = constraint.get("columns") if isinstance(constraint, dict) else None
+            if not _map_model_constraint(constraint, col_names, constraints):
+                warnings.append(
+                    f"Model-level constraint {_constraint_type(constraint)!r} has no Pointblank "
+                    f"equivalent — skipped."
+                )
+
         # Model-level tests
         model_tests = model_def.get("data_tests") or model_def.get("tests") or []
         for test in model_tests:
@@ -479,6 +498,41 @@ def _not_empty_string_constraint(col_name: str, config: dict[str, Any]) -> Mappe
         kwargs={"columns": col_name, "na_pass": True},
         source_description=source_description,
     )
+
+
+def _constraint_type(constraint: Any) -> Any:
+    return constraint.get("type") if isinstance(constraint, dict) else constraint
+
+
+def _map_model_constraint(
+    constraint: Any, col_names: Any, constraints: list[MappedConstraint]
+) -> bool:
+    """Map a constraint of a model contract, and return whether it has an equivalent."""
+    kind = _constraint_type(constraint)
+    if kind not in ("not_null", "unique", "primary_key"):
+        return False
+    if not isinstance(col_names, list) or not col_names:
+        return False
+
+    if kind in ("not_null", "primary_key"):
+        for col_name in col_names:
+            constraints.append(
+                MappedConstraint(
+                    method="col_vals_not_null",
+                    kwargs={"columns": col_name},
+                    source_description=f"constraint: {kind} on {col_name}",
+                )
+            )
+    if kind in ("unique", "primary_key"):
+        constraints.append(
+            MappedConstraint(
+                method="rows_distinct",
+                # The values of several columns are distinct together
+                kwargs={"columns_subset": col_names[0] if len(col_names) == 1 else col_names},
+                source_description=f"constraint: {kind} on {', '.join(col_names)}",
+            )
+        )
+    return True
 
 
 def _is_dbt_schema(data: dict[str, Any]) -> bool:
