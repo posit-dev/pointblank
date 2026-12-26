@@ -242,6 +242,26 @@ def test_object_boolean_column_is_refused_as_boolean():
     assert _column_test_prep(df=nulls_tbl, column="v", allowed_types=["numeric"]) is not None
 
 
+def test_object_non_string_column_is_refused_for_string_steps():
+    """An object column with no string in it is refused by a string-only step."""
+    numbers = pd.DataFrame({"v": pd.Series([1, 2], dtype=object)})
+    strings = pd.DataFrame({"v": pd.Series(["a", "b"], dtype=object)})
+    mixed = pd.DataFrame({"v": pd.Series(["a", 1], dtype=object)})
+    nulls = pd.DataFrame({"v": pd.Series([None, None], dtype=object)})
+
+    with pytest.raises(TypeError, match="is not a string"):
+        _column_test_prep(df=numbers, column="v", allowed_types=["str"])
+
+    # A string column, a column that mixes strings with other values, and an all-null
+    # object column all still pass.
+    assert _column_test_prep(df=strings, column="v", allowed_types=["str"]) is not None
+    assert _column_test_prep(df=mixed, column="v", allowed_types=["str"]) is not None
+    assert _column_test_prep(df=nulls, column="v", allowed_types=["str"]) is not None
+
+    # A step that also takes numbers is left alone.
+    assert _column_test_prep(df=numbers, column="v", allowed_types=["numeric", "str"]) is not None
+
+
 def test_get_column_dtype_pl(tbl_multiple_types_pl):
     dfn = _convert_to_narwhals(tbl_multiple_types_pl)
 
