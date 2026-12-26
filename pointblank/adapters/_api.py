@@ -347,7 +347,8 @@ def export_contract(
 
     What Gets Exported
     ------------------
-    The column types come from the contract's schema, and each built-in adapter translates these
+    The column types come from the contract's schema, and the name of the document from the contract's
+    name (or, for a `Validate` object, from its `tbl_name=`). Each built-in adapter translates these
     checks:
 
     - **JSON Schema** (`"json_schema"`): a draft 2020-12 object schema whose `title` and
@@ -379,7 +380,7 @@ def export_contract(
     - **Open Data Contract Standard** (`"odcs"`): an ODCS v3.0.2 `DataContract` document with one
     schema object named after the contract, holding a property for each column (with a
     `logicalType` and the Pointblank type as its `physicalType`). The document's `version` is the
-    contract's version (or `"1.0.0"`), and its `status` is `"active"`.
+    version of the contract or `Validate` object (or `"1.0.0"`), and its `status` is `"active"`.
     `~~pointblank.Validate.col_vals_not_null()` sets `required`,
     `~~pointblank.Validate.rows_distinct()` on one column sets `unique`,
     `~~pointblank.Validate.col_vals_in_set()` becomes a `validValues` quality rule,

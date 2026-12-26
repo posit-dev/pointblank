@@ -435,11 +435,7 @@ class DbtAdapter(ContractAdapter):
             if kwargs is not None:
                 _apply_step_to_dbt_columns(method, kwargs, col_map, columns, model_tests)
 
-        model_name = ""
-        if hasattr(validation, "_tbl_name") and validation._tbl_name:
-            model_name = validation._tbl_name
-
-        model: dict[str, Any] = {"name": model_name, "columns": columns}
+        model: dict[str, Any] = {"name": validation.tbl_name or "", "columns": columns}
         if model_tests:
             model["data_tests"] = model_tests
         return {"version": 2, "models": [model]}
