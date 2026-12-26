@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 from click.testing import CliRunner
 
-from pointblank.cli import cli, console
+from pointblank.cli import _print_unified_diff, cli, console
 from pointblank.yaml import yaml_interrogate
 
 
@@ -471,3 +471,94 @@ def test_pl_result_that_is_not_a_table_is_an_error(data_csv):
 
     result = _invoke("pl", "import math\nmath.pi")
     assert result.exit_code == 1
+
+
+# Commands on files, columns, and values with the name NAME
+NAMED_COMMANDS = """
+info NAME.csv
+preview NAME.csv
+preview wide.csv
+preview NAME.csv --output-html NAME.html
+scan NAME.csv
+scan NAME.csv --output-html NAME.html
+missing NAME.csv
+missing NAME.csv --output-html NAME.html
+validate NAME.csv
+validate NAME.csv --check col-exists --column NAME
+validate NAME.csv --check col-exists --column no-NAME --show-extract
+validate NAME.csv --check col-vals-not-null --column NAME --show-extract
+validate NAME.csv --check col-vals-in-set --column s --set NAME,y --write-extract NAME
+validate NAME.csv --check col-exists --check col-vals-ge --column NAME --column NAME --value 2
+validate NAME.csv --check rows-distinct --check col-vals-ge --column NAME --value 2 --write-extract NAME
+compare NAME.csv target.csv --key NAME --column-map s=NAME-2
+compare NAME.csv target.csv --output-html NAME.html --output-json NAME.json
+make-template NAME.py
+make-template NAME.yaml
+make-template NAME.a-NAME
+run script.py --data NAME.csv --write-extract NAME --output-html NAME.html --output-json NAME.json
+run error.py
+run file.NAME
+pl pl.DataFrame({'NAME':[1]}) --output-format info
+pl pl.DataFrame({'NAME':[1]}) --output-format info --output-html NAME.html
+pl pl.DataFrame({'NAME':[1]}) --output-format preview --output-html NAME.html
+pl pl.DataFrame({'NAME':[1]}) --output-format scan --output-html NAME.html
+pl pl.DataFrame({'NAME':[1]}) --output-format missing --output-html NAME.html
+pl pl.DataFrame().select('NAME')
+pl df=pl.DataFrame()\\ndf.select('NAME')
+""".strip().splitlines()
+
+
+def _invoke_with_name(command, name, folder):
+    data = pl.DataFrame({name: [1, 2, None], "s": [name, "y", "z"]})
+    (folder / f"{name}.csv").parent.mkdir(parents=True)
+    data.write_csv(folder / f"{name}.csv")
+    data.with_columns(pl.Series("s", [name, "w", "z"])).rename({"s": f"{name}-2"}).write_csv(
+        folder / "target.csv"
+    )
+    pl.DataFrame({f"{name}{i}": [i] for i in range(20)}).write_csv(folder / "wide.csv")
+    (folder / "script.py").write_text(
+        "import pointblank as pb\n\n"
+        f"validation = pb.Validate({name + '.csv'!r}).col_vals_gt({name!r}, 0)"
+        f".col_vals_in_set('s', [{name!r}]).interrogate()\n",
+        encoding="utf-8",
+    )
+    (folder / "error.py").write_text(f"raise ValueError({name!r})\n", encoding="utf-8")
+    (folder / f"file.{name}").parent.mkdir(exist_ok=True)
+    (folder / f"file.{name}").touch()
+
+    args = [arg.replace("NAME", name).replace("\\n", "\n") for arg in command.split()]
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.chdir(folder)
+        return _invoke(*args)
+
+
+# Rich would read the brackets as a style, which it drops, or as a closing tag, which is an error
+@pytest.mark.parametrize("name", ["x[kg]", "x[/min]"])
+@pytest.mark.parametrize("command", NAMED_COMMANDS)
+def test_text_in_brackets_is_not_markup(tmp_path, command, name):
+    def _output(result):
+        # (`pb scan` also writes the time that it took)
+        return re.sub(r" in [\d.]+s\n", "\n", result.output).translate(parentheses)
+
+    # The output is the same as for a name in parentheses
+    parentheses = str.maketrans("[]", "()")
+    result = _invoke_with_name(command, name, tmp_path / "a")
+    expected = _invoke_with_name(command, name.translate(parentheses), tmp_path / "b")
+    assert _output(result) == _output(expected)
+    assert result.exit_code == expected.exit_code
+
+
+def test_plan_diff_with_text_in_brackets(capsys):
+    lines = ["--- a[x]", "+++ b[x]", "@@ [x] @@", " c[x]", "-c[x]", "+c[/x]"]
+    _print_unified_diff("\n".join(lines))
+    assert capsys.readouterr().out.splitlines() == lines
+
+
+def test_pl_errors_have_no_markup_when_piped():
+    # They're written to stderr without Rich
+    for code in ("1 + 1", "import math"):
+        result = _invoke("pl", code, "--pipe")
+        assert result.exit_code == 1
+        assert "Error: " in result.output
+        assert "[red]" not in result.output
+        assert "[dim]" not in result.output
