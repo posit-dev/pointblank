@@ -180,7 +180,8 @@ set of a [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#poin
 
 [JSON Schema](https://json-schema.org/) is a widely used format for describing the structure of JSON
 data. Because tabular data (DataFrames) can be modeled as arrays of JSON objects, JSON Schema is a
-natural fit for defining column-level constraints.
+natural fit for defining column-level constraints. The schema can be for one of those objects (a row
+of the table) or for the whole array, with the schema of its rows as the `items`.
 
 **Constraint mapping:**
 
@@ -199,7 +200,7 @@ natural fit for defining column-level constraints.
 | `format: "ipv4"` / `"ipv6"`                                   | `col_vals_within_spec(spec="ipv4"/"ipv6")`                                                                    |
 | `const`                                                       | [col\_vals\_eq()](../../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)                    |
 | `required` (array of field names)                             | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) |
-| Other keywords (`minLength`, `format: "date"`, ...)           | ⚠ Warning                                                                                                     |
+| Other keywords (`minLength`, `format: "date"`, `allOf`, ...)  | ⚠ Warning                                                                                                     |
 
 A `required` property whose type allows `null` (such as `"type": ["string", "null"]`) doesn't get a
 not-null step, and a property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is

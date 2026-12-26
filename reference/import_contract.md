@@ -4,7 +4,7 @@ Import a contract or schema written in another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L299)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L300)
 
 ```python
 import_contract(
@@ -95,7 +95,8 @@ nulls, which only a required or not-null rule rules out. So the steps made from 
 pass: the comparison and pattern steps have `na_pass=True`, and `None` is added to the set of
 a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) step.
 
-* **JSON Schema** (`"json_schema"`): the `properties` of an object schema become the columns.
+* **JSON Schema** (`"json_schema"`): the `properties` of an object schema, or of the `items` of
+  an array of objects, become the columns.
   `required` maps to [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) (unless the property's type
   allows `null`), `minimum`/`maximum` to
   [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/ [col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le),

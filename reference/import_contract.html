@@ -174,7 +174,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L299" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L300" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -276,7 +276,8 @@ nulls, which only a required or not-null rule rules out. So the steps made from 
 pass: the comparison and pattern steps have <code>na_pass=True</code>, and <code>None</code> is added to the set of
 a <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> step.</p>
 <ul>
-<li><strong>JSON Schema</strong> (<code>&quot;json_schema&quot;</code>): the <code>properties</code> of an object schema become the columns.
+<li><strong>JSON Schema</strong> (<code>&quot;json_schema&quot;</code>): the <code>properties</code> of an object schema, or of the <code>items</code> of
+an array of objects, become the columns.
 <code>required</code> maps to <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> (unless the property’s type
 allows <code>null</code>), <code>minimum</code>/<code>maximum</code> to
 <a href="Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a>/ <a href="Validate.col_vals_le.html#pointblank.Validate.col_vals_le" class="gdls-link gdls-code">col_vals_le()</a>,
