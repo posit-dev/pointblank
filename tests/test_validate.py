@@ -10427,6 +10427,36 @@ def test_interrogate_sample_n(request, tbl_fixture) -> None:
         assert len(nw.from_native(validation.get_data_extracts(i=1, frame=True)).columns) == 4
 
 
+@pytest.mark.parametrize("tbl_type", ["pandas", "polars", "polars-lazy", "pyarrow", "duckdb"])
+def test_interrogate_sample_more_than_failing_and_lazy(tbl_type) -> None:
+    tbl: Any = pl.DataFrame({"a": range(200)})
+    if tbl_type == "pandas":
+        tbl = tbl.to_pandas()
+    elif tbl_type == "polars-lazy":
+        tbl = tbl.lazy()
+    elif tbl_type == "pyarrow":
+        tbl = tbl.to_arrow()
+    elif tbl_type == "duckdb":
+        tbl = ibis.memtable(tbl)
+
+    def _extract_rows(**kwargs) -> list[int]:
+        validation = Validate(tbl).col_vals_lt(columns="a", value=100).interrogate(**kwargs)
+        extract = nw.from_native(validation.get_data_extracts(i=1, frame=True), eager_only=True)
+        return extract["a"].to_list()
+
+    # All of the 100 failing rows are given if there are fewer of them than `sample_n=`
+    assert sorted(_extract_rows(sample_n=150)) == list(range(100, 200))
+
+    # The rows are sampled, rather than being the first ones
+    for kwargs in ({"sample_n": 20}, {"sample_frac": 0.2}):
+        rows = _extract_rows(**kwargs)
+        assert len(set(rows)) == 20
+        assert set(rows) <= set(range(100, 200))
+        # (Narwhals up to 2.31 samples a PyArrow table from its first `n` rows only)
+        if tbl_type != "pyarrow":
+            assert set(rows) != set(range(100, 120))
+
+
 def test_interrogate_sample_n_limit() -> None:
     game_revenue = load_dataset(dataset="game_revenue", tbl_type="polars")
 
