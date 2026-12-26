@@ -715,43 +715,49 @@ print(imported.to_yaml())
 ```
 
 ```
-validation:
-  steps:
-  - col_schema_match:
-      schema:
-        user_id: Int64
-        email: String
-        age: Int64
-        status: String
-  - col_vals_not_null:
-      columns: user_id
-  - col_vals_not_null:
-      columns: email
-  - col_vals_within_spec:
-      columns: email
-      spec: email
-      na_pass: true
-  - col_vals_ge:
-      columns: age
-      value: 0
-      na_pass: true
-  - col_vals_le:
-      columns: age
-      value: 150
-      na_pass: true
-  - col_vals_in_set:
-      columns: status
-      set:
-      - active
-      - inactive
-      - pending
-      - null
+tbl: your_data
+steps:
+- col_schema_match:
+    schema:
+      columns:
+      - - user_id
+        - Int64
+      - - email
+        - String
+      - - age
+        - Int64
+      - - status
+        - String
+- col_vals_not_null:
+    columns:
+    - user_id
+    - email
+- col_vals_within_spec:
+    columns: email
+    spec: email
+    na_pass: true
+- col_vals_ge:
+    columns: age
+    value: 0
+    na_pass: true
+- col_vals_le:
+    columns: age
+    value: 150
+    na_pass: true
+- col_vals_in_set:
+    columns: status
+    set:
+    - active
+    - inactive
+    - pending
+    - null
 ```
 
 The YAML output follows Pointblank's validation YAML format, with each constraint appearing as a
 separate step entry. You can save this output to a file and use it with `pb.yaml_interrogate()` or
 `pb.validate_yaml()` for configuration-driven workflows where validation rules are managed as YAML
-files rather than Python code.
+files rather than Python code. The table isn't part of an import, so replace the `your_data` of
+`tbl:` with your own table, or give it to `pb.yaml_interrogate()` in `set_tbl=`.
 
 # Exporting Contracts
 

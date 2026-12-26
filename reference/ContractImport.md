@@ -4,7 +4,7 @@ The result of importing a contract or schema from another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L754)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L752)
 
 ```python
 ContractImport(
@@ -38,7 +38,7 @@ usable:
   or saved as YAML
 * [`to_python()`](ContractImport.md#pointblank.ContractImport.to_python) writes equivalent Python code, for
   when the imported rules should become a starting point that's edited by hand
-* [`to_yaml()`](ContractImport.md#pointblank.ContractImport.to_yaml) lists the steps as YAML
+* [`to_yaml()`](ContractImport.md#pointblank.ContractImport.to_yaml) writes the steps as a YAML configuration
 * [`summary()`](ContractImport.md#pointblank.ContractImport.summary) describes what was imported and what
   wasn't
 
@@ -209,7 +209,7 @@ while the `75.0` reading no longer fails any step because the range check was re
 | [to\_validate()](#pointblank.ContractImport.to_validate) | Build a validation plan for a table from the imported rules. |
 | [to\_contract()](#pointblank.ContractImport.to_contract) | Turn the imported rules into a reusable contract.            |
 | [to\_python()](#pointblank.ContractImport.to_python)     | Write the imported rules as Pointblank Python code.          |
-| [to\_yaml()](#pointblank.ContractImport.to_yaml)         | List the imported validation steps as YAML.                  |
+| [to\_yaml()](#pointblank.ContractImport.to_yaml)         | Write the imported validation steps as a YAML configuration. |
 | [summary()](#pointblank.ContractImport.summary)          | Describe what was imported and what was left out.            |
 
 :  {.gd-summary-table .caption-top .table}
@@ -521,27 +521,27 @@ validation method call. The code runs as it is once `data` refers to a table.
 
 ### to\_yaml()
 
-List the imported validation steps as YAML.
+Write the imported validation steps as a YAML configuration.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L612-L677)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L612-L675)
 
 ```python
 to_yaml()
 ```
 
 YAML is easier to scan than Python for people who don't write code, so this method is handy
-for sharing what an import produced, such as in a code review or a ticket. The output has a
-`validation:` key holding a `steps:` list. That list starts with a
-[col\_schema\_match](Validate.col_schema_match.md#pointblank.Validate.col_schema_match) step (when any column has a type) and then has one
-entry per constraint, each named after its validation method and holding that method's
-arguments.
+for sharing what an import produced, such as in a code review or a ticket. The output is a
+configuration that [`yaml_interrogate()`](yaml_interrogate.md#pointblank.yaml_interrogate) can run, written in
+the same way as with [`Validate.to_yaml()`](Validate.to_yaml.md#pointblank.Validate.to_yaml). Its `steps:`
+list starts with a [col\_schema\_match](Validate.col_schema_match.md#pointblank.Validate.col_schema_match) step (when any column has a type)
+and then has one entry per constraint, each named after its validation method and holding
+that method's arguments.
 
-This is a listing of the steps rather than a complete YAML validation configuration: it has
-no `tbl:` entry and its steps are nested under `validation:`, so it can't be passed to
-[`yaml_interrogate()`](yaml_interrogate.md#pointblank.yaml_interrogate) as is. To keep the imported rules in
-a YAML file that Pointblank can read back, convert them to a contract with
+An import has no table of its own, so `tbl:` is the placeholder `your_data`. Replace it with
+the table to use (such as the path of a file), or give the table to [yaml\_interrogate()](yaml_interrogate.md#pointblank.yaml_interrogate) in
+`set_tbl=`. To keep the imported rules as a contract instead, convert them with
 [`to_contract()`](ContractImport.md#pointblank.ContractImport.to_contract) and write that with
 [`Contract.to_yaml()`](pointblank.Contract.to_yaml.md).
 
@@ -556,7 +556,7 @@ a YAML file that Pointblank can read back, convert them to a contract with
 
 #### Examples
 
-Here's the YAML listing for a small Frictionless Table Schema.
+Here's the YAML configuration for a small Frictionless Table Schema.
 
 ```{.python .cell-code}
 import pointblank as pb
@@ -574,22 +574,38 @@ print(imported.to_yaml())
 ```
 
 ```
-validation:
-  steps:
-  - col_schema_match:
-      schema:
-        id: Int64
-        score: Float64
-  - col_vals_not_null:
-      columns: id
-  - col_vals_le:
-      columns: score
-      value: 100
-      na_pass: true
+tbl: your_data
+steps:
+- col_schema_match:
+    schema:
+      columns:
+      - - id
+        - Int64
+      - - score
+        - Float64
+- col_vals_not_null:
+    columns: id
+- col_vals_le:
+    columns: score
+    value: 100
+    na_pass: true
 ```
 
 The column types appear under the schema step, and each constraint has become a step with
-its arguments.
+its arguments. With a table given in `set_tbl=`, the configuration can be run as it is.
+
+```{.python .cell-code}
+import polars as pl
+
+tbl = pl.DataFrame({"id": [1, 2, None], "score": [88.5, 104.0, 91.0]})
+
+pb.yaml_interrogate(imported.to_yaml(), set_tbl=tbl)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The table has the columns and types of the schema, but a missing `id` and a `score` above
+`100` make the two steps from the constraints fail for one row each.
 
 ### summary()
 
@@ -597,7 +613,7 @@ Describe what was imported and what was left out.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L679-L746)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L677-L744)
 
 ```python
 summary()
