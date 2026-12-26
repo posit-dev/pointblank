@@ -1884,7 +1884,8 @@ before accepting the edit. It pairs with [`accept()`](`pointblank.EditValidation
 review the change, then accept it. Each row is one record from
 [`changed_steps()`](`pointblank.EditValidation.changed_steps`), colored by the kind of
 change, and the instruction is shown as the subtitle. When nothing changed, the table has a
-single "(no changes)" row.
+single "(no changes)" row, or a "(no changes to the steps)" row if there's a difference
+somewhere else in the code, which [`diff()`](`pointblank.EditValidation.diff`) shows.
 :::
 
 ## Returns {.doc-returns}
@@ -2043,7 +2044,8 @@ reformatting. Each entry is a dict with an `"action"` of `"add"`, `"remove"`, or
 `"modify"`, a `"method"` name, and the relevant `"old"`/`"new"` step text. A step whose
 method stays the same but whose arguments change is reported as `"modify"`, and a step
 replaced by one with a different method is reported as a `"remove"` and an `"add"`.
-Unchanged steps aren't listed.
+Unchanged steps aren't listed. If the arguments of `Validate()` itself change (such as its
+`thresholds=`), that's the first record, with `"Validate"` as the `"method"`.
 :::
 
 ## Returns {.doc-returns}
@@ -2052,7 +2054,7 @@ Unchanged steps aren't listed.
 `<code>`{=html} [[list](`list`){.gd-type-link}\[[dict](`dict`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
 
 :   One record per changed step, in plan order. The list is empty when the plans have the
-    same steps.
+    same steps and the same arguments of `Validate()`.
 :::
 
 ## Examples {.doc-examples}
@@ -67471,7 +67473,8 @@ edited.changed_steps()
 ```
 
 Each record has an `"action"` of `"add"`, `"remove"`, or `"modify"`, the `"method"` involved, and the
-relevant `"old"`/`"new"` step text.
+relevant `"old"`/`"new"` step text. A change in the arguments of `Validate()` itself, such as its
+`thresholds=`, is listed first, with `"Validate"` as the `"method"`.
 
 ### As a Table
 
@@ -83985,7 +83988,9 @@ can import these definitions directly.
 | `check`, `foreign_key`, and `custom` constraints | Warning |
 
 Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported, and a test's
-arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for).
+arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for). The name of a test
+can also be given in a `test_name:` key. A test that's turned off with `enabled: false` is left out,
+since dbt doesn't run it.
 
 The dbt-utils test `not_empty_string` lets nulls pass and, by default, trims the values before
 checking that they aren't `""`, so it finds the same strings as

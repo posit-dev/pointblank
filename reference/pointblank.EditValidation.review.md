@@ -4,7 +4,7 @@ Return a `great_tables` GT object summarizing the step-level changes.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L625-L700)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L636-L714)
 
 ```python
 EditValidation.review()
@@ -15,7 +15,8 @@ before accepting the edit. It pairs with [`accept()`](pointblank.EditValidation.
 review the change, then accept it. Each row is one record from
 [`changed_steps()`](pointblank.EditValidation.changed_steps.md), colored by the kind of
 change, and the instruction is shown as the subtitle. When nothing changed, the table has a
-single "(no changes)" row.
+single "(no changes)" row, or a "(no changes to the steps)" row if there's a difference
+somewhere else in the code, which [`diff()`](pointblank.EditValidation.diff.md) shows.
 
 ## Returns
 

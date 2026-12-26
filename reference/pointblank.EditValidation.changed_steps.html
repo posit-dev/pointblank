@@ -121,7 +121,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L573-L623" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L575-L634" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">EditValidation</span><span class="hl-operator">.</span><span class="hl-function">changed_steps</span>()</span></code></pre></div>
@@ -133,7 +133,8 @@ reformatting. Each entry is a dict with an <code>&quot;action&quot;</code> of <c
 <code>&quot;modify&quot;</code>, a <code>&quot;method&quot;</code> name, and the relevant <code>&quot;old&quot;</code>/<code>&quot;new&quot;</code> step text. A step whose
 method stays the same but whose arguments change is reported as <code>&quot;modify&quot;</code>, and a step
 replaced by one with a different method is reported as a <code>&quot;remove&quot;</code> and an <code>&quot;add&quot;</code>.
-Unchanged steps aren’t listed.</p>
+Unchanged steps aren’t listed. If the arguments of <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate()</a> itself change (such as its
+<code>thresholds=</code>), that’s the first record, with <code>&quot;Validate&quot;</code> as the <code>&quot;method&quot;</code>.</p>
 </div>
 <section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
@@ -142,7 +143,7 @@ Unchanged steps aren’t listed.</p>
 <dt><code> <span class="doc-parameter-annotation">list[dict]</span></code></dt>
 <dd>
 One record per changed step, in plan order. The list is empty when the plans have the
-same steps.
+same steps and the same arguments of <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate()</a>.
 </dd>
 </dl>
 </div>

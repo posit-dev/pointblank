@@ -4,7 +4,7 @@ Return the revised validation plan as Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L450-L483)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L452-L485)
 
 ```python
 EditValidation.to_code()
