@@ -3334,15 +3334,26 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
             bound = nw.lit(float(spec.atol or 0.0))
             if spec.rtol:
                 bound = bound + nw.lit(float(spec.rtol)) * x.abs()
-            # (`|a - b|` as the larger minus the smaller, since `a - b` wraps around for unsigned
-            # integers when `a < b`, and PyArrow computes both branches of a `when()`)
-            within = (nw.max_horizontal(x, y) - nw.min_horizontal(x, y)) <= bound
+            lo, hi = x, y
             if a_dtype.is_signed_integer() and b_dtype.is_signed_integer():
                 # Two 64-bit integers of opposite signs can be further apart than an Int64 can
-                # hold, so those are subtracted as floats
-                opposite = ((x < 0) & (y >= 0)) | ((x >= 0) & (y < 0))
-                wide = (x.cast(nw.Float64) - y.cast(nw.Float64)).abs()
-                within = nw.when(opposite).then(wide <= bound).otherwise(within)
+                # hold. Clipped to 2**62 - 1 either way, their difference fits, and it's only
+                # changed for values further apart than that, which no smaller bound covers
+                # (floats would lose the precision of large values, and PyArrow refuses to
+                # cast an integer over 2**53 to a float)
+                limit = 2**62 - 1
+                opposite = (x < 0) != (y < 0)
+                lo = nw.when(opposite).then(x.clip(-limit, limit)).otherwise(x)
+                hi = nw.when(opposite).then(y.clip(-limit, limit)).otherwise(y)
+            # (`|a - b|` as the larger minus the smaller, since `a - b` wraps around for unsigned
+            # integers when `a < b`, and PyArrow computes both branches of a `when()`); the larger
+            # and the smaller leave out a null, so a null and a value are never within the bound
+            spread = nw.max_horizontal(lo, hi) - nw.min_horizontal(lo, hi)
+            if a_dtype.is_integer() and b_dtype.is_integer():
+                # (PyArrow can't compare an integer over 2**53 with the bound, a float, and a
+                # spread that large is outside any smaller bound)
+                spread = spread.clip(upper_bound=2**53)
+            within = (spread <= bound) & ~x.is_null() & ~y.is_null()
             if spec.rtol:
                 # (An infinite source value would make the bound infinite, matching any value)
                 within = within & (x.abs() <= nw.lit(sys.float_info.max))
