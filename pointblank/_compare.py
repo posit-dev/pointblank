@@ -3326,15 +3326,37 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
     equal = (a == b).fill_null(False)
     if spec.atol is not None or spec.rtol is not None:
         if s_num and t_num:
+            x, y = a, b
+            narrow = (nw.Int8, nw.Int16, nw.Int32, nw.UInt8, nw.UInt16, nw.UInt32)
+            if a_dtype in narrow and b_dtype in narrow:
+                # The difference of two narrow integers may not fit in their type
+                x, y = a.cast(nw.Int64), b.cast(nw.Int64)
             bound = nw.lit(float(spec.atol or 0.0))
             if spec.rtol:
-                bound = bound + nw.lit(float(spec.rtol)) * a.abs()
+                bound = bound + nw.lit(float(spec.rtol)) * x.abs()
+            lo, hi = x, y
+            if a_dtype.is_signed_integer() and b_dtype.is_signed_integer():
+                # Two 64-bit integers of opposite signs can be further apart than an Int64 can
+                # hold. Clipped to 2**62 - 1 either way, their difference fits, and it's only
+                # changed for values further apart than that, which no smaller bound covers
+                # (floats would lose the precision of large values, and PyArrow refuses to
+                # cast an integer over 2**53 to a float)
+                limit = 2**62 - 1
+                opposite = (x < 0) != (y < 0)
+                lo = nw.when(opposite).then(x.clip(-limit, limit)).otherwise(x)
+                hi = nw.when(opposite).then(y.clip(-limit, limit)).otherwise(y)
             # (`|a - b|` as the larger minus the smaller, since `a - b` wraps around for unsigned
-            # integers when `a < b`)
-            within = nw.when(a >= b).then(a - b).otherwise(b - a) <= bound
+            # integers when `a < b`, and PyArrow computes both branches of a `when()`); the larger
+            # and the smaller leave out a null, so a null and a value are never within the bound
+            spread = nw.max_horizontal(lo, hi) - nw.min_horizontal(lo, hi)
+            if a_dtype.is_integer() and b_dtype.is_integer():
+                # (PyArrow can't compare an integer over 2**53 with the bound, a float, and a
+                # spread that large is outside any smaller bound)
+                spread = spread.clip(upper_bound=2**53)
+            within = (spread <= bound) & ~x.is_null() & ~y.is_null()
             if spec.rtol:
                 # (An infinite source value would make the bound infinite, matching any value)
-                within = within & (a.abs() <= nw.lit(sys.float_info.max))
+                within = within & (x.abs() <= nw.lit(sys.float_info.max))
             equal = equal | within.fill_null(False)
         elif s_tmp and t_tmp and isinstance(spec.atol, datetime.timedelta):
             td = nw.lit(spec.atol)

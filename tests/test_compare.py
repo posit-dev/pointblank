@@ -274,17 +274,84 @@ def test_numeric_tolerance(tolerance, n_changed):
     assert compare(s, t, keys="id", tolerance=tolerance).n_changed == n_changed
 
 
-@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow"])
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow", "pandas_pyarrow"])
 @pytest.mark.parametrize("dtype", [pl.UInt8, pl.UInt32, pl.UInt64])
 @pytest.mark.parametrize("tolerance, n_changed", [(1, 1), (2, 0), ({"rtol": 0.25}, 0)])
 def test_numeric_tolerance_with_unsigned_integers(backend, dtype, tolerance, n_changed):
     # `a - b` wraps around (or overflows) for unsigned integers when a source value is the smaller
     def make(values, name):
         df = pl.DataFrame({"id": [1, 2], "v": pl.Series(values, dtype=dtype)})
-        return df.to_arrow() if backend == "pyarrow" else _make(backend, df.to_dict(), name)
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return _make(backend, df.to_dict(), name)
 
     s, t = make([5, 9], "s_unsigned"), make([6, 7], "t_unsigned")
     assert compare(s, t, keys="id", tolerance=tolerance).n_changed == n_changed
+
+
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize(
+    "dtype, low, high",
+    [
+        (pl.Int8, -120, 120),
+        (pl.Int16, -32000, 32000),
+        (pl.Int32, -2_000_000_000, 2_000_000_000),
+        (pl.UInt8, 1, 255),
+    ],
+    ids=["int8", "int16", "int32", "uint8"],
+)
+def test_numeric_tolerance_with_narrow_integers(backend, dtype, low, high):
+    # The values are further apart than their type can hold, so `a - b` wraps around to a small
+    # number (or raises) unless they're widened first
+    def make(values, name):
+        df = pl.DataFrame({"id": [1, 2], "v": pl.Series(values, dtype=dtype)})
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return _make(backend, df.to_dict(), name)
+
+    s, t = make([high, low], "s_narrow"), make([low, high], "t_narrow")
+    assert compare(s, t, keys="id", tolerance=20).n_changed == 2
+
+
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow", "pandas_pyarrow"])
+def test_numeric_tolerance_with_int64_extremes(backend):
+    low, high = -(2**63), 2**63 - 1
+
+    def make(values, name):
+        df = pl.DataFrame({"id": [1, 2, 3, 4], "v": pl.Series(values, dtype=pl.Int64)})
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return _make(backend, df.to_dict(), name)
+
+    # (The last values are within the tolerance, and too large to be told apart as floats)
+    s = make([high, low, 2**62 + 5, 2**62 + 1], "s_int64")
+    t = make([low, high, 2**62, 2**62], "t_int64")
+    assert compare(s, t, keys="id", tolerance=1).n_changed == 3
+
+
+@pytest.mark.parametrize("backend", [*BACKENDS, "pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize("dtype", [pl.Int8, pl.Int64, pl.UInt32, pl.Float64])
+@pytest.mark.parametrize("tolerance", [1, {"rtol": 0.5}])
+def test_numeric_tolerance_with_a_null_on_one_side(backend, dtype, tolerance):
+    # A null (or a NaN, which is read as one) is never within the tolerance of a value
+    def make(values, name):
+        df = pl.DataFrame({"id": [1, 2, 3], "v": pl.Series(values, dtype=dtype)})
+        if dtype == pl.Float64:
+            df = df.with_columns(pl.col("v").fill_null(float("nan")))
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return _make(backend, df.to_dict(), name)
+
+    s, t = make([None, 5, 7], "s_null"), make([5, None, 7], "t_null")
+    assert compare(s, t, keys="id", tolerance=tolerance).n_changed == 2
 
 
 def test_global_tolerance_skips_non_numeric_columns():
