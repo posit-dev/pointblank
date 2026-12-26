@@ -33525,6 +33525,12 @@ class Validate:
                 ],
             }
 
+        # Normalize `pre`: a function can't go into a DuckDB table. It's only used for the
+        # `preprocessed` flag, so any function is `True`.
+        pre = final_report.get("pre")
+        if isinstance(pre, list):
+            final_report = {**final_report, "pre": [None if p is None else True for p in pre]}
+
         if tbl_type == "polars":
             if not _is_lib_present(lib_name="polars"):
                 raise ImportError(
@@ -33541,7 +33547,7 @@ class Validate:
                     "assertion_type": pl.String,
                     "column": pl.String,
                     "values": pl.Object,
-                    "pre": pl.Object,
+                    "pre": pl.Boolean,
                     "segments": pl.String,
                     "eval_error": pl.Boolean,
                     "n": pl.Int64,
@@ -33569,6 +33575,13 @@ class Validate:
                 "error",
                 "critical",
             ]
+
+            # Polars looks up the module of the first object in an Object column, and a function
+            # made with `exec()` or `eval()` (e.g., one in a YAML config) has none, so there's a
+            # string before the values while the column is made
+            if "values" in final_report:
+                values = pl.Series("values", ["", *final_report["values"]], dtype=pl.Object)
+                final_report = {**final_report, "values": values.slice(1)}
 
             df_validation_results = (
                 pl.DataFrame(data=final_report, schema=pl_schema)
@@ -33650,7 +33663,7 @@ class Validate:
                 "assertion_type": dt.String(),
                 "column": dt.String(),
                 "values": dt.String(),
-                "pre": cast(Any, dt.json)(),
+                "pre": dt.Boolean(),
                 "segments": dt.String(),
                 "eval_error": dt.Boolean(),
                 "n": dt.Int64(),

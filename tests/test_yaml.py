@@ -1,4 +1,5 @@
 import pytest
+import yaml
 
 from unittest.mock import patch
 
@@ -6368,3 +6369,49 @@ def test_yaml_to_python_keeps_all_actions(final_actions, capsys):
 
     _exec_yaml_to_python(yaml_content)
     assert capsys.readouterr().out == expected
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_dataframe_report_of_steps_with_functions(tbl_type):
+    validation = yaml_interrogate(
+        """
+        tbl: small_table
+        steps:
+        - specially:
+            expr: "lambda df: df.height == 13"
+        - col_vals_gt:
+            columns: d
+            value: 100
+            pre: "lambda df: df.head(5)"
+        - col_vals_gt:
+            columns: d
+            value: 100
+        """,
+        allow_python=True,
+    )
+
+    report = validation.get_dataframe_report(tbl_type=tbl_type)
+
+    if tbl_type == "duckdb":
+        assert report["preprocessed"].to_list() == [False, True, False]
+        assert report["units"].to_list() == [1, 5, 13]
+    else:
+        assert list(report["preprocessed"]) == [False, True, False]
+        assert list(report["units"]) == [1, 5, 13]
+        # The values stay as they are (those of the DuckDB table are JSON text)
+        values = list(report["values"])
+        assert callable(values[0])
+        assert values[1:] == [100, 100]
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+@pytest.mark.parametrize("pre", [None, "lambda df: df.head(5)"])
+def test_dataframe_report_of_one_step(tbl_type, pre):
+    step = {"col_vals_gt": {"columns": "d", "value": 100, **({"pre": pre} if pre else {})}}
+    config = yaml.dump({"tbl": "small_table", "steps": [step]})
+
+    report = yaml_interrogate(config, allow_python=True).get_dataframe_report(tbl_type=tbl_type)
+
+    preprocessed = report["preprocessed"]
+    found = preprocessed.to_list() if hasattr(preprocessed, "to_list") else list(preprocessed)
+    assert found == [pre is not None]
