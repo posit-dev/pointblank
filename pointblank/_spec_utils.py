@@ -17,11 +17,38 @@ def regex_url() -> str:
 
 def regex_phone() -> str:
     """Regex pattern for phone number validation."""
-    # Matches various phone number formats - requires at least 7 digits total
-    # The last part takes one digit at a time (each with an optional separator before it), so a
-    # run of digits can be matched in only one way and a failing match can't backtrack for an
-    # exponential time on the Python regex engine (used for pandas)
-    return r"^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9](?:[-\s\.]?[0-9])+$"
+    # Matches various phone number formats and requires at least 7 digits total, as the docstring
+    # of the phone spec promises. The pattern is a disjunction over how the digits split between the
+    # optional area-code-style groups and the trailing run; each branch sets a trailing-run minimum
+    # so that every branch totals at least 7 digits (a 4-digit year, PIN or ID fragment no longer
+    # validates). The trailing run takes one digit at a time (each with an optional separator before
+    # it), so a run of digits can be matched in only one way and a failing match can't backtrack for
+    # an exponential time on the Python regex engine (used for pandas). The syntax stays within what
+    # the Polars, pandas and DuckDB regex engines support (no lookarounds or backreferences).
+    sep = r"[-\s\.]"
+    # (first-group digits, second-group digits, trailing-run minimum): the run minimum is
+    # max(2, 7 - first - second) so each branch enforces >= 7 digits overall.
+    splits = [
+        (1, 1, 1, 1, 5),
+        (1, 1, 2, 2, 4),
+        (2, 2, 1, 1, 4),
+        (1, 1, 3, 3, 3),
+        (2, 2, 2, 2, 3),
+        (3, 3, 1, 1, 3),
+        (1, 1, 4, 4, 2),
+        (2, 2, 3, 4, 2),
+        (3, 3, 2, 4, 2),
+        (4, 4, 1, 4, 2),
+    ]
+    branches = []
+    for a_lo, a_hi, b_lo, b_hi, run_min in splits:
+        a = f"{a_lo}" if a_lo == a_hi else f"{a_lo},{a_hi}"
+        b = f"{b_lo}" if b_lo == b_hi else f"{b_lo},{b_hi}"
+        branches.append(
+            rf"[\+]?[(]?[0-9]{{{a}}}[)]?{sep}?[(]?[0-9]{{{b}}}[)]?{sep}?"
+            rf"[0-9](?:{sep}?[0-9]){{{run_min - 1},}}"
+        )
+    return "^(?:" + "|".join(branches) + ")$"
 
 
 def regex_ipv4_address() -> str:
