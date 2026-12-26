@@ -2381,7 +2381,7 @@ def test_expr_col_all_operators_create_expressions():
     assert isinstance(a & expr_col("b"), ColumnExpression)
 
 
-@pytest.mark.parametrize("tbl_type", ["polars", "polars-lazy", "pandas", "duckdb"])
+@pytest.mark.parametrize("tbl_type", ["polars", "polars-lazy", "pandas", "pyarrow", "duckdb"])
 @pytest.mark.parametrize(
     "expr, n_passed",
     [
@@ -2398,6 +2398,7 @@ def test_expr_col_in_conjointly_is_backend_agnostic(tbl_type, expr, n_passed):
         "polars": lambda: df,
         "polars-lazy": df.lazy,
         "pandas": df.to_pandas,
+        "pyarrow": df.to_arrow,
         "duckdb": lambda: ibis.memtable(df),
     }[tbl_type]()
 

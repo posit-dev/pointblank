@@ -1838,21 +1838,34 @@ class ColumnExpression:
         """
         import polars as pl
 
+        return self._to_expr(pl.col, df)
+
+    def to_narwhals_expr(self, df: Any) -> Any:
+        """Convert this expression to a Narwhals expression, with `df` as a Narwhals DataFrame."""
+        import narwhals as nw
+
+        return self._to_expr(nw.col, df)
+
+    def _to_expr(self, col: Any, df: Any) -> Any:
+        # Polars and Narwhals expressions are built in the same way, from their `col()` function
+
         # Base case: simple column reference
         if self.operation is None and self.column_name is not None:
-            return pl.col(self.column_name)
+            return col(self.column_name)
 
         # Handle unary operations like is_null
         if self.operation == "is_null":
             left_expr: Any = self.left
             if isinstance(left_expr, ColumnExpression):
-                left_expr = left_expr.to_polars_expr(df)
+                left_expr = left_expr._to_expr(col, df)
             return left_expr.is_null()  # type: ignore[union-attr]
 
         if self.operation == "is_not_null":
             left_expr = self.left
             if isinstance(left_expr, ColumnExpression):
-                left_expr = left_expr.to_polars_expr(df)
+                left_expr = left_expr._to_expr(col, df)
+            if not hasattr(left_expr, "is_not_null"):  # (a Narwhals expression)
+                return ~left_expr.is_null()  # type: ignore[union-attr,operator]
             return left_expr.is_not_null()  # type: ignore[union-attr]
 
         # Handle nested expressions through recursive evaluation
@@ -1864,10 +1877,10 @@ class ColumnExpression:
         left_expr: Any
         if self.left is None and self.column_name is not None:
             # Column name as left operand
-            left_expr = pl.col(self.column_name)  # pragma: no cover
+            left_expr = col(self.column_name)  # pragma: no cover
         elif isinstance(self.left, ColumnExpression):
             # Nested expression as left operand
-            left_expr = self.left.to_polars_expr(df)  # pragma: no cover
+            left_expr = self.left._to_expr(col, df)  # pragma: no cover
         else:
             # Literal value as left operand
             left_expr = self.left  # pragma: no cover
@@ -1876,10 +1889,10 @@ class ColumnExpression:
         right_expr: Any
         if isinstance(self.right, ColumnExpression):
             # Nested expression as right operand
-            right_expr = self.right.to_polars_expr(df)  # pragma: no cover
+            right_expr = self.right._to_expr(col, df)  # pragma: no cover
         elif isinstance(self.right, str) and (df is None or self.right in df.columns):
             # Column name as right operand
-            right_expr = pl.col(self.right)  # pragma: no cover
+            right_expr = col(self.right)  # pragma: no cover
         else:
             # Literal value as right operand
             right_expr = self.right  # pragma: no cover
