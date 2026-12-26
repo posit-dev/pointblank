@@ -474,9 +474,7 @@ class ConjointlyValidation:
                     series.append(nw.from_native(x, series_only=True))
             except Exception as e:
                 raise _conjointly_expression_error(i, _first_line(e)) from e
-        return data_nw.with_columns(
-            pb_is_good_=functools.reduce(operator.and_, series)
-        ).to_native()
+        return data_nw.with_columns(pb_is_good_=functools.reduce(operator.and_, series)).to_native()
 
 
 class SpeciallyValidation:
