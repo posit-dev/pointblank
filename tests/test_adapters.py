@@ -377,6 +377,22 @@ class TestJSONSchemaImport:
             "JSON Schema keyword 'allOf' has no Pointblank equivalent — skipped."
         ]
 
+        # The `items` aren't read when they're a list of schemas (one for each position)
+        result = import_contract({"type": "array", "items": [rows]}, format="json_schema")
+        assert result.columns == []
+        assert result.warnings == [
+            "JSON Schema keyword 'items' has no Pointblank equivalent — skipped."
+        ]
+
+    def test_import_required_given_as_one_name(self):
+        schema = {"type": "object", "properties": {"id": {"type": "integer"}}, "required": "id"}
+        result = import_contract(schema, format="json_schema")
+
+        assert result.columns == [("id", "Int64")]
+        assert [(c.method, c.kwargs) for c in result.constraints] == [
+            ("col_vals_not_null", {"columns": "id"})
+        ]
+
     def test_import_constraints_pattern(self, json_schema_dict):
         result = import_contract(json_schema_dict, format="json_schema")
         methods = [(c.method, c.kwargs) for c in result.constraints]
