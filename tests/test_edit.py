@@ -327,6 +327,83 @@ def test_from_plans_accepts_code_strings(small_table):
     assert {(c["action"], c["method"]) for c in cmp.changed_steps()} == {("modify", "col_vals_gt")}
 
 
+def test_from_plans_with_other_arguments_of_validate(small_table):
+    # The steps are the same, but the plan isn't
+    cmp = EditValidation.from_plans(
+        Validate(data=small_table).rows_distinct(),
+        Validate(data=small_table, thresholds=pb.Thresholds(error=0.1)).rows_distinct(),
+    )
+    assert cmp.changed_steps() == [
+        {
+            "action": "modify",
+            "method": "Validate",
+            "old": "Validate(data=your_data)",
+            "new": "Validate(data=your_data, thresholds=pb.Thresholds(error=0.1))",
+        }
+    ]
+    html = cmp.review().as_raw_html()
+    assert "~ modified" in html
+    assert "pb.Thresholds(error=0.1)" in html
+
+
+def test_from_plans_lists_the_changes_in_plan_order():
+    plan = "pb.Validate(data=your_data{}).{}"
+    cmp = EditValidation.from_plans(
+        plan.format("", "rows_distinct().col_exists('a').col_vals_gt('a', 1).col_exists('b')"),
+        plan.format(", lang='pt'", "col_vals_lt('a', 9).col_vals_gt('a', 2).col_vals_null('c')"),
+    )
+    assert [(c["action"], c["method"]) for c in cmp.changed_steps()] == [
+        ("modify", "Validate"),
+        ("remove", "rows_distinct"),
+        ("remove", "col_exists"),
+        ("add", "col_vals_lt"),
+        ("modify", "col_vals_gt"),
+        ("remove", "col_exists"),
+        ("add", "col_vals_null"),
+    ]
+
+
+def test_from_plans_pairs_each_step_once():
+    plan = "pb.Validate(data=your_data).col_vals_gt('a', {0}).col_vals_gt('b', {0})"
+    cmp = EditValidation.from_plans(plan.format(1), plan.format(2))
+    assert [(change["old"], change["new"]) for change in cmp.changed_steps()] == [
+        ("col_vals_gt('a', 1)", "col_vals_gt('a', 2)"),
+        ("col_vals_gt('b', 1)", "col_vals_gt('b', 2)"),
+    ]
+
+
+def test_from_plans_with_unpacked_arguments():
+    plan = "pb.Validate(data=your_data).col_vals_gt(columns='a', **{{'value': {}}})"
+    cmp = EditValidation.from_plans(plan.format(1), plan.format(2))
+    assert cmp.changed_steps() == [
+        {
+            "action": "modify",
+            "method": "col_vals_gt",
+            "old": "col_vals_gt(columns='a', **{'value': 1})",
+            "new": "col_vals_gt(columns='a', **{'value': 2})",
+        }
+    ]
+
+
+def test_review_without_changed_steps():
+    plan = "limit = {}\nvalidation = pb.Validate(data=your_data).col_vals_gt('a', limit)"
+
+    # Only the formatting and the comments are different
+    cmp = EditValidation.from_plans(plan.format(1), "# A plan\n" + plan.format("(1)"))
+    assert cmp.changed_steps() == []
+    assert ">(no changes)<" in cmp.review().as_raw_html()
+
+    # The steps have the same text, but the value of the variable isn't the same
+    cmp = EditValidation.from_plans(plan.format(1), plan.format(2))
+    assert cmp.changed_steps() == []
+    assert ">(no changes to the steps)<" in cmp.review().as_raw_html()
+
+    # Neither plan can be parsed
+    cmp = EditValidation.from_plans("limit = (", "limit = [")
+    assert cmp.changed_steps() == []
+    assert ">(no changes to the steps)<" in cmp.review().as_raw_html()
+
+
 def test_edit_review_returns_gt(small_table):
     pytest.importorskip("chatlas")
     pytest.importorskip("polars")
