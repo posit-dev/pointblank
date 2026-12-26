@@ -60,6 +60,31 @@ _JSON_SCHEMA_READ_KEYWORDS = frozenset(
     }
 )
 
+# Keywords of the schema for the table or its rows that are read, or that don't check anything. The
+# check of the column schema doesn't allow other columns, as with `additionalProperties: false`.
+_JSON_SCHEMA_TABLE_KEYWORDS = frozenset(
+    {
+        "type",
+        "properties",
+        "required",
+        "items",
+        "additionalProperties",
+        "title",
+        "description",
+        "default",
+        "examples",
+        "deprecated",
+        "readOnly",
+        "writeOnly",
+        "$comment",
+        "$id",
+        "$anchor",
+        "$schema",
+        "$defs",
+        "definitions",
+    }
+)
+
 
 @register_adapter("json_schema")
 class JSONSchemaAdapter(ContractAdapter):
@@ -78,7 +103,7 @@ class JSONSchemaAdapter(ContractAdapter):
     def detect(source: Any) -> bool:
         """Detect if the source is a JSON Schema document."""
         if isinstance(source, dict):
-            return "$schema" in source or ("type" in source and "properties" in source)
+            return _is_json_schema(source)
 
         if isinstance(source, str):
             path = Path(source)
@@ -86,7 +111,7 @@ class JSONSchemaAdapter(ContractAdapter):
                 try:
                     with open(path, encoding="utf-8") as f:
                         data = json.load(f)
-                    return "$schema" in data or ("type" in data and "properties" in data)
+                    return _is_json_schema(data)
                 except (json.JSONDecodeError, OSError):
                     return False
 
@@ -176,20 +201,42 @@ class JSONSchemaAdapter(ContractAdapter):
         warnings: list[str] = []
         metadata: dict[str, Any] = {}
 
+        # The schema is for a row of the table or, if it's for an array, its `items` are the rows
+        row_schema = schema_doc
+        if "properties" not in schema_doc and isinstance(schema_doc.get("items"), dict):
+            row_schema = schema_doc["items"]
+
         # Extract metadata
-        if "title" in schema_doc:
-            metadata["title"] = schema_doc["title"]
-        if "description" in schema_doc:
-            metadata["description"] = schema_doc["description"]
+        for key in ("title", "description"):
+            if key in schema_doc or key in row_schema:
+                metadata[key] = schema_doc.get(key, row_schema.get(key))
 
         # Detect schema version
         source_version = schema_doc.get("$schema")
 
         # Extract properties (the main column definitions)
-        properties = schema_doc.get("properties", {})
-        required_fields = set(schema_doc.get("required", []))
+        properties = dict(row_schema.get("properties") or {})
+        required_fields = row_schema.get("required") or []
+        if isinstance(required_fields, str):
+            # A single name, rather than a list of them
+            required_fields = [required_fields]
+        for prop_name in required_fields:
+            # A property can be required without having a schema, so any value is valid
+            properties.setdefault(prop_name, True)
 
         total_constraints = 0
+
+        # The keywords for the table or its rows as a whole (such as `minItems` or `allOf`)
+        for schema in [schema_doc] if row_schema is schema_doc else [schema_doc, row_schema]:
+            for keyword in schema:
+                # The `items` are read only when they're the schema of the rows (not a list of
+                # schemas, or the items of a row)
+                read = keyword != "items" or schema is not row_schema
+                if keyword not in _JSON_SCHEMA_TABLE_KEYWORDS or not read:
+                    total_constraints += 1
+                    warnings.append(
+                        f"JSON Schema keyword '{keyword}' has no Pointblank equivalent — skipped."
+                    )
 
         for prop_name, prop_schema in properties.items():
             # A property's schema can be `true` (any value) or `false` (no value at all)
@@ -426,6 +473,11 @@ class JSONSchemaAdapter(ContractAdapter):
             schema_doc["required"] = required
 
         return schema_doc
+
+
+def _is_json_schema(data: dict[str, Any]) -> bool:
+    # The `type` is "object" with `properties`, or "array" with `items`
+    return "$schema" in data or ("type" in data and ("properties" in data or "items" in data))
 
 
 def _required_constraint(prop_name: str) -> MappedConstraint:
