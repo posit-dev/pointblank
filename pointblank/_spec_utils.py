@@ -17,17 +17,17 @@ def regex_url() -> str:
 
 def regex_phone() -> str:
     """Regex pattern for phone number validation."""
-    # Matches various phone number formats and requires at least 7 digits total, as the docstring
-    # of the phone spec promises. The pattern is a disjunction over how the digits split between the
-    # optional area-code-style groups and the trailing run; each branch sets a trailing-run minimum
-    # so that every branch totals at least 7 digits (a 4-digit year, PIN or ID fragment no longer
-    # validates). The trailing run takes one digit at a time (each with an optional separator before
-    # it), so a run of digits can be matched in only one way and a failing match can't backtrack for
-    # an exponential time on the Python regex engine (used for pandas). The syntax stays within what
-    # the Polars, pandas and DuckDB regex engines support (no lookarounds or backreferences).
+    # Matches various phone number formats and requires at least 7 digits total. The pattern is a
+    # disjunction over how many digits the two area-code-style groups have; each branch sets a
+    # minimum for the trailing run so that it totals at least 7 digits (so a 4-digit year, PIN or
+    # ID fragment doesn't validate). The trailing run takes one digit at a time (each with an
+    # optional separator before it), so a run of digits can be matched in only one way and a
+    # failing match can't backtrack for an exponential time on the Python regex engine (used for
+    # pandas). The syntax stays within what the Polars, pandas and DuckDB regex engines support
+    # (no lookarounds or backreferences).
     sep = r"[-\s\.]"
-    # (first-group digits, second-group digits, trailing-run minimum): the run minimum is
-    # max(2, 7 - first - second) so each branch enforces >= 7 digits overall.
+    # (the fewest and most digits of the first group, the same for the second group, and the
+    # fewest digits of the trailing run, which is max(2, 7 - first - second))
     splits = [
         (1, 1, 1, 1, 5),
         (1, 1, 2, 2, 4),
