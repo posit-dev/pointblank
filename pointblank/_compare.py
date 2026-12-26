@@ -3326,15 +3326,26 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
     equal = (a == b).fill_null(False)
     if spec.atol is not None or spec.rtol is not None:
         if s_num and t_num:
+            x, y = a, b
+            narrow = (nw.Int8, nw.Int16, nw.Int32, nw.UInt8, nw.UInt16, nw.UInt32)
+            if a_dtype in narrow and b_dtype in narrow:
+                # The difference of two narrow integers may not fit in their type
+                x, y = a.cast(nw.Int64), b.cast(nw.Int64)
             bound = nw.lit(float(spec.atol or 0.0))
             if spec.rtol:
-                bound = bound + nw.lit(float(spec.rtol)) * a.abs()
+                bound = bound + nw.lit(float(spec.rtol)) * x.abs()
             # (`|a - b|` as the larger minus the smaller, since `a - b` wraps around for unsigned
-            # integers when `a < b`)
-            within = nw.when(a >= b).then(a - b).otherwise(b - a) <= bound
+            # integers when `a < b`, and PyArrow computes both branches of a `when()`)
+            within = (nw.max_horizontal(x, y) - nw.min_horizontal(x, y)) <= bound
+            if a_dtype.is_signed_integer() and b_dtype.is_signed_integer():
+                # Two 64-bit integers of opposite signs can be further apart than an Int64 can
+                # hold, so those are subtracted as floats
+                opposite = ((x < 0) & (y >= 0)) | ((x >= 0) & (y < 0))
+                wide = (x.cast(nw.Float64) - y.cast(nw.Float64)).abs()
+                within = nw.when(opposite).then(wide <= bound).otherwise(within)
             if spec.rtol:
                 # (An infinite source value would make the bound infinite, matching any value)
-                within = within & (a.abs() <= nw.lit(sys.float_info.max))
+                within = within & (x.abs() <= nw.lit(sys.float_info.max))
             equal = equal | within.fill_null(False)
         elif s_tmp and t_tmp and isinstance(spec.atol, datetime.timedelta):
             td = nw.lit(spec.atol)
