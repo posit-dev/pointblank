@@ -4,7 +4,7 @@ Import a contract or schema written in another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L293)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L296)
 
 ```python
 import_contract(
@@ -122,7 +122,9 @@ a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_val
   `na_pass=True` (dbt's test lets nulls pass), or, with `trim_whitespace: false`,
   [col\_vals\_ne()](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""`. A test with a [where](where.md#pointblank.where) condition checks
   only some of the rows, so it produces a warning, as do `relationships` and any other tests. The
-  model name becomes the title.
+  `constraints:` of a model contract are mapped too, for a column or for the model: `not_null`,
+  `unique`, and `primary_key` (the other types, such as `check` and `foreign_key`, produce a
+  warning). The model name becomes the title.
 * **Open Data Contract Standard** (`"odcs"`): ODCS v3 documents, with a `schema:` list of
   objects (tables) and their `properties` (columns), and the older v2 documents, with a
   `dataset:` list of tables and their `columns`. In v3, `required`, `unique`, `primaryKey` (in
@@ -138,11 +140,12 @@ a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_val
 When `format=` isn't given, a file path is first matched against the file extensions of the
 registered adapters: `.schema.json` (JSON Schema), `.resource.json` and `.datapackage.json`
 (Frictionless), `.yml` and `.yaml` (dbt), and `.odcs.yml`, `.odcs.yaml`, and `.odcs.json`
-(ODCS). If no extension matches, each adapter in turn inspects the content of the file or
-dictionary (e.g., a `fields` list identifies a Table Schema and a `models` list a dbt file).
-Since the dbt adapter claims every `.yml` and `.yaml` file, pass `format="odcs"` when importing
-an ODCS document stored as YAML. Use [`list_adapters()`](list_adapters.md#pointblank.list_adapters) to see the
-registered formats and their extensions.
+(ODCS). The longest one that matches is used, so `orders.odcs.yml` is read as an ODCS document.
+If no extension matches, or only a plain one that several formats can have (such as `.yml`),
+each adapter in turn inspects the content of the file or dictionary (e.g., a `fields` list
+identifies a Table Schema, a `models` list a dbt file, and `kind: DataContract` an ODCS
+document). Use [`list_adapters()`](list_adapters.md#pointblank.list_adapters) to see the registered formats and
+their extensions.
 
 ## Coverage And Warnings
 

@@ -174,7 +174,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L293" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L296" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -303,7 +303,9 @@ dbt-utils test <code>not_empty_string</code> becomes <a href="Validate.col_vals_
 <code>na_pass=True</code> (dbt’s test lets nulls pass), or, with <code>trim_whitespace: false</code>,
 <a href="Validate.col_vals_ne.html#pointblank.Validate.col_vals_ne" class="gdls-link gdls-code">col_vals_ne()</a> with <code>value=&quot;&quot;</code>. A test with a <a href="where.html#pointblank.where" class="gdls-link gdls-code">where</a> condition checks
 only some of the rows, so it produces a warning, as do <code>relationships</code> and any other tests. The
-model name becomes the title.</li>
+<code>constraints:</code> of a model contract are mapped too, for a column or for the model: <code>not_null</code>,
+<code>unique</code>, and <code>primary_key</code> (the other types, such as <code>check</code> and <code>foreign_key</code>, produce a
+warning). The model name becomes the title.</li>
 <li><strong>Open Data Contract Standard</strong> (<code>&quot;odcs&quot;</code>): ODCS v3 documents, with a <code>schema:</code> list of
 objects (tables) and their <code>properties</code> (columns), and the older v2 documents, with a
 <code>dataset:</code> list of tables and their <code>columns</code>. In v3, <code>required</code>, <code>unique</code>, <code>primaryKey</code> (in
@@ -320,11 +322,12 @@ rules (such as SQL rules) produce a warning.</li>
 <p>When <code>format=</code> isn’t given, a file path is first matched against the file extensions of the
 registered adapters: <code>.schema.json</code> (JSON Schema), <code>.resource.json</code> and <code>.datapackage.json</code>
 (Frictionless), <code>.yml</code> and <code>.yaml</code> (dbt), and <code>.odcs.yml</code>, <code>.odcs.yaml</code>, and <code>.odcs.json</code>
-(ODCS). If no extension matches, each adapter in turn inspects the content of the file or
-dictionary (e.g., a <code>fields</code> list identifies a Table Schema and a <code>models</code> list a dbt file).
-Since the dbt adapter claims every <code>.yml</code> and <code>.yaml</code> file, pass <code>format=&quot;odcs&quot;</code> when importing
-an ODCS document stored as YAML. Use <a href="list_adapters.html#pointblank.list_adapters" class="gdls-link"><code>list_adapters()</code></a> to see the
-registered formats and their extensions.</p>
+(ODCS). The longest one that matches is used, so <code>orders.odcs.yml</code> is read as an ODCS document.
+If no extension matches, or only a plain one that several formats can have (such as <code>.yml</code>),
+each adapter in turn inspects the content of the file or dictionary (e.g., a <code>fields</code> list
+identifies a Table Schema, a <code>models</code> list a dbt file, and <code>kind: DataContract</code> an ODCS
+document). Use <a href="list_adapters.html#pointblank.list_adapters" class="gdls-link"><code>list_adapters()</code></a> to see the registered formats and
+their extensions.</p>
 </section>
 <section id="coverage-and-warnings" class="section level2 doc-coverage-and-warnings">
 <h2 class="doc-coverage-and-warnings anchored" data-anchor-id="coverage-and-warnings">Coverage And Warnings</h2>

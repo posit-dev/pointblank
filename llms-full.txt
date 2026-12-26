@@ -7541,7 +7541,9 @@ dbt-utils test `not_empty_string` becomes `~~pointblank.Validate.col_vals_not_bl
 `na_pass=True` (dbt's test lets nulls pass), or, with `trim_whitespace: false`,
 `~~pointblank.Validate.col_vals_ne()` with `value=""`. A test with a `where` condition checks
 only some of the rows, so it produces a warning, as do `relationships` and any other tests. The
-model name becomes the title.
+`constraints:` of a model contract are mapped too, for a column or for the model: `not_null`,
+`unique`, and `primary_key` (the other types, such as `check` and `foreign_key`, produce a
+warning). The model name becomes the title.
 - **Open Data Contract Standard** (`"odcs"`): ODCS v3 documents, with a `schema:` list of
 objects (tables) and their `properties` (columns), and the older v2 documents, with a
 `dataset:` list of tables and their `columns`. In v3, `required`, `unique`, `primaryKey` (in
@@ -7557,11 +7559,12 @@ rules (such as SQL rules) produce a warning.
 When `format=` isn't given, a file path is first matched against the file extensions of the
 registered adapters: `.schema.json` (JSON Schema), `.resource.json` and `.datapackage.json`
 (Frictionless), `.yml` and `.yaml` (dbt), and `.odcs.yml`, `.odcs.yaml`, and `.odcs.json`
-(ODCS). If no extension matches, each adapter in turn inspects the content of the file or
-dictionary (e.g., a `fields` list identifies a Table Schema and a `models` list a dbt file).
-Since the dbt adapter claims every `.yml` and `.yaml` file, pass `format="odcs"` when importing
-an ODCS document stored as YAML. Use [`list_adapters()`](`pointblank.list_adapters`) to see the
-registered formats and their extensions.
+(ODCS). The longest one that matches is used, so `orders.odcs.yml` is read as an ODCS document.
+If no extension matches, or only a plain one that several formats can have (such as `.yml`),
+each adapter in turn inspects the content of the file or dictionary (e.g., a `fields` list
+identifies a Table Schema, a `models` list a dbt file, and `kind: DataContract` an ODCS
+document). Use [`list_adapters()`](`pointblank.list_adapters`) to see the registered formats and
+their extensions.
 
 ## Coverage And Warnings {.doc-coverage-and-warnings}
 
@@ -8803,7 +8806,9 @@ unsupported direction fails with a clear error message.
 `<code>`{=html}[file\_extensions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
 
 :   File name endings that identify the format, such as `[".schema.json"]`. They're matched
-    against file paths during format detection, before any `detect()` method is tried.
+    against file paths during format detection (the longest one that matches is used), before any
+    `detect()` method is tried. A plain extension (such as `.json`) can belong to other formats
+    too, so it's used only if no `detect()` method recognizes the file.
 
 `<code>`{=html}[supports\_import]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
@@ -8982,10 +8987,10 @@ Decide whether a source is in this adapter's format.
 ::: {.doc-text}
 
 When [`import_contract()`](`pointblank.import_contract`) is called without `format=` and
-the source isn't a file path ending in one of the registered `file_extensions`, it calls
-`detect()` on each registered adapter in turn (in the order they were registered) and uses
-the first one that returns `True`. Implementing `detect()` lets users import a definition
-without having to name its format.
+the source isn't a file path ending in one of the registered `file_extensions` (other than a
+plain one, such as `.yml`), it calls `detect()` on each registered adapter in turn (in the
+order they were registered) and uses the first one that returns `True`. Implementing
+`detect()` lets users import a definition without having to name its format.
 
 A good `detect()` method looks for a feature that sets the format apart, such as a
 particular top-level key, and returns `False` for anything else. It's called on sources
@@ -83964,6 +83969,10 @@ can import these definitions directly.
 | `dbt_utils.not_empty_string` test with `trim_whitespace: false` | `~~pointblank.Validate.col_vals_ne()` with `value=""` and `na_pass=True` |
 | `relationships` test | Warning (cross-table not yet supported) |
 | A test with a `where` condition | Warning (it checks only some rows) |
+| `not_null` constraint | `~~pointblank.Validate.col_vals_not_null()` |
+| `unique` constraint | `~~pointblank.Validate.rows_distinct()` |
+| `primary_key` constraint | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
+| `check`, `foreign_key`, and `custom` constraints | Warning |
 
 Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported, and a test's
 arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for).
@@ -83974,6 +83983,9 @@ checking that they aren't `""`, so it finds the same strings as
 on every backend, whereas a database's `trim()` may only strip spaces.) With `trim_whitespace:
 false`, only the empty string fails. On export, `~~pointblank.Validate.col_vals_not_blank()`
 becomes `not_empty_string`, plus a `not_null` test unless the step has `na_pass=True`.
+
+The `constraints:` of a model contract are read for each column and for the model as a whole. A rule
+that's given both as a test and as a constraint becomes a single step.
 
 **Importing from a dict:**
 

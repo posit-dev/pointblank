@@ -359,17 +359,21 @@ can import these definitions directly.
 
 **Constraint mapping:**
 
-| dbt Feature                                                                | Pointblank Method                                                                                                                    |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `data_type`                                                                | Schema dtype check                                                                                                                   |
-| `not_null` test                                                            | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                        |
-| `unique` test                                                              | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                      |
-| `accepted_values` test                                                     | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                              |
-| Model-level `unique` or `dbt_utils.unique_combination_of_columns` test     | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over the columns                     |
-| `dbt_utils.not_empty_string` test                                          | [col\_vals\_not\_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with `na_pass=True` |
-| `dbt_utils.not_empty_string` test with `trim_whitespace: false`            | [col\_vals\_ne()](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` and `na_pass=True`        |
-| `relationships` test                                                       | Warning (cross-table not yet supported)                                                                                              |
-| A test with a [where](../../reference/where.md#pointblank.where) condition | Warning (it checks only some rows)                                                                                                   |
+| dbt Feature                                                                | Pointblank Method                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data_type`                                                                | Schema dtype check                                                                                                                                                                                                                                  |
+| `not_null` test                                                            | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                       |
+| `unique` test                                                              | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                     |
+| `accepted_values` test                                                     | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                                                                                                                                             |
+| Model-level `unique` or `dbt_utils.unique_combination_of_columns` test     | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over the columns                                                                                                                                    |
+| `dbt_utils.not_empty_string` test                                          | [col\_vals\_not\_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with `na_pass=True`                                                                                                                |
+| `dbt_utils.not_empty_string` test with `trim_whitespace: false`            | [col\_vals\_ne()](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` and `na_pass=True`                                                                                                                       |
+| `relationships` test                                                       | Warning (cross-table not yet supported)                                                                                                                                                                                                             |
+| A test with a [where](../../reference/where.md#pointblank.where) condition | Warning (it checks only some rows)                                                                                                                                                                                                                  |
+| `not_null` constraint                                                      | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                       |
+| `unique` constraint                                                        | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                     |
+| `primary_key` constraint                                                   | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them |
+| `check`, `foreign_key`, and `custom` constraints                           | Warning                                                                                                                                                                                                                                             |
 
 Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported, and a test's
 arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for).
@@ -379,6 +383,9 @@ checking that they aren't `""`, so it finds the same strings as
 [col\_vals\_not\_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank). (Pointblank counts all Unicode whitespace as blank,
 on every backend, whereas a database's `trim()` may only strip spaces.) With `trim_whitespace: false`, only the empty string fails. On export, [col\_vals\_not\_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)
 becomes `not_empty_string`, plus a `not_null` test unless the step has `na_pass=True`.
+
+The `constraints:` of a model contract are read for each column and for the model as a whole. A rule
+that's given both as a test and as a constraint becomes a single step.
 
 **Importing from a dict:**
 

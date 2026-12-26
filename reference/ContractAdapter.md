@@ -4,7 +4,7 @@ The base class for adapters that translate contracts to and from other formats.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L746-L1189)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L746-L1191)
 
 ```python
 ContractAdapter()
@@ -44,7 +44,9 @@ unsupported direction fails with a clear error message.
     when [register\_adapter()](register_adapter.md#pointblank.register_adapter) is used without one.
 * `file_extensions: list[str]`
   - File name endings that identify the format, such as `[".schema.json"]`. They're matched
-    against file paths during format detection, before any [detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) method is tried.
+    against file paths during format detection (the longest one that matches is used), before any
+    [detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) method is tried. A plain extension (such as `.json`) can belong to other formats
+    too, so it's used only if no [detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) method recognizes the file.
 * `supports_import: bool`
   - Whether the adapter can import. The default is `True`.
 * `supports_export: bool`
@@ -255,17 +257,17 @@ Decide whether a source is in this adapter's format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L944-L1006)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L946-L1008)
 
 ```python
 detect(source)
 ```
 
 When [`import_contract()`](import_contract.md#pointblank.import_contract) is called without `format=` and
-the source isn't a file path ending in one of the registered `file_extensions`, it calls
-[detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) on each registered adapter in turn (in the order they were registered) and uses
-the first one that returns `True`. Implementing [detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) lets users import a definition
-without having to name its format.
+the source isn't a file path ending in one of the registered `file_extensions` (other than a
+plain one, such as `.yml`), it calls [detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) on each registered adapter in turn (in the
+order they were registered) and uses the first one that returns `True`. Implementing
+[detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) lets users import a definition without having to name its format.
 
 A good [detect()](ContractAdapter.md#pointblank.ContractAdapter.detect) method looks for a feature that sets the format apart, such as a
 particular top-level key, and returns `False` for anything else. It's called on sources
@@ -333,7 +335,7 @@ Read a source in this format and translate it into Pointblank terms.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1008-L1095)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1010-L1097)
 
 ```python
 import_contract(
@@ -436,7 +438,7 @@ Translate a Pointblank contract or validation into this format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1097-L1189)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1099-L1191)
 
 ```python
 export_contract(

@@ -171,7 +171,7 @@ Methods
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L746-L1189" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L746-L1191" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">ContractAdapter</span>()</span></code></pre></div>
@@ -213,7 +213,9 @@ when <a href="register_adapter.html#pointblank.register_adapter" class="gdls-lin
 <dt><code><span class="doc-parameter-name">file_extensions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span></code></dt>
 <dd>
 File name endings that identify the format, such as <code>[&quot;.schema.json&quot;]</code>. They’re matched
-against file paths during format detection, before any <a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> method is tried.
+against file paths during format detection (the longest one that matches is used), before any
+<a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> method is tried. A plain extension (such as <code>.json</code>) can belong to other formats
+too, so it’s used only if no <a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> method recognizes the file.
 </dd>
 <dt><code><span class="doc-parameter-name">supports_import</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span></code></dt>
 <dd>
@@ -457,17 +459,17 @@ List the registered adapters.
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L944-L1006" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L946-L1008" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">detect</span>(<span class="hl-variable">source</span>)</span></code></pre></div>
 </div>
 <div class="doc-text">
 <p>When <a href="import_contract.html#pointblank.import_contract" class="gdls-link"><code>import_contract()</code></a> is called without <code>format=</code> and
-the source isn’t a file path ending in one of the registered <code>file_extensions</code>, it calls
-<a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> on each registered adapter in turn (in the order they were registered) and uses
-the first one that returns <code>True</code>. Implementing <a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> lets users import a definition
-without having to name its format.</p>
+the source isn’t a file path ending in one of the registered <code>file_extensions</code> (other than a
+plain one, such as <code>.yml</code>), it calls <a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> on each registered adapter in turn (in the
+order they were registered) and uses the first one that returns <code>True</code>. Implementing
+<a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> lets users import a definition without having to name its format.</p>
 <p>A good <a href="ContractAdapter.html#pointblank.ContractAdapter.detect" class="gdls-link gdls-code">detect()</a> method looks for a feature that sets the format apart, such as a
 particular top-level key, and returns <code>False</code> for anything else. It’s called on sources
 meant for other adapters too, so it should be quick and shouldn’t assume anything about
@@ -538,7 +540,7 @@ would claim.</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1008-L1095" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1010-L1097" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -648,7 +650,7 @@ same import is available as <code>pb.import_contract(rules, format=&quot;column_
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1097-L1189" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1099-L1191" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">export_contract</span>(</span>
