@@ -2285,7 +2285,7 @@ def interrogate_within_spec(
     elif nw_tbl.implementation.is_pyarrow():
         import pyarrow as pa
 
-        native_tbl = native_tbl.append_column(
+        native_tbl = cast(Any, native_tbl).append_column(
             "pb_is_good_2", pa.array(is_valid_list, type=pa.bool_())
         )
     else:
