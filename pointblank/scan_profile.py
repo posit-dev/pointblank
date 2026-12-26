@@ -235,10 +235,15 @@ class _NumericProfile(ColumnProfile):
 
 def _distribution_stats(col: Frame) -> list[Stat]:
     """The mean, SD, median, quantiles and range of the numbers of the column `_col`."""
+    mean = MeanStat.expr
+    if col.collect_schema()["_col"] == nw.Decimal:
+        # PyArrow and Ibis round the mean of a Decimal column to the column's scale
+        mean = nw.col("_col").cast(nw.Float64).mean()
+
     try:
         res = (
             col.select(
-                _mean=MeanStat.expr,
+                _mean=mean,
                 _median=MedianStat.expr,
                 _std=StdStat.expr,
                 _min=MinStat.expr,
@@ -254,7 +259,7 @@ def _distribution_stats(col: Frame) -> list[Stat]:
     except NotImplementedError:
         # Narwhals before 2.21 has no quantiles for PySpark, so those statistics are left empty
         res = col.select(
-            _mean=MeanStat.expr,
+            _mean=mean,
             _median=MedianStat.expr,
             _std=StdStat.expr,
             _min=MinStat.expr,
