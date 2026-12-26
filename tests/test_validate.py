@@ -6046,6 +6046,25 @@ def test_col_vals_expr_step_report() -> None:
     assert result_pd is not None
 
 
+def test_col_schema_match_step_report_without_polars(monkeypatch) -> None:
+    """A schema step report doesn't need polars, which is an optional dependency."""
+
+    class BlockPolars:
+        def find_spec(self, name, path=None, target=None):
+            if name == "polars" or name.startswith("polars."):
+                raise ModuleNotFoundError("No module named 'polars'")
+            return None
+
+    monkeypatch.delitem(sys.modules, "polars", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [BlockPolars(), *sys.meta_path])
+
+    df = pd.DataFrame({"a": [1, 2, 3]})
+    validation = Validate(data=df).col_schema_match(Schema(columns=["a"])).interrogate()
+
+    assert validation.all_passed()
+    assert validation.get_step_report(1) is not None
+
+
 def test_col_vals_expr_display_text_formatting() -> None:
     """Test that `col_vals_expr()` step reports don't show 'IN COLUMN None' text."""
 
