@@ -4,7 +4,7 @@ Create a standard from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1520-L1651)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1523-L1657)
 
 ```python
 Standard.from_dict(
@@ -23,7 +23,8 @@ is a list of single-key mappings from a method's name to its arguments, `"thresh
 maps any of `"warning"`, `"error"`, and `"critical"` to a value (or is a number or a list
 of the levels, as with `Validate(thresholds=)`), and `"applies_to"` is a
 `{"python": <code>}` block that makes a table selector. A column selector in a step's
-arguments is a `{"python": <code>}` block too.
+arguments is a `{"python": <code>}` block too. A whole-number `"version"` is taken as a
+string.
 
 The code of a block is read without being run when it only calls the selector functions
 (`pb.matches()`, `pb.tbl_starts_with()`, `pb.in_schema()`, and the others) with literal
@@ -61,7 +62,9 @@ arguments, combined with `&`, `|`, `-`, and `~`. Any other code is only run with
   - If `"name"` is missing, a key isn't one of the standard's fields, or a step names
     something other than a validation method.
 * `TypeError`
-  - If `"steps"` isn't a list, or `"applies_to"` doesn't make a table selector.
+  - If `"steps"` isn't a list, `"applies_to"` doesn't make a table selector, or `"version"`,
+    `"owner"`, `"description"`, or `"consumers"` isn't a string (or, for `"consumers"`, a
+    list of strings).
 * `YAMLValidationError`
   - If a block has Python code that isn't allowed to run, or running it fails.
 

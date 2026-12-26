@@ -4,7 +4,7 @@ Validate every table of a source that the standard applies to.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1303-L1443)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1306-L1446)
 
 ```python
 Standard.apply(

@@ -4,7 +4,7 @@ Apply every standard of the registry to the tables of a source.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2569-L2643)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2575-L2649)
 
 ```python
 StandardsRegistry.apply_all(source)

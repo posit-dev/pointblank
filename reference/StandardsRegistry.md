@@ -4,7 +4,7 @@ A directory of standards, kept as YAML files.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2338-L2676)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2344-L2682)
 
 ```python
 StandardsRegistry(
@@ -102,7 +102,7 @@ registry
 ```
 
 ```
-StandardsRegistry: /tmp/tmpa_26y07l (2 standards)
+StandardsRegistry: /tmp/tmp8vrwj04i (2 standards)
   email-fields    1 step, applies to every table  [email-fields.yaml]
   dimension-keys  1 step, applies to tbl_starts_with('dim_')  [dimensions/dimension-keys.yaml]
 ```

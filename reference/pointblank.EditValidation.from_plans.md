@@ -4,7 +4,7 @@ Build an [EditValidation](EditValidation.md#pointblank.EditValidation) from two 
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L351-L448)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L353-L450)
 
 ```python
 EditValidation.from_plans(

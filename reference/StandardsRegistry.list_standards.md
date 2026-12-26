@@ -4,7 +4,7 @@ Get the names of the standards in the registry.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2484-L2518)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2490-L2524)
 
 ```python
 StandardsRegistry.list_standards()

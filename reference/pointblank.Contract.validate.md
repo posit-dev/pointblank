@@ -4,7 +4,7 @@ Check a table against the contract.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L926-L1018)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L905-L997)
 
 ```python
 Contract.validate(data)

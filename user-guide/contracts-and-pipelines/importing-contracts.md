@@ -679,12 +679,12 @@ import pointblank as pb
 validation = (
     pb.Validate(data=data)
     .col_schema_match(schema=pb.Schema(user_id="Int64", email="String", age="Int64", status="String"))
-    .col_vals_not_null(columns='user_id')
-    .col_vals_not_null(columns='email')
-    .col_vals_within_spec(columns='email', spec='email', na_pass=True)
-    .col_vals_ge(columns='age', value=0, na_pass=True)
-    .col_vals_le(columns='age', value=150, na_pass=True)
-    .col_vals_in_set(columns='status', set=['active', 'inactive', 'pending', None])
+    .col_vals_not_null(columns="user_id")
+    .col_vals_not_null(columns="email")
+    .col_vals_within_spec(columns="email", spec="email", na_pass=True)
+    .col_vals_ge(columns="age", value=0, na_pass=True)
+    .col_vals_le(columns="age", value=150, na_pass=True)
+    .col_vals_in_set(columns="status", set=["active", "inactive", "pending", None])
 )
 
 validation.interrogate()

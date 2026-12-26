@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1520-L1651" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1523-L1657" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Standard</span><span class="hl-operator">.</span><span class="hl-function">from_dict</span>(</span>
@@ -172,7 +172,8 @@ is a list of single-key mappings from a method’s name to its arguments, <code>
 maps any of <code>&quot;warning&quot;</code>, <code>&quot;error&quot;</code>, and <code>&quot;critical&quot;</code> to a value (or is a number or a list
 of the levels, as with <code>Validate(thresholds=)</code>), and <code>&quot;applies_to&quot;</code> is a
 <code>{&quot;python&quot;: &lt;code&gt;}</code> block that makes a table selector. A column selector in a step’s
-arguments is a <code>{&quot;python&quot;: &lt;code&gt;}</code> block too.</p>
+arguments is a <code>{&quot;python&quot;: &lt;code&gt;}</code> block too. A whole-number <code>&quot;version&quot;</code> is taken as a
+string.</p>
 <p>The code of a block is read without being run when it only calls the selector functions
 (<code>pb.matches()</code>, <code>pb.tbl_starts_with()</code>, <code>pb.in_schema()</code>, and the others) with literal
 arguments, combined with <code>&amp;</code>, <code>|</code>, <code>-</code>, and <code>~</code>. Any other code is only run with
@@ -218,7 +219,9 @@ something other than a validation method.
 </dd>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-If <code>&quot;steps&quot;</code> isn’t a list, or <code>&quot;applies_to&quot;</code> doesn’t make a table selector.
+If <code>&quot;steps&quot;</code> isn’t a list, <code>&quot;applies_to&quot;</code> doesn’t make a table selector, or <code>&quot;version&quot;</code>,
+<code>&quot;owner&quot;</code>, <code>&quot;description&quot;</code>, or <code>&quot;consumers&quot;</code> isn’t a string (or, for <code>&quot;consumers&quot;</code>, a
+list of strings).
 </dd>
 <dt><code> <span class="doc-parameter-annotation">YAMLValidationError</span></code></dt>
 <dd>

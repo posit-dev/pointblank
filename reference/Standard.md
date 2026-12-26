@@ -4,7 +4,7 @@ A validation plan that's written once and applied to many tables.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L851-L1879)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L851-L1885)
 
 ```python
 Standard(
@@ -96,8 +96,9 @@ a table's columns doesn't apply to that table (see *Steps That Don't Apply* belo
 * `ValueError`
   - If `name=` is empty or a step names something other than a validation method.
 * `TypeError`
-  - If `steps=` isn't a list of [Step](Step.md#pointblank.Step) objects or a [Steps](Steps.md#pointblank.Steps) object, or `applies_to=` isn't a
-    table selector.
+  - If `steps=` isn't a list of [Step](Step.md#pointblank.Step) objects or a [Steps](Steps.md#pointblank.Steps) object, `applies_to=` isn't a table
+    selector, or `version=`, `owner=`, `description=`, or `consumers=` isn't a string (or, for
+    `consumers=`, a list of strings).
 
 :::
 

@@ -4,7 +4,7 @@ The result of importing a contract or schema from another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L743)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L754)
 
 ```python
 ContractImport(
@@ -441,7 +441,7 @@ Write the imported rules as Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L506-L599)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L506-L610)
 
 ```python
 to_python()
@@ -508,9 +508,9 @@ import pointblank as pb
 validation = (
     pb.Validate(data=data)
     .col_schema_match(schema=pb.Schema(customer_id="Int64", tier="String"))
-    .col_vals_not_null(columns='customer_id')
-    .rows_distinct(columns_subset='customer_id')
-    .col_vals_in_set(columns='tier', set=['bronze', 'silver', 'gold', None])
+    .col_vals_not_null(columns="customer_id")
+    .rows_distinct(columns_subset="customer_id")
+    .col_vals_in_set(columns="tier", set=["bronze", "silver", "gold", None])
 )
 
 validation.interrogate()
@@ -525,7 +525,7 @@ List the imported validation steps as YAML.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L601-L666)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L612-L677)
 
 ```python
 to_yaml()
@@ -597,7 +597,7 @@ Describe what was imported and what was left out.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L668-L735)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L679-L746)
 
 ```python
 summary()

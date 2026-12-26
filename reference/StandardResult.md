@@ -4,7 +4,7 @@ The results of applying a standard to the tables of a source.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2041-L2325)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2047-L2331)
 
 ```python
 StandardResult(
