@@ -7626,6 +7626,19 @@ def test_row_count_tol(
         ).interrogate().assert_passing()
 
 
+@pytest.mark.parametrize("method", ["row_count_match", "col_count_match"])
+def test_count_match_with_pyarrow_table(method) -> None:
+    tbl = pa.table({"a": [1, 2, 3], "b": [4, 5, 6]})
+    other = pa.table({"a": [1, 2, 3, 4]})
+
+    for count_tbl, is_equal in [(tbl, True), (other, False)]:
+        validation = getattr(Validate(tbl), method)(count=count_tbl)
+        validation = getattr(validation, method)(count=count_tbl, inverse=True).interrogate()
+
+        assert validation.n_passed(i=1, scalar=True) == int(is_equal)
+        assert validation.n_passed(i=2, scalar=True) == int(not is_equal)
+
+
 @pytest.mark.parametrize("tbl_fixture", TBL_LIST)
 def test_col_count_match(request, tbl_fixture) -> None:
     tbl = request.getfixturevalue(tbl_fixture)
