@@ -4,7 +4,7 @@ Export a Pointblank validation or contract to another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L301-L491)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L301-L492)
 
 ```python
 export_contract(
@@ -73,8 +73,9 @@ into Pointblank, use [`import_contract()`](import_contract.md#pointblank.import_
 
 ## What Gets Exported
 
-The column types come from the contract's schema, and each built-in adapter translates these
-checks:
+The column types come from the contract's schema, and the name of the document (in every format
+but Frictionless, which has no name) from the contract's name, or, for a [Validate](Validate.md#pointblank.Validate) object, from
+its `tbl_name=`. Each built-in adapter translates these checks:
 
 * **JSON Schema** (`"json_schema"`): a draft 2020-12 object schema whose `title` and
   `description` come from the contract. [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) adds the
@@ -105,7 +106,7 @@ checks:
 * **Open Data Contract Standard** (`"odcs"`): an ODCS v3.0.2 `DataContract` document with one
   schema object named after the contract, holding a property for each column (with a
   `logicalType` and the Pointblank type as its `physicalType`). The document's `version` is the
-  contract's version (or `"1.0.0"`), and its `status` is `"active"`.
+  version of the contract or [Validate](Validate.md#pointblank.Validate) object (or `"1.0.0"`), and its `status` is `"active"`.
   [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) sets `required`,
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) on one column sets `unique`,
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes a `validValues` quality rule,

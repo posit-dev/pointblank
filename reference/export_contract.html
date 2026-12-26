@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/export_contract.html">
 <title>export_contract() | Pointblank</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-3ca6fc9461d314b7.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-84b952a168abe9a6.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -164,7 +164,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L301-L491" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L301-L492" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">export_contract</span>(</span>
@@ -246,8 +246,9 @@ If <code>validation_or_contract</code> is neither a <a href="Contract.html#point
 </section>
 <section id="what-gets-exported" class="section level2 doc-what-gets-exported">
 <h2 class="doc-what-gets-exported anchored" data-anchor-id="what-gets-exported">What Gets Exported</h2>
-<p>The column types come from the contract’s schema, and each built-in adapter translates these
-checks:</p>
+<p>The column types come from the contract’s schema, and the name of the document (in every format
+but Frictionless, which has no name) from the contract’s name, or, for a <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object, from
+its <code>tbl_name=</code>. Each built-in adapter translates these checks:</p>
 <ul>
 <li><strong>JSON Schema</strong> (<code>&quot;json_schema&quot;</code>): a draft 2020-12 object schema whose <code>title</code> and
 <code>description</code> come from the contract. <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> adds the
@@ -278,7 +279,7 @@ several columns becomes the model-level dbt-utils test <code>unique_combination_
 <li><strong>Open Data Contract Standard</strong> (<code>&quot;odcs&quot;</code>): an ODCS v3.0.2 <code>DataContract</code> document with one
 schema object named after the contract, holding a property for each column (with a
 <code>logicalType</code> and the Pointblank type as its <code>physicalType</code>). The document’s <code>version</code> is the
-contract’s version (or <code>&quot;1.0.0&quot;</code>), and its <code>status</code> is <code>&quot;active&quot;</code>.
+version of the contract or <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object (or <code>&quot;1.0.0&quot;</code>), and its <code>status</code> is <code>&quot;active&quot;</code>.
 <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> sets <code>required</code>,
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> on one column sets <code>unique</code>,
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes a <code>validValues</code> quality rule,

@@ -235,6 +235,7 @@ print(json.dumps(schema, indent=2))
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
+  "title": "small_table",
   "properties": {
     "d": {
       "exclusiveMinimum": 100,
