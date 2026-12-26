@@ -314,6 +314,69 @@ class TestJSONSchemaImport:
         assert ("col_vals_not_null", {"columns": "age"}) in methods
         assert ("col_vals_not_null", {"columns": "email"}) in methods
 
+    def test_import_required_property_without_a_schema(self):
+        schema = {
+            "type": "object",
+            "properties": {"b": {"type": "string"}},
+            "required": ["a", "b"],
+        }
+        result = import_contract(schema, format="json_schema")
+
+        assert result.columns == [("b", "String"), ("a", None)]
+        assert [(c.method, c.kwargs) for c in result.constraints] == [
+            ("col_vals_not_null", {"columns": "b"}),
+            ("col_vals_not_null", {"columns": "a"}),
+        ]
+        assert "a" not in schema["properties"]
+
+    def test_import_array_of_objects(self, json_schema_dict):
+        expected = import_contract(json_schema_dict, format="json_schema")
+        version = json_schema_dict.pop("$schema")
+        # It's detected with or without the `$schema`
+        for schema in ({}, {"$schema": version}):
+            result = import_contract({**schema, "type": "array", "items": json_schema_dict})
+
+            assert result.source_format == "json_schema"
+            assert result.source_version == schema.get("$schema")
+            assert result.columns == expected.columns
+            assert result.constraints == expected.constraints
+            assert result.metadata == expected.metadata
+            assert (result.warnings, result.coverage) == ([], 1.0)
+
+    def test_import_array_of_objects_with_its_own_title(self):
+        schema = {
+            "title": "Users",
+            "type": "array",
+            "items": {"title": "User", "description": "A user", "properties": {"a": {}}},
+        }
+        result = import_contract(schema, format="json_schema")
+
+        assert result.metadata == {"title": "Users", "description": "A user"}
+
+    def test_import_unread_keywords_of_the_table_are_warnings(self):
+        rows = {
+            "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}},
+            "required": ["a"],
+            "additionalProperties": False,
+            "dependentRequired": {"a": ["b"]},
+        }
+        result = import_contract(
+            {"type": "array", "items": rows, "minItems": 1}, format="json_schema"
+        )
+
+        assert result.warnings == [
+            "JSON Schema keyword 'minItems' has no Pointblank equivalent — skipped.",
+            "JSON Schema keyword 'dependentRequired' has no Pointblank equivalent — skipped.",
+        ]
+        assert result.coverage == pytest.approx(1 / 3)
+
+        # The columns aren't found when they're in an `allOf`, but the import says so
+        result = import_contract({"allOf": [rows]}, format="json_schema")
+        assert result.columns == []
+        assert result.warnings == [
+            "JSON Schema keyword 'allOf' has no Pointblank equivalent — skipped."
+        ]
+
     def test_import_constraints_pattern(self, json_schema_dict):
         result = import_contract(json_schema_dict, format="json_schema")
         methods = [(c.method, c.kwargs) for c in result.constraints]

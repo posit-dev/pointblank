@@ -77,7 +77,8 @@ def import_contract(source: Any, *, format: str | None = None, **kwargs: Any) ->
     pass: the comparison and pattern steps have `na_pass=True`, and `None` is added to the set of
     a `~~pointblank.Validate.col_vals_in_set()` step.
 
-    - **JSON Schema** (`"json_schema"`): the `properties` of an object schema become the columns.
+    - **JSON Schema** (`"json_schema"`): the `properties` of an object schema, or of the `items` of
+    an array of objects, become the columns.
     `required` maps to `~~pointblank.Validate.col_vals_not_null()` (unless the property's type
     allows `null`), `minimum`/`maximum` to
     `~~pointblank.Validate.col_vals_ge()`/ `~~pointblank.Validate.col_vals_le()`,
