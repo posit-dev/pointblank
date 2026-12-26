@@ -246,8 +246,12 @@ with explicit support for column types, constraints, and primary/foreign keys.
 | `constraints.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `constraints.enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `constraints.pattern` | `~~pointblank.Validate.col_vals_regex()`, with the pattern anchored to the whole value |
+| `categories` | `~~pointblank.Validate.col_vals_in_set()` |
+| `format: "email"` / `"uri"` (in a `string` field) | `col_vals_within_spec(spec="email"/"url")` |
 | `primaryKey` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
+| `uniqueKeys` | `~~pointblank.Validate.rows_distinct()` over the columns of each key |
 | `foreignKeys` | ⚠ Warning (cross-table not yet supported) |
+| Other constraints and formats (`minLength`, `format: "uuid"`, ...) | ⚠ Warning |
 
 **Importing a standalone Table Schema:**
 
