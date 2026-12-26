@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from pointblank._utils import _match_whole_pattern
@@ -53,8 +53,8 @@ _FRICTIONLESS_READ_CONSTRAINTS = frozenset(
 class FrictionlessAdapter(ContractAdapter):
     """Adapter for Frictionless Data Table Schema.
 
-    Supports import from Frictionless Table Schema (standalone or within a Data Package descriptor),
-    and export back to Table Schema format.
+    Supports import from Frictionless Table Schema (standalone or within a Data Resource or Data
+    Package descriptor), and export back to Table Schema format.
 
     Take a look at https://specs.frictionlessdata.io/table-schema/ for the specification details.
     """
@@ -66,15 +66,9 @@ class FrictionlessAdapter(ContractAdapter):
 
     @staticmethod
     def detect(source: Any) -> bool:
-        """Detect if the source is a Frictionless Table Schema or Data Package."""
+        """Detect if the source is a Frictionless Table Schema, Data Resource, or Data Package."""
         if isinstance(source, dict):
-            # Table Schema has "fields" at top level
-            if "fields" in source and isinstance(source["fields"], list):
-                return True
-            # Data Package has "resources"
-            if "resources" in source:
-                return True
-            return False
+            return _is_frictionless(source)
 
         if isinstance(source, str):
             path = Path(source)
@@ -82,16 +76,14 @@ class FrictionlessAdapter(ContractAdapter):
                 try:
                     with open(path, encoding="utf-8") as f:
                         data = json.load(f)
-                    return (
-                        "fields" in data and isinstance(data.get("fields"), list)
-                    ) or "resources" in data
+                    return isinstance(data, dict) and _is_frictionless(data)
                 except (json.JSONDecodeError, OSError):
                     return False
 
         return False
 
     def import_contract(self, source: Any, **kwargs: Any) -> ContractImport:
-        """Import a Frictionless Table Schema or Data Package.
+        """Import a Frictionless Table Schema, Data Resource, or Data Package.
 
         Parameters
         ----------
@@ -125,8 +117,8 @@ class FrictionlessAdapter(ContractAdapter):
                 f"got {type(source).__name__}"
             )
 
-        # If it's a Data Package, extract the Table Schema from a resource
-        table_schema = self._extract_table_schema(doc, **kwargs)
+        # If it's a Data Package or a Data Resource, extract the Table Schema from it
+        table_schema = self._extract_table_schema(doc, source_path=source_path, **kwargs)
 
         return self._parse_table_schema(table_schema, source_path=source_path)
 
@@ -173,8 +165,10 @@ class FrictionlessAdapter(ContractAdapter):
 
         return table_schema
 
-    def _extract_table_schema(self, doc: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
-        """Extract the Table Schema from a Data Package or standalone schema."""
+    def _extract_table_schema(
+        self, doc: dict[str, Any], source_path: str | None = None, **kwargs: Any
+    ) -> dict[str, Any]:
+        """Extract the Table Schema from a Data Package, a Data Resource, or standalone schema."""
         # If it's already a Table Schema (has "fields")
         if "fields" in doc and isinstance(doc["fields"], list):
             return doc
@@ -210,15 +204,15 @@ class FrictionlessAdapter(ContractAdapter):
             else:
                 raise TypeError(f"resource must be str or int, got {type(resource_key).__name__}")
 
-            schema = resource.get("schema", {})
-            if "fields" not in schema:
-                raise ValueError(
-                    f"Resource has no 'schema.fields'. Got keys: {list(schema.keys())}"
-                )
-            return schema
+            return _resource_schema(resource, source_path)
+
+        # If it's a Data Resource (has a "schema"), as in a `.resource.json` file
+        if "schema" in doc:
+            return _resource_schema(doc, source_path)
 
         raise ValueError(
-            "Document is neither a Table Schema (no 'fields') nor a Data Package (no 'resources')."
+            "Document is neither a Table Schema (no 'fields'), a Data Package (no 'resources'), nor a "
+            "Data Resource (no 'schema')."
         )
 
     def _parse_table_schema(
@@ -420,6 +414,38 @@ class FrictionlessAdapter(ContractAdapter):
                 _apply_step_to_fields(method, kwargs, field_map, fields)
 
         return {"fields": fields}
+
+
+def _is_frictionless(data: dict[str, Any]) -> bool:
+    # A Table Schema has "fields", a Data Package has "resources", and a Data Resource has a Table
+    # Schema in its "schema"
+    if isinstance(data.get("fields"), list) or "resources" in data:
+        return True
+    schema = data.get("schema")
+    return isinstance(schema, dict) and isinstance(schema.get("fields"), list)
+
+
+def _resource_schema(resource: dict[str, Any], source_path: str | None) -> dict[str, Any]:
+    """Get the Table Schema of a Data Resource, which can be in a file of its own."""
+    schema = resource.get("schema", {})
+
+    if isinstance(schema, str):
+        # The path is relative to the folder of the document (and can't lead out of it)
+        relative_path = PurePosixPath(schema)
+        if relative_path.is_absolute() or ".." in relative_path.parts:
+            raise ValueError(
+                f"The path of a resource's schema must be relative and within its folder, not "
+                f"{schema!r}."
+            )
+        path = Path(source_path).parent / schema if source_path is not None else Path(schema)
+        if not path.is_file():
+            raise FileNotFoundError(f"The file of the resource's schema was not found: {path}")
+        with open(path, encoding="utf-8") as f:
+            schema = json.load(f)
+
+    if "fields" not in schema:
+        raise ValueError(f"Resource has no 'schema.fields'. Got keys: {list(schema.keys())}")
+    return schema
 
 
 def _pb_dtype_to_frictionless_type(dtype: str) -> str | None:
