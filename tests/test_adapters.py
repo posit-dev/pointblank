@@ -670,6 +670,22 @@ class TestFrictionlessResource:
         with pytest.raises(ValueError, match="must be relative and within its folder"):
             import_contract({**resource, "schema": schema}, format="frictionless")
 
+    def test_schema_given_as_a_url(self, resource):
+        with pytest.raises(ValueError, match="is a URL .*, which isn't downloaded"):
+            import_contract({**resource, "schema": "https://example.com/users.json"})
+
+    def test_resource_with_a_schema_file_from_dict(self, tmp_path, monkeypatch, resource):
+        # The `$schema` of a Data Resource (v2) isn't taken for a JSON Schema
+        (tmp_path / "users.json").write_text(json.dumps(resource["schema"]), encoding="utf-8")
+        resource["$schema"] = "https://datapackage.org/profiles/2.0/dataresource.json"
+        resource["schema"] = "users.json"
+        monkeypatch.chdir(tmp_path)
+
+        result = import_contract(resource)
+
+        assert result.source_format == "frictionless"
+        assert result.columns == [("id", "Int64")]
+
 
 class TestFrictionlessExport:
     def test_export_from_contract(self):
