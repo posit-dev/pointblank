@@ -27831,57 +27831,19 @@ class Validate:
                     # Apply any sampling or limiting to the number of rows to extract
                     if get_first_n is not None:
                         validation_extract_nw = validation_extract_nw.head(get_first_n)
-                    elif sample_n is not None:
-                        # Narwhals LazyFrame doesn't have sample method, use head after shuffling
-                        try:
-                            validation_extract_nw = validation_extract_nw.sample(n=sample_n)
-                        except AttributeError:
-                            # For LazyFrames without sample method, collect first then sample
-                            validation_extract_native = validation_extract_nw.collect().to_native()
-                            if hasattr(validation_extract_native, "sample"):  # pragma: no cover
-                                # PySpark DataFrame has sample method
-                                validation_extract_native = (
-                                    validation_extract_native.sample(  # pragma: no cover
-                                        fraction=min(
-                                            1.0, sample_n / validation_extract_native.count()
-                                        )  # pragma: no cover
-                                    ).limit(sample_n)
-                                )  # pragma: no cover
-                                validation_extract_nw = nw.from_native(
-                                    validation_extract_native
-                                )  # pragma: no cover
-                            else:
-                                # Fallback: just take first n rows after collecting
-                                validation_extract_nw = validation_extract_nw.collect().head(
-                                    sample_n
-                                )  # pragma: no cover
-                    elif sample_frac is not None:
-                        try:
+                    elif sample_n is not None or sample_frac is not None:
+                        # Only a DataFrame can be sampled, so collect the rows of a lazy table first
+                        if is_narwhals_lazyframe(validation_extract_nw):
+                            validation_extract_nw = _collect_extract(validation_extract_nw)
+                        if sample_n is not None:
+                            # There can be fewer failing rows than `sample_n=`
+                            validation_extract_nw = validation_extract_nw.sample(
+                                n=min(sample_n, len(validation_extract_nw))
+                            )
+                        else:
                             validation_extract_nw = validation_extract_nw.sample(
                                 fraction=sample_frac
                             )
-                        except AttributeError:  # pragma: no cover
-                            # For LazyFrames without sample method, collect first then sample
-                            validation_extract_native = (
-                                validation_extract_nw.collect().to_native()
-                            )  # pragma: no cover
-                            if hasattr(validation_extract_native, "sample"):  # pragma: no cover
-                                # PySpark DataFrame has sample method
-                                validation_extract_native = validation_extract_native.sample(
-                                    fraction=sample_frac
-                                )  # pragma: no cover
-                                validation_extract_nw = nw.from_native(
-                                    validation_extract_native
-                                )  # pragma: no cover
-                            else:
-                                # Fallback: use fraction to calculate head size
-                                collected = validation_extract_nw.collect()  # pragma: no cover
-                                sample_size = max(
-                                    1, int(len(collected) * sample_frac)
-                                )  # pragma: no cover
-                                validation_extract_nw = collected.head(
-                                    sample_size
-                                )  # pragma: no cover
 
                     # Limit the number of rows to extract (lazily, so that only those rows are
                     # collected from a database table)
