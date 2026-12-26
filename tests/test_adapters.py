@@ -1002,6 +1002,72 @@ class TestDbtImport:
             import_contract({"version": 2}, format="dbt")
 
 
+class TestDbtTestForms:
+    """The ways of writing a test in a `schema.yml` file."""
+
+    @staticmethod
+    def _import(column_tests, model_tests=()):
+        columns = [{"name": "a", "data_tests": column_tests}]
+        model = {"name": "m", "columns": columns, "data_tests": list(model_tests)}
+        result = import_contract({"version": 2, "models": [model]}, format="dbt")
+        return result, [(c.method, c.kwargs) for c in result.constraints]
+
+    def test_name_in_its_own_key(self):
+        result, rules = self._import(
+            [
+                {"name": "a_is_there", "test_name": "not_null"},
+                {"test_name": "accepted_values", "name": "a_is_known", "values": ["x", "y"]},
+                {"test_name": "unique", "config": {"severity": "error"}},
+            ],
+            [
+                {
+                    "name": "a_and_b",
+                    "test_name": "dbt_utils.unique_combination_of_columns",
+                    "arguments": {"combination_of_columns": ["a", "b"]},
+                }
+            ],
+        )
+
+        assert rules == [
+            ("col_vals_not_null", {"columns": "a"}),
+            ("col_vals_in_set", {"columns": "a", "set": ["x", "y", None]}),
+            ("rows_distinct", {"columns_subset": "a"}),
+            ("rows_distinct", {"columns_subset": ["a", "b"]}),
+        ]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+    def test_name_in_its_own_key_without_an_equivalent(self):
+        result, rules = self._import(
+            [
+                {"name": "a_is_small", "test_name": "dbt_utils.at_most_one"},
+                {"name": "some", "test_name": "not_null", "config": {"where": "b > 0"}},
+            ],
+            [{"name": "same_size", "test_name": "dbt_utils.equal_rowcount"}],
+        )
+
+        assert rules == []
+        assert result.warnings == [
+            "Column 'a': dbt test 'dbt_utils.at_most_one' has no Pointblank equivalent — skipped.",
+            "Column 'a': dbt test 'not_null' has a `where` condition ('b > 0'), so it checks only "
+            "some rows — skipped.",
+            "Model-level test 'dbt_utils.equal_rowcount' has no Pointblank equivalent — skipped.",
+        ]
+
+    def test_disabled_tests_are_left_out(self):
+        result, rules = self._import(
+            [
+                {"not_null": {"config": {"enabled": False}}},
+                {"unique": {"enabled": False}},
+                {"test_name": "relationships", "config": {"enabled": False}},
+                {"accepted_values": {"values": ["x"], "config": {"enabled": True}}},
+            ],
+            [{"dbt_utils.equal_rowcount": {"config": {"enabled": False}}}],
+        )
+
+        assert rules == [("col_vals_in_set", {"columns": "a", "set": ["x", None]})]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+
 class TestDbtExport:
     def test_export_from_contract(self):
         contract = pb.Contract(

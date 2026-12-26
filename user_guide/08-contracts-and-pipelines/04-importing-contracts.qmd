@@ -344,7 +344,9 @@ can import these definitions directly.
 | `check`, `foreign_key`, and `custom` constraints | Warning |
 
 Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported, and a test's
-arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for).
+arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for). The name of a test
+can also be given in a `test_name:` key. A test that's turned off with `enabled: false` is left out,
+since dbt doesn't run it.
 
 The dbt-utils test `not_empty_string` lets nulls pass and, by default, trims the values before
 checking that they aren't `""`, so it finds the same strings as
