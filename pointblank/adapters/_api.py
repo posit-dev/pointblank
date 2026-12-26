@@ -91,8 +91,9 @@ def import_contract(source: Any, *, format: str | None = None, **kwargs: Any) ->
     warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
     that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
     `$schema` is recorded as the source version.
-    - **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`)
-    or a Data Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
+    - **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`), a
+    Data Resource (with a `schema`, or the path of its file relative to the document), or a Data
+    Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
     `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
     `primaryKey` becomes `~~pointblank.Validate.col_vals_not_null()` on each key column plus
     `~~pointblank.Validate.rows_distinct()` over all of them. Each of the `uniqueKeys` becomes a

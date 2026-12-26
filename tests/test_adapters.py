@@ -626,6 +626,92 @@ class TestFrictionlessPattern:
             assert (re.search(imported.kwargs["pattern"], value) is not None) is found
 
 
+class TestFrictionlessResource:
+    """A Data Resource, and schemas that are in files of their own."""
+
+    @pytest.fixture
+    def resource(self):
+        # As written by `frictionless describe users.csv --json`
+        return {
+            "name": "users",
+            "type": "table",
+            "path": "users.csv",
+            "scheme": "file",
+            "format": "csv",
+            "mediatype": "text/csv",
+            "encoding": "utf-8",
+            "schema": {"fields": [{"name": "id", "type": "integer"}]},
+        }
+
+    def test_resource_from_dict(self, resource):
+        result = import_contract(resource)
+
+        assert result.source_format == "frictionless"
+        assert result.columns == [("id", "Int64")]
+
+    def test_document_with_another_kind_of_schema(self):
+        # In an ODCS document, `schema` is a list of tables
+        table = {"name": "users", "properties": [{"name": "id", "logicalType": "integer"}]}
+        document = {"kind": "DataContract", "apiVersion": "v3.0.2", "schema": [table]}
+
+        assert import_contract(document).source_format == "odcs"
+
+    @pytest.mark.parametrize("name", ["users.resource.json", "users.json"])
+    def test_resource_from_file(self, tmp_path, resource, name):
+        path = tmp_path / name
+        path.write_text(json.dumps(resource), encoding="utf-8")
+
+        result = import_contract(str(path))
+
+        assert result.source_format == "frictionless"
+        assert result.columns == [("id", "Int64")]
+
+    def test_schema_in_a_file(self, tmp_path, resource, frictionless_schema_dict):
+        (tmp_path / "schemas").mkdir()
+        schema_path = tmp_path / "schemas" / "users.json"
+        schema_path.write_text(json.dumps(frictionless_schema_dict), encoding="utf-8")
+        resource["schema"] = "schemas/users.json"
+        expected = import_contract(frictionless_schema_dict)
+
+        documents = {"a.resource.json": resource, "a.datapackage.json": {"resources": [resource]}}
+        for name, document in documents.items():
+            path = tmp_path / name
+            path.write_text(json.dumps(document), encoding="utf-8")
+            result = import_contract(str(path))
+
+            assert result.columns == expected.columns
+            assert result.constraints == expected.constraints
+
+    def test_schema_in_a_file_that_is_not_there(self, tmp_path, resource):
+        path = tmp_path / "users.resource.json"
+        path.write_text(json.dumps({**resource, "schema": "users.json"}), encoding="utf-8")
+
+        with pytest.raises(FileNotFoundError, match="schema was not found: .*users.json"):
+            import_contract(str(path))
+
+    @pytest.mark.parametrize("schema", ["../users.json", "/etc/users.json"])
+    def test_schema_outside_of_the_folder(self, resource, schema):
+        # The Data Package standard doesn't allow absolute paths or paths to a parent folder
+        with pytest.raises(ValueError, match="must be relative and within its folder"):
+            import_contract({**resource, "schema": schema}, format="frictionless")
+
+    def test_schema_given_as_a_url(self, resource):
+        with pytest.raises(ValueError, match="is a URL .*, which isn't downloaded"):
+            import_contract({**resource, "schema": "https://example.com/users.json"})
+
+    def test_resource_with_a_schema_file_from_dict(self, tmp_path, monkeypatch, resource):
+        # The `$schema` of a Data Resource (v2) isn't taken for a JSON Schema
+        (tmp_path / "users.json").write_text(json.dumps(resource["schema"]), encoding="utf-8")
+        resource["$schema"] = "https://datapackage.org/profiles/2.0/dataresource.json"
+        resource["schema"] = "users.json"
+        monkeypatch.chdir(tmp_path)
+
+        result = import_contract(resource)
+
+        assert result.source_format == "frictionless"
+        assert result.columns == [("id", "Int64")]
+
+
 class TestFrictionlessExport:
     def test_export_from_contract(self):
         contract = pb.Contract(
