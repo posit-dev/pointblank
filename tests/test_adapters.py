@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import datetime
 import json
 import tempfile
+from decimal import Decimal
 
 import polars as pl
 import pytest
@@ -1662,6 +1664,72 @@ def test_to_python_basic():
     assert "col_schema_match" in code
     assert "col_vals_not_null" in code
     assert "interrogate()" in code
+
+
+def test_to_python_runs_with_any_value():
+    values = {
+        "date": datetime.date(2023, 6, 1),
+        "datetime": datetime.datetime(2023, 6, 1, 12, 30),
+        "decimal": Decimal("2.5"),
+        "float": float("inf"),
+        "string": 'it\'s "é"',
+    }
+    ci = ContractImport(
+        source_format="fmt",
+        columns=[(name, None) for name in values],
+        constraints=[
+            MappedConstraint("col_vals_eq", kwargs={"columns": name, "value": value})
+            for name, value in values.items()
+        ],
+    )
+    code = ci.to_python()
+    assert code.startswith("from decimal import Decimal\n\nimport pointblank as pb\n")
+
+    tbl = pl.DataFrame({name: [value, None] for name, value in values.items()})
+    namespace = {"data": tbl}
+    exec(code, namespace)
+
+    # The generated code finds the same as the import itself
+    for validation in (namespace["validation"], ci.to_validate(tbl).interrogate()):
+        assert validation.n_passed() == {i: 1 for i in range(1, 6)}
+        assert validation.n_failed() == {i: 1 for i in range(1, 6)}
+
+
+def test_to_python_with_the_dates_of_a_contract(tmp_path):
+    path = tmp_path / "orders.yaml"
+    path.write_text(
+        """\
+apiVersion: v3.0.2
+kind: DataContract
+id: orders
+version: 1.0.0
+status: active
+schema:
+  - name: orders
+    properties:
+      - name: placed_on
+        logicalType: date
+        logicalTypeOptions:
+          minimum: 2023-06-01
+""",
+        encoding="utf-8",
+    )
+    result = import_contract(str(path), format="odcs")
+    assert result.constraints[0].kwargs["value"] == datetime.date(2023, 6, 1)
+
+    tbl = pl.DataFrame({"placed_on": [datetime.date(2023, 5, 31), datetime.date(2023, 6, 1)]})
+    namespace = {"data": tbl}
+    exec(result.to_python(), namespace)
+    assert namespace["validation"].n_failed(i=2, scalar=True) == 1
+
+
+@pytest.mark.parametrize("name", ["self", "columns", "tbl"])
+def test_to_python_with_a_column_named_as_an_argument_of_schema(name):
+    ci = ContractImport(source_format="fmt", columns=[(name, "Int64")])
+
+    namespace = {"data": pl.DataFrame({name: [1]})}
+    exec(ci.to_python(), namespace)
+    assert namespace["validation"].all_passed()
 
 
 def test_to_python_no_columns_no_constraints():
