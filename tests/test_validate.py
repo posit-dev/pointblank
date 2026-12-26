@@ -3005,6 +3005,62 @@ def test_comparison_compatible_types(tbl_type, method, kwargs, n_passed) -> None
     assert validation.n_passed(i=1, scalar=True) == n_passed
 
 
+_STRING_STEPS = [
+    ("col_vals_regex", {"pattern": "a"}),
+    ("col_vals_within_spec", {"spec": "email"}),
+    ("col_vals_str_len", {"min_val": 1}),
+]
+
+
+def _arrow_table_as(tbl_type: str, tbl: pa.Table):
+    if tbl_type == "polars":
+        return pl.from_arrow(tbl)
+    if tbl_type == "polars_lazy":
+        return pl.from_arrow(tbl).lazy()
+    if tbl_type == "pandas_pyarrow":
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype)
+    if tbl_type == "duckdb":
+        return ibis.memtable(tbl)
+    return tbl
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "polars_lazy", "pandas_pyarrow", "pyarrow"])
+@pytest.mark.parametrize("method, kwargs", _STRING_STEPS)
+def test_string_steps_count_the_nulls_of_a_null_type_column(tbl_type, method, kwargs) -> None:
+    # A column without any values has the null type, which has no string methods; before, these
+    # steps crashed `interrogate()`
+    tbl = _arrow_table_as(tbl_type, pa.table({"c": pa.nulls(3)}))
+
+    validation = Validate(tbl)
+    validation = getattr(validation, method)(columns="c", **kwargs)
+    validation = getattr(validation, method)(columns="c", na_pass=True, **kwargs)
+    validation = validation.interrogate()
+
+    assert not any(step.eval_error for step in validation.validation_info)
+    assert validation.n_passed() == {1: 0, 2: 3}
+    assert validation.n_failed() == {1: 3, 2: 0}
+
+
+@pytest.mark.parametrize(
+    "tbl_type", ["polars", "polars_lazy", "pandas_pyarrow", "pyarrow", "duckdb"]
+)
+@pytest.mark.parametrize("method, kwargs", _STRING_STEPS)
+def test_string_steps_on_a_time_column_are_eval_errors(tbl_type, method, kwargs) -> None:
+    times = pa.array([datetime.time(9, 30), None], type=pa.time64("us"))
+    tbl = _arrow_table_as(tbl_type, pa.table({"c": times}))
+
+    validation = (
+        getattr(Validate(tbl), method)(columns="c", **kwargs)
+        .col_vals_not_null(columns="c")
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert f"is a time, which {method}() can't check" in step.notes["eval_error"]["text"]
+    assert validation.n_passed(i=2, scalar=True) == 1
+
+
 def _categorical_column(categories: str, tbl_type: str):
     values = ["1", "2", "x"] if categories == "strings" else [1, 2, 3]
     if tbl_type == "polars":
