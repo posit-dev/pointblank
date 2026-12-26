@@ -1116,6 +1116,7 @@ class Comparison:
                 src, tgt, join_keys, tgt_keys, src_schema, tgt_schema
             )
         src, tgt = _with_nullable_integers(src), _with_nullable_integers(tgt)
+        src, tgt = _with_plain_nested_values(src), _with_plain_nested_values(tgt)
         self._display_tgt_keys = list(tgt_keys)
 
         if self._null_keys_match:
@@ -3018,14 +3019,21 @@ def _align_backends(src: Any, tgt: Any) -> tuple[Any, Any]:
     Frames on the same backend are left as they are, so database tables stay in the database and
     the comparison is pushed down. A Polars DataFrame paired with a Polars LazyFrame is made lazy.
     Otherwise both frames are converted to Polars if available (DataFrames if both inputs are
-    in-memory, else LazyFrames), or to Pandas.
+    in-memory, else LazyFrames), or to Pandas. So are two PyArrow tables with a column that
+    PyArrow can't join (a nested one or one of the null type).
     """
     s_impl = src.implementation
     t_impl = tgt.implementation
     s_lazy = isinstance(src, nw.LazyFrame)
     t_lazy = isinstance(tgt, nw.LazyFrame)
 
-    if s_impl == t_impl and _same_connection(src, tgt):
+    unjoinable = s_impl.is_pyarrow() and any(
+        dtype.is_nested() or dtype == nw.Unknown
+        for frame in (src, tgt)
+        for dtype in frame.collect_schema().values()
+    )
+
+    if s_impl == t_impl and not unjoinable and _same_connection(src, tgt):
         if s_lazy != t_lazy:
             return src.lazy(), tgt.lazy()
         return src, tgt
@@ -3089,6 +3097,47 @@ def _with_nullable_integers(frame: Any) -> Any:
         if isinstance(dtype, np.dtype) and dtype.kind in "iu"
     }
     return nw.from_native(native.astype(dtypes)) if dtypes else frame
+
+
+def _with_plain_nested_values(frame: Any) -> Any:
+    """
+    Make the nested values of a pandas frame plain lists and dictionaries, which can be compared.
+
+    For PyArrow-backed columns, pandas gives `False` for two equal lists or structs. For `object`
+    columns with NumPy arrays (as read from a Parquet file with lists), it raises an error.
+    """
+    if frame.implementation != nw.Implementation.PANDAS:
+        return frame
+    import numpy as np
+    import pandas as pd
+
+    native = frame.to_native()
+    plain = {}
+    for name, dtype in native.dtypes.items():
+        column = native[name]
+        if isinstance(dtype, pd.ArrowDtype):
+            if not frame.collect_schema()[name].is_nested():
+                continue
+        elif str(dtype) != "object" or not any(isinstance(v, np.ndarray) for v in column):
+            continue
+        plain[name] = pd.Series(
+            [_plain_nested(value) for value in column], index=native.index, dtype=object
+        )
+    return nw.from_native(native.assign(**plain)) if plain else frame
+
+
+def _plain_nested(value: Any) -> Any:
+    """A nested value with lists for its arrays and `None` for its missing values."""
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+    if isinstance(value, (list, tuple)):
+        return [_plain_nested(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _plain_nested(item) for key, item in value.items()}
+    # (a missing value in a list is NaN in a NumPy array)
+    import pandas as pd
+
+    return None if pd.isna(value) else value
 
 
 def _with_row_index(
