@@ -3104,7 +3104,8 @@ def _with_plain_nested_values(frame: Any) -> Any:
     Make the nested values of a pandas frame plain lists and dictionaries, which can be compared.
 
     For PyArrow-backed columns, pandas gives `False` for two equal lists or structs. For `object`
-    columns with NumPy arrays (as read from a Parquet file with lists), it raises an error.
+    columns with NumPy arrays (as read from a Parquet file with lists, also inside dictionaries
+    for structs), it raises an error. A list with a NaN isn't equal to an equal list, either.
     """
     if frame.implementation != nw.Implementation.PANDAS:
         return frame
@@ -3118,7 +3119,9 @@ def _with_plain_nested_values(frame: Any) -> Any:
         if isinstance(dtype, pd.ArrowDtype):
             if not frame.collect_schema()[name].is_nested():
                 continue
-        elif str(dtype) != "object" or not any(isinstance(v, np.ndarray) for v in column):
+        elif str(dtype) != "object" or not any(
+            isinstance(v, (np.ndarray, list, tuple, dict)) for v in column
+        ):
             continue
         plain[name] = pd.Series(
             [_plain_nested(value) for value in column], index=native.index, dtype=object
