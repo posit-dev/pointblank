@@ -153,7 +153,7 @@ pb.validation.test_units.total 10
 pb.validation.test_units.passed 7
 pb.validation.test_units.failed 3
 pb.validation.pass_rate 0.7
-pb.validation.duration 0.013407
+pb.validation.duration 0.016464
 pb.validation.threshold.warning 2
 pb.validation.threshold.error 2
 pb.validation.threshold.critical 1
@@ -244,7 +244,7 @@ Would send to Slack:
 • Highest Severity: critical
 • Total Steps: 2
 • Failed Steps: 2
-• Time: 2026-12-26 05:48:49.352386
+• Time: 2026-12-26 05:50:52.021701
 ==============
 ```
 

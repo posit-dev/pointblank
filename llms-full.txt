@@ -7525,7 +7525,7 @@ allows `null`), `minimum`/`maximum` to
 they're `true` or `false`, they make `minimum`/`maximum` exclusive), `enum` to
 `~~pointblank.Validate.col_vals_in_set()`, `pattern` to
 `~~pointblank.Validate.col_vals_regex()`, and `const` to `~~pointblank.Validate.col_vals_eq()`.
-The `format` values `email`, `uri`, `uri-reference`, `ipv4`, and `ipv6` map to
+The `format` values `email`, `uri`, `ipv4`, and `ipv6` map to
 `~~pointblank.Validate.col_vals_within_spec()`; other formats (such as `date`) produce a
 warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
 that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
@@ -83837,7 +83837,7 @@ natural fit for defining column-level constraints.
 | `enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
 | `format: "email"` | `col_vals_within_spec(spec="email")` |
-| `format: "uri"` / `"uri-reference"` | `col_vals_within_spec(spec="url")` |
+| `format: "uri"` | `col_vals_within_spec(spec="url")` |
 | `format: "ipv4"` / `"ipv6"` | `col_vals_within_spec(spec="ipv4"/"ipv6")` |
 | `const` | `~~pointblank.Validate.col_vals_eq()` |
 | `required` (array of field names) | `~~pointblank.Validate.col_vals_not_null()` |

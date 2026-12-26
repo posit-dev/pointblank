@@ -104,7 +104,7 @@ a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_val
   they're `true` or `false`, they make `minimum`/`maximum` exclusive), `enum` to
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set), `pattern` to
   [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), and `const` to [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq).
-  The `format` values `email`, `uri`, `uri-reference`, `ipv4`, and `ipv6` map to
+  The `format` values `email`, `uri`, `ipv4`, and `ipv6` map to
   [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec); other formats (such as `date`) produce a
   warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
   that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
