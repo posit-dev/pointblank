@@ -7532,7 +7532,9 @@ that schema with nulls allowed. The `title` and `description` keywords are kept 
 or a Data Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
 `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
 `primaryKey` becomes `~~pointblank.Validate.col_vals_not_null()` on each key column plus
-`~~pointblank.Validate.rows_distinct()` over all of them. Foreign keys produce a warning.
+`~~pointblank.Validate.rows_distinct()` over all of them. Each of the `uniqueKeys` becomes a
+`~~pointblank.Validate.rows_distinct()` step, and the `categories` of a field and the `email`
+and `uri` formats of a string field are mapped as well. Foreign keys produce a warning.
 - **dbt** (`"dbt"`): the models and source tables of a `schema.yml` file. The column tests
 `not_null`, `unique`, and `accepted_values` are mapped (from either `data_tests:` or the older
 `tests:` key, with their arguments given directly or under `arguments:`), as is a model-level
@@ -83881,8 +83883,12 @@ with explicit support for column types, constraints, and primary/foreign keys.
 | `constraints.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `constraints.enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `constraints.pattern` | `~~pointblank.Validate.col_vals_regex()`, with the pattern anchored to the whole value |
+| `categories` | `~~pointblank.Validate.col_vals_in_set()` |
+| `format: "email"` / `"uri"` (in a `string` field) | `col_vals_within_spec(spec="email"/"url")` |
 | `primaryKey` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
+| `uniqueKeys` | `~~pointblank.Validate.rows_distinct()` over the columns of each key |
 | `foreignKeys` | ⚠ Warning (cross-table not yet supported) |
+| Other constraints and formats (`minLength`, `format: "uuid"`, ...) | ⚠ Warning |
 
 **Importing a standalone Table Schema:**
 

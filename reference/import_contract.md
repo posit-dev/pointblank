@@ -4,7 +4,7 @@ Import a contract or schema written in another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L296)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L298)
 
 ```python
 import_contract(
@@ -113,7 +113,9 @@ a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_val
   or a Data Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
   `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
   `primaryKey` becomes [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column plus
-  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them. Foreign keys produce a warning.
+  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them. Each of the `uniqueKeys` becomes a
+  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step, and the `categories` of a field and the `email`
+  and `uri` formats of a string field are mapped as well. Foreign keys produce a warning.
 * **dbt** (`"dbt"`): the models and source tables of a `schema.yml` file. The column tests
   `not_null`, `unique`, and `accepted_values` are mapped (from either `data_tests:` or the older
   `tests:` key, with their arguments given directly or under `arguments:`), as is a model-level

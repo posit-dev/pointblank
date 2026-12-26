@@ -174,7 +174,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L296" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L298" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -294,7 +294,9 @@ that schema with nulls allowed. The <code>title</code> and <code>description</co
 or a Data Package (with <code>resources</code>). The field constraints <code>required</code>, <code>unique</code>, <code>minimum</code>,
 <code>maximum</code>, <code>exclusiveMinimum</code>, <code>exclusiveMaximum</code>, <code>enum</code>, and <code>pattern</code> are mapped, and a
 <code>primaryKey</code> becomes <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> on each key column plus
-<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> over all of them. Foreign keys produce a warning.</li>
+<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> over all of them. Each of the <code>uniqueKeys</code> becomes a
+<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> step, and the <code>categories</code> of a field and the <code>email</code>
+and <code>uri</code> formats of a string field are mapped as well. Foreign keys produce a warning.</li>
 <li><strong>dbt</strong> (<code>&quot;dbt&quot;</code>): the models and source tables of a <code>schema.yml</code> file. The column tests
 <code>not_null</code>, <code>unique</code>, and <code>accepted_values</code> are mapped (from either <code>data_tests:</code> or the older
 <code>tests:</code> key, with their arguments given directly or under <code>arguments:</code>), as is a model-level
