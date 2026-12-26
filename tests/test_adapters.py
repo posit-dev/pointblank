@@ -1541,7 +1541,7 @@ def test_to_yaml_basic():
         constraints=[MappedConstraint("col_vals_ge", kwargs={"columns": "age", "value": 0})],
     )
     yml = ci.to_yaml()
-    assert "validation" in yml
+    assert yml.startswith("tbl: your_data\nsteps:\n")
     assert "col_schema_match" in yml
     assert "col_vals_ge" in yml
 
@@ -1555,6 +1555,55 @@ def test_to_yaml_no_typed_columns():
     yml = ci.to_yaml()
     assert "col_schema_match" not in yml
     assert "col_vals_not_null" in yml
+
+
+@pytest.mark.parametrize(
+    "fixture", ["json_schema_dict", "frictionless_schema_dict", "dbt_schema_dict", "odcs_v3_dict"]
+)
+def test_to_yaml_is_a_configuration(request, fixture):
+    import yaml as _yaml
+
+    ci = import_contract(request.getfixturevalue(fixture))
+    yml = ci.to_yaml()
+
+    pb.validate_yaml(yml)
+
+    methods = ["col_schema_match", *(constraint.method for constraint in ci.constraints)]
+    assert [next(iter(step)) for step in _yaml.safe_load(yml)["steps"]] == methods
+
+
+def test_to_yaml_gives_the_same_results():
+    # A column without a type, a set with a null, a bound, a pattern, and a key of two columns
+    ci = import_contract(
+        {
+            "fields": [
+                {"name": "id", "type": "integer", "constraints": {"required": True}},
+                {"name": "code", "type": "string", "constraints": {"pattern": "[A-Z]+"}},
+                {"name": "size", "type": "string", "constraints": {"enum": ["S", "M"]}},
+                {"name": "score", "type": "number", "constraints": {"exclusiveMaximum": 100}},
+                {"name": "note"},
+            ],
+            "primaryKey": ["id", "code"],
+        }
+    )
+    tbl = pl.DataFrame(
+        {
+            "id": [1, 2, 2, None],
+            "code": ["A", "B", "B", "c"],
+            "size": ["S", "L", None, "M"],
+            "score": [1.5, 100.0, None, 99.0],
+            "note": ["x", None, "y", "z"],
+        }
+    )
+
+    from_yaml = pb.yaml_interrogate(ci.to_yaml(), set_tbl=tbl)
+    direct = ci.to_validate(tbl).interrogate()
+
+    def results(validation):
+        return [(s.assertion_type, s.column, s.n, s.n_failed) for s in validation.validation_info]
+
+    assert results(from_yaml) == results(direct)
+    assert [n_failed for *_, n_failed in results(from_yaml)] == [0, 1, 1, 1, 1, 0, 2]
 
 
 # ---------------------------------------------------------------------------
