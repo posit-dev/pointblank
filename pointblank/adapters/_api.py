@@ -104,7 +104,9 @@ def import_contract(source: Any, *, format: str | None = None, **kwargs: Any) ->
     `na_pass=True` (dbt's test lets nulls pass), or, with `trim_whitespace: false`,
     `~~pointblank.Validate.col_vals_ne()` with `value=""`. A test with a `where` condition checks
     only some of the rows, so it produces a warning, as do `relationships` and any other tests. The
-    model name becomes the title.
+    `constraints:` of a model contract are mapped too, for a column or for the model: `not_null`,
+    `unique`, and `primary_key` (the other types, such as `check` and `foreign_key`, produce a
+    warning). The model name becomes the title.
     - **Open Data Contract Standard** (`"odcs"`): ODCS v3 documents, with a `schema:` list of
     objects (tables) and their `properties` (columns), and the older v2 documents, with a
     `dataset:` list of tables and their `columns`. In v3, `required`, `unique`, `primaryKey` (in

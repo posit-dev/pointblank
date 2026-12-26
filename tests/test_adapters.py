@@ -1019,6 +1019,84 @@ class TestDbtRoundTrip:
         assert original_methods == roundtrip_methods
 
 
+class TestDbtConstraints:
+    """The `constraints:` of a dbt model contract."""
+
+    @staticmethod
+    def _import(columns, constraints=None):
+        model = {"name": "m", "config": {"contract": {"enforced": True}}, "columns": columns}
+        if constraints is not None:
+            model["constraints"] = constraints
+        return import_contract({"version": 2, "models": [model]}, format="dbt")
+
+    def test_column_constraints(self):
+        result = self._import(
+            [
+                {"name": "id", "data_type": "int", "constraints": [{"type": "primary_key"}]},
+                {"name": "a", "constraints": [{"type": "not_null"}, {"type": "unique"}]},
+                {"name": "b", "constraints": None},
+            ]
+        )
+
+        assert [(c.method, c.kwargs) for c in result.constraints] == [
+            ("col_vals_not_null", {"columns": "id"}),
+            ("rows_distinct", {"columns_subset": "id"}),
+            ("col_vals_not_null", {"columns": "a"}),
+            ("rows_distinct", {"columns_subset": "a"}),
+        ]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+    def test_model_constraints(self):
+        result = self._import(
+            [{"name": "a"}, {"name": "b"}],
+            [{"type": "primary_key", "columns": ["a", "b"]}, {"type": "unique", "columns": ["b"]}],
+        )
+
+        assert [(c.method, c.kwargs) for c in result.constraints] == [
+            ("col_vals_not_null", {"columns": "a"}),
+            ("col_vals_not_null", {"columns": "b"}),
+            ("rows_distinct", {"columns_subset": ["a", "b"]}),
+            ("rows_distinct", {"columns_subset": "b"}),
+        ]
+        assert (result.warnings, result.coverage) == ([], 1.0)
+
+    def test_constraint_that_is_also_a_test(self):
+        result = self._import(
+            [{"name": "id", "data_tests": ["not_null"], "constraints": [{"type": "not_null"}]}]
+        )
+
+        assert [c.method for c in result.constraints] == ["col_vals_not_null"]
+
+    def test_constraints_without_an_equivalent(self):
+        result = self._import(
+            [
+                {
+                    "name": "a",
+                    "constraints": [{"type": "not_null"}, {"type": "check", "expression": "a > 0"}],
+                }
+            ],
+            [
+                {"type": "foreign_key", "columns": ["a"], "to": "ref('x')", "to_columns": ["a"]},
+                # Without its columns
+                {"type": "unique"},
+            ],
+        )
+
+        assert [c.method for c in result.constraints] == ["col_vals_not_null"]
+        assert result.warnings == [
+            "Column 'a': dbt constraint 'check' has no Pointblank equivalent — skipped.",
+            "Model-level constraint 'foreign_key' has no Pointblank equivalent — skipped.",
+            "Model-level constraint 'unique' has no Pointblank equivalent — skipped.",
+        ]
+        assert result.coverage == 0.25
+
+    def test_constraints_are_checked(self):
+        result = self._import([{"name": "id", "constraints": [{"type": "primary_key"}]}])
+        validation = result.to_validate(pl.DataFrame({"id": [1, 1, 2, None]})).interrogate()
+
+        assert [s.n_failed for s in validation.validation_info] == [1, 2]
+
+
 class TestDbtNotEmptyString:
     @staticmethod
     def _schema(*tests):
