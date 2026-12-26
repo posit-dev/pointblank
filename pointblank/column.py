@@ -1955,7 +1955,10 @@ class ColumnExpression:
         elif self.operation == "eq":
             return left_expr == right_expr
         elif self.operation == "ne":
-            return left_expr != right_expr
+            # pandas gives `True` for a comparison with a missing value, which shouldn't pass the row
+            import pandas as pd
+
+            return (left_expr != right_expr) & pd.notna(left_expr) & pd.notna(right_expr)
         elif self.operation == "ge":
             return left_expr >= right_expr  # type: ignore[operator]
         elif self.operation == "le":

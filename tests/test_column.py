@@ -1881,12 +1881,12 @@ def test_ne_operation_pandas(df_pd):
     # Test inequality operation
     expr = expr_col("a") != 5
     result = df_pd[expr.to_pandas_expr(df_pd)]
-    assert len(result) == 5  # All non-null rows except where a=5
+    assert len(result) == 4  # All non-null rows except where a=5
 
     # Test inequality between columns
     expr = expr_col("a") != expr_col("b")
     result = df_pd[expr.to_pandas_expr(df_pd)]
-    assert len(result) == 6  # All non-null rows since no a equals b
+    assert len(result) == 5  # All non-null rows since no a equals b
 
 
 def test_ne_operation_ibis(df_ibis):
@@ -2405,3 +2405,30 @@ def test_expr_col_in_conjointly_is_backend_agnostic(tbl_type, expr, n_passed):
 
     assert not validation.validation_info[0].eval_error
     assert validation.n_passed(i=1, scalar=True) == n_passed
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pandas-nullable", "duckdb"])
+@pytest.mark.parametrize(
+    "expr, n_passed",
+    [
+        (expr_col("a") != 9, 3),
+        (expr_col("g") != "z", 3),
+        (expr_col("a") != expr_col("b"), 2),
+        (expr_col("a") + 1 != "b", 1),
+        ((expr_col("a") != 9) & (expr_col("g") != "z"), 2),
+        ((expr_col("a") != 9) | (expr_col("g") != "z"), 4),
+    ],
+)
+def test_expr_col_not_equal_with_missing_values_in_conjointly(tbl_type, expr, n_passed):
+    df = pl.DataFrame({"a": [1, 2, None, 4], "b": [2, None, 2, 9], "g": ["x", None, "x", "y"]})
+    tbl = {
+        "polars": lambda: df,
+        "pandas": df.to_pandas,
+        "pandas-nullable": lambda: df.to_pandas().convert_dtypes(),
+        "duckdb": lambda: ibis.memtable(df),
+    }[tbl_type]()
+
+    validation = Validate(tbl).conjointly(lambda _: expr).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == n_passed
+    assert validation.n_failed(i=1, scalar=True) == 4 - n_passed
