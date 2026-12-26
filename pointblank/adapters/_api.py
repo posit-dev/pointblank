@@ -120,11 +120,12 @@ def import_contract(source: Any, *, format: str | None = None, **kwargs: Any) ->
     When `format=` isn't given, a file path is first matched against the file extensions of the
     registered adapters: `.schema.json` (JSON Schema), `.resource.json` and `.datapackage.json`
     (Frictionless), `.yml` and `.yaml` (dbt), and `.odcs.yml`, `.odcs.yaml`, and `.odcs.json`
-    (ODCS). If no extension matches, each adapter in turn inspects the content of the file or
-    dictionary (e.g., a `fields` list identifies a Table Schema and a `models` list a dbt file).
-    Since the dbt adapter claims every `.yml` and `.yaml` file, pass `format="odcs"` when importing
-    an ODCS document stored as YAML. Use [`list_adapters()`](`pointblank.list_adapters`) to see the
-    registered formats and their extensions.
+    (ODCS). The longest one that matches is used, so `orders.odcs.yml` is read as an ODCS document.
+    If no extension matches, or only a plain one that several formats can have (such as `.yml`),
+    each adapter in turn inspects the content of the file or dictionary (e.g., a `fields` list
+    identifies a Table Schema, a `models` list a dbt file, and `kind: DataContract` an ODCS
+    document). Use [`list_adapters()`](`pointblank.list_adapters`) to see the registered formats and
+    their extensions.
 
     Coverage and Warnings
     ---------------------

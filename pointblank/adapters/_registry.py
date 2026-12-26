@@ -263,7 +263,8 @@ def list_adapters() -> dict[str, dict[str, Any]]:
 def _detect_format(source: Any) -> str | None:
     """Attempt to auto-detect the format of a source.
 
-    Tries each registered adapter's `detect()` method.
+    Matches a file path against the registered file extensions and tries each registered adapter's
+    `detect()` method.
 
     Parameters
     ----------
@@ -275,15 +276,25 @@ def _detect_format(source: Any) -> str | None:
     str | None
         The format name if detected, else `None`.
     """
-    # First try extension-based detection for file paths
+    format_by_extension = None
+
     if isinstance(source, str):
         source_lower = source.lower()
-        for name, adapter in _ADAPTER_REGISTRY.items():
-            for ext in adapter.file_extensions:
-                if source_lower.endswith(ext):
-                    return name
+        matches = [
+            (ext, name)
+            for name, adapter in _ADAPTER_REGISTRY.items()
+            for ext in adapter.file_extensions
+            if source_lower.endswith(ext)
+        ]
+        if matches:
+            # The longest extension is the most specific one: a `.odcs.yml` file is an ODCS document,
+            # though its name also ends with the `.yml` of dbt
+            extension, format_by_extension = max(matches, key=lambda match: len(match[0]))
+            if extension.count(".") > 1:
+                return format_by_extension
 
-    # Then try content-based detection
+    # A plain extension (such as `.yml`) doesn't tell the formats apart, so the content is looked at
+    # first
     for name, adapter in _ADAPTER_REGISTRY.items():
         try:
             if adapter.detect(source):
@@ -291,4 +302,4 @@ def _detect_format(source: Any) -> str | None:
         except (NotImplementedError, Exception):
             continue
 
-    return None
+    return format_by_extension
