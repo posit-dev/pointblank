@@ -778,7 +778,9 @@ class ContractAdapter:
         when `register_adapter()` is used without one.
     file_extensions
         File name endings that identify the format, such as `[".schema.json"]`. They're matched
-        against file paths during format detection, before any `detect()` method is tried.
+        against file paths during format detection (the longest one that matches is used), before any
+        `detect()` method is tried. A plain extension (such as `.json`) can belong to other formats
+        too, so it's used only if no `detect()` method recognizes the file.
     supports_import
         Whether the adapter can import. The default is `True`.
     supports_export
@@ -946,10 +948,10 @@ class ContractAdapter:
         """Decide whether a source is in this adapter's format.
 
         When [`import_contract()`](`pointblank.import_contract`) is called without `format=` and
-        the source isn't a file path ending in one of the registered `file_extensions`, it calls
-        `detect()` on each registered adapter in turn (in the order they were registered) and uses
-        the first one that returns `True`. Implementing `detect()` lets users import a definition
-        without having to name its format.
+        the source isn't a file path ending in one of the registered `file_extensions` (other than a
+        plain one, such as `.yml`), it calls `detect()` on each registered adapter in turn (in the
+        order they were registered) and uses the first one that returns `True`. Implementing
+        `detect()` lets users import a definition without having to name its format.
 
         A good `detect()` method looks for a feature that sets the format apart, such as a
         particular top-level key, and returns `False` for anything else. It's called on sources

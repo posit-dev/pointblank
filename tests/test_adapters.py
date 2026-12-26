@@ -1677,6 +1677,73 @@ def test_detect_format_extension_loop():
     assert detected == "odcs"
 
 
+@pytest.mark.parametrize("name", ["orders.odcs.yml", "orders.odcs.yaml", "orders.ODCS.YML"])
+def test_detect_format_longest_extension(name):
+    from pointblank.adapters._registry import _detect_format
+
+    # `.yml` and `.yaml` are extensions of the dbt adapter
+    assert _detect_format(name) == "odcs"
+
+
+def test_detect_format_longest_extension_before_content(tmp_path, dbt_schema_dict):
+    import yaml as _yaml
+
+    from pointblank.adapters._registry import _detect_format
+
+    path = tmp_path / "orders.odcs.yml"
+    path.write_text(_yaml.safe_dump(dbt_schema_dict), encoding="utf-8")
+
+    assert _detect_format(str(path)) == "odcs"
+
+
+@pytest.mark.parametrize("name", ["orders.odcs.yml", "orders.yml", "orders.yaml"])
+def test_import_odcs_yaml_file_without_format(tmp_path, odcs_v3_dict, name):
+    import yaml as _yaml
+
+    path = tmp_path / name
+    path.write_text(_yaml.safe_dump(odcs_v3_dict), encoding="utf-8")
+
+    result = import_contract(str(path))
+
+    assert result.source_format == "odcs"
+    assert result.columns == import_contract(odcs_v3_dict).columns
+
+
+@pytest.mark.parametrize("name", ["schema.yml", "schema.yaml"])
+def test_import_dbt_yaml_file_without_format(tmp_path, dbt_schema_dict, name):
+    import yaml as _yaml
+
+    path = tmp_path / name
+    path.write_text(_yaml.safe_dump(dbt_schema_dict), encoding="utf-8")
+
+    assert import_contract(str(path)).source_format == "dbt"
+
+
+def test_plain_extension_is_the_fallback(tmp_path):
+    path = tmp_path / "schema.yml"
+
+    # No adapter recognizes a file that isn't there, or one without models or sources
+    with pytest.raises(FileNotFoundError, match="dbt schema file not found"):
+        import_contract(str(path))
+
+    path.write_text("version: 2", encoding="utf-8")
+    with pytest.raises(ValueError, match="No models or source tables found"):
+        import_contract(str(path))
+
+
+def test_custom_adapter_with_a_yaml_extension():
+    from pointblank.adapters._registry import _detect_format
+
+    @register_adapter("_test_company_fmt")
+    class CompanyAdapter(ContractAdapter):
+        file_extensions = [".company.yaml"]
+
+    try:
+        assert _detect_format("orders.company.yaml") == "_test_company_fmt"
+    finally:
+        del _ADAPTER_REGISTRY["_test_company_fmt"]
+
+
 # ---------------------------------------------------------------------------
 # import_contract — auto-detect fails raises ValueError
 # ---------------------------------------------------------------------------
