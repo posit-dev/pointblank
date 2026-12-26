@@ -217,6 +217,9 @@ class JSONSchemaAdapter(ContractAdapter):
         # Extract properties (the main column definitions)
         properties = dict(row_schema.get("properties") or {})
         required_fields = row_schema.get("required") or []
+        if isinstance(required_fields, str):
+            # A single name, rather than a list of them
+            required_fields = [required_fields]
         for prop_name in required_fields:
             # A property can be required without having a schema, so any value is valid
             properties.setdefault(prop_name, True)
@@ -226,7 +229,10 @@ class JSONSchemaAdapter(ContractAdapter):
         # The keywords for the table or its rows as a whole (such as `minItems` or `allOf`)
         for schema in [schema_doc] if row_schema is schema_doc else [schema_doc, row_schema]:
             for keyword in schema:
-                if keyword not in _JSON_SCHEMA_TABLE_KEYWORDS:
+                # The `items` are read only when they're the schema of the rows (not a list of
+                # schemas, or the items of a row)
+                read = keyword != "items" or schema is not row_schema
+                if keyword not in _JSON_SCHEMA_TABLE_KEYWORDS or not read:
                     total_constraints += 1
                     warnings.append(
                         f"JSON Schema keyword '{keyword}' has no Pointblank equivalent — skipped."
