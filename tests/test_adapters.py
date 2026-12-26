@@ -334,6 +334,29 @@ class TestJSONSchemaImport:
             {"columns": "email", "spec": "email", "na_pass": True},
         ) in methods
 
+    @pytest.mark.parametrize(
+        "format_name, spec", [("uri", "url"), ("ipv4", "ipv4"), ("ipv6", "ipv6")]
+    )
+    def test_import_constraints_format(self, format_name, spec):
+        schema = {"properties": {"x": {"type": "string", "format": format_name}}}
+        result = import_contract(schema, format="json_schema")
+
+        assert [(c.method, c.kwargs) for c in result.constraints] == [
+            ("col_vals_within_spec", {"columns": "x", "spec": spec, "na_pass": True})
+        ]
+        assert result.warnings == []
+
+    def test_import_constraints_format_uri_reference(self):
+        # A relative reference (such as `/images/logo.png`) is valid here, but it isn't a URL
+        schema = {"properties": {"image": {"type": "string", "format": "uri-reference"}}}
+        result = import_contract(schema, format="json_schema")
+
+        assert result.constraints == []
+        assert result.warnings == [
+            "Column 'image': JSON Schema format 'uri-reference' has no "
+            "Pointblank equivalent — skipped."
+        ]
+
     def test_import_from_file(self, json_schema_dict):
         with tempfile.NamedTemporaryFile(mode="w", suffix=".schema.json", delete=False) as f:
             json.dump(json_schema_dict, f)

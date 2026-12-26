@@ -181,7 +181,7 @@ natural fit for defining column-level constraints.
 | `enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
 | `format: "email"` | `col_vals_within_spec(spec="email")` |
-| `format: "uri"` / `"uri-reference"` | `col_vals_within_spec(spec="url")` |
+| `format: "uri"` | `col_vals_within_spec(spec="url")` |
 | `format: "ipv4"` / `"ipv6"` | `col_vals_within_spec(spec="ipv4"/"ipv6")` |
 | `const` | `~~pointblank.Validate.col_vals_eq()` |
 | `required` (array of field names) | `~~pointblank.Validate.col_vals_not_null()` |
