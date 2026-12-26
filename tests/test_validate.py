@@ -6064,6 +6064,15 @@ def test_col_schema_match_step_report_without_polars(monkeypatch) -> None:
     assert validation.all_passed()
     assert validation.get_step_report(1) is not None
 
+    # (a column without a match has no index, and the others are still shown as integers)
+    validation = Validate(data=df).col_schema_match(Schema(columns=["a", "b"])).interrogate()
+    report_df = validation.get_step_report(-99)
+
+    assert str(report_df["index_target"].dtype) == "Int64"
+    assert str(report_df["index_exp"].dtype) == "Int64"
+    assert report_df["index_exp"].tolist() == [1, 2]
+    assert report_df["index_target"].isna().tolist() == [False, True]
+
 
 def test_col_vals_expr_display_text_formatting() -> None:
     """Test that `col_vals_expr()` step reports don't show 'IN COLUMN None' text."""
