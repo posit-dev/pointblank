@@ -3013,7 +3013,10 @@ def _categorical_column(categories: str, tbl_type: str):
         return pl.DataFrame({"c": pl.Series(values, dtype=pl.Enum(values))})
     if tbl_type == "pandas":
         return pd.DataFrame({"c": pd.Categorical(values)})
-    return pa.table({"c": pa.array(values).dictionary_encode()})
+    column = pa.array(values).dictionary_encode()
+    if tbl_type == "pandas_pyarrow":
+        return pd.DataFrame({"c": pd.Series(column, dtype=pd.ArrowDtype(column.type))})
+    return pa.table({"c": column})
 
 
 @pytest.mark.parametrize(
@@ -3022,8 +3025,10 @@ def _categorical_column(categories: str, tbl_type: str):
         ("strings", "polars"),
         ("strings", "polars_enum"),
         ("strings", "pandas"),
+        ("strings", "pandas_pyarrow"),
         ("strings", "pyarrow"),
         ("numbers", "pandas"),
+        ("numbers", "pandas_pyarrow"),
         ("numbers", "pyarrow"),
     ],
 )

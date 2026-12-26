@@ -1874,16 +1874,23 @@ def _check_set_comparable(nw_tbl: Any, column: str, set_values: Any) -> None:
 def _categories_kind(nw_tbl: Any, column: str) -> str | None:
     """Classify the categories of a categorical column as numeric or string (`None` if other)."""
     native = nw_tbl.to_native()
-    if nw_tbl.implementation.is_pandas_like():
-        # (pandas string categories have an object or a string dtype, both of kind "O")
-        dtype_kind = getattr(native[column].dtype.categories.dtype, "kind", None)
-        if dtype_kind in ("i", "u", "f"):
-            return "numeric"
-        return "string" if dtype_kind in ("O", "U") else None
+    arrow_type = None
     if nw_tbl.implementation.is_pyarrow():
+        arrow_type = native.schema.field(column).type
+    elif nw_tbl.implementation.is_pandas_like():
+        dtype = native[column].dtype
+        # (a PyArrow-backed column has a dictionary type instead of categories)
+        arrow_type = getattr(dtype, "pyarrow_dtype", None)
+        if arrow_type is None:
+            # (pandas string categories have an object or a string dtype, both of kind "O")
+            dtype_kind = getattr(dtype.categories.dtype, "kind", None)
+            if dtype_kind in ("i", "u", "f"):
+                return "numeric"
+            return "string" if dtype_kind in ("O", "U") else None
+    if arrow_type is not None:
         import pyarrow as pa
 
-        value_type = native.schema.field(column).type.value_type
+        value_type = arrow_type.value_type
         if pa.types.is_integer(value_type) or pa.types.is_floating(value_type):
             return "numeric"
         if pa.types.is_string(value_type) or pa.types.is_large_string(value_type):
