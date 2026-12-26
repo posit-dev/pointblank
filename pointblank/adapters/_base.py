@@ -567,7 +567,16 @@ class ContractImport:
         The dbt types became Pointblank types in the schema check, and each dbt test became a
         validation method call. The code runs as it is once `data` refers to a table.
         """
-        lines = ["import pointblank as pb", "", "validation = (", "    pb.Validate(data=data)"]
+        from pointblank.validate import _code_value_imports, _render_code_value
+
+        # Some values (such as `Decimal("2.5")`) need their own imports, which go first
+        imports = sorted(
+            set().union(
+                *(_code_value_imports(v) for c in self.constraints for v in c.kwargs.values())
+            )
+        )
+        lines = [*imports, *([""] if imports else []), "import pointblank as pb", ""]
+        lines += ["validation = (", "    pb.Validate(data=data)"]
 
         # Schema step
         schema_cols = _schema_columns(self.columns)
@@ -590,7 +599,9 @@ class ContractImport:
 
         # Constraint steps
         for constraint in self.constraints:
-            kwargs_str = ", ".join(f"{k}={v!r}" for k, v in constraint.kwargs.items())
+            kwargs_str = ", ".join(
+                f"{k}={_render_code_value(v)}" for k, v in constraint.kwargs.items()
+            )
             lines.append(f"    .{constraint.method}({kwargs_str})")
 
         lines.append(")")
@@ -1195,7 +1206,7 @@ def _is_keyword_name(name: Any) -> bool:
         isinstance(name, str)
         and name.isidentifier()
         and not keyword.iskeyword(name)
-        and name not in ("columns", "tbl")
+        and name not in ("self", "columns", "tbl")
     )
 
 
