@@ -4,7 +4,7 @@ Measure how much the numeric values changed between aligned rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2351-L2462)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2352-L2463)
 
 ```python
 Comparison.numeric_summary()
