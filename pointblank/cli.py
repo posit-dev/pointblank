@@ -408,7 +408,7 @@ def _rich_print_gt_table(
             if preview_info and "source_type" in preview_info and "table_type" in preview_info:
                 source_type = preview_info["source_type"]
                 table_type = preview_info["table_type"]
-                table_title = f"Data Preview / {source_type} / {table_type}"
+                table_title = f"Data Preview / {escape(source_type)} / {table_type}"
 
                 # Add dimensions subtitle in gray if available
                 total_rows = preview_info.get("total_rows")
@@ -476,7 +476,7 @@ def _rich_print_gt_table(
                 )
                 console.print("[dim]Use --columns to specify which columns to display.[/dim]")
                 console.print(
-                    f"[dim]Full column list: {', '.join(columns[:5])}...{', '.join(columns[-5:])}[/dim]\n"
+                    f"[dim]Full column list: {escape(', '.join(columns[:5]))}...{escape(', '.join(columns[-5:]))}[/dim]\n"
                 )
             else:
                 display_columns = columns
@@ -683,7 +683,9 @@ def _rich_print_gt_table(
                     rich_table.add_row(*row)
                 except Exception as e:  # pragma: no cover
                     # If there's an issue with row data, show error
-                    rich_table.add_row(*[f"Error: {e}" for _ in columns])  # pragma: no cover
+                    rich_table.add_row(
+                        *[f"Error: {escape(str(e))}" for _ in columns]
+                    )  # pragma: no cover
                     break  # pragma: no cover
 
             # Show the table
@@ -742,7 +744,7 @@ def _rich_print_gt_table(
             )
 
     except Exception as e:  # pragma: no cover
-        console.print(f"[red]Error rendering table:[/red] {e}")
+        console.print(f"[red]Error rendering table:[/red] {escape(str(e))}")
         console.print(
             f"[dim]GT table type: {type(gt_table) if 'gt_table' in locals() else 'undefined'}[/dim]"
         )
@@ -1020,8 +1022,8 @@ def _display_validation_summary(validation: Any) -> None:
                     steps_table.add_row(
                         str(step.i),
                         step.assertion_type,
-                        str(step.column) if step.column else "—",
-                        values_str,
+                        escape(str(step.column)) if step.column else "—",
+                        escape(values_str),
                         units_str,
                         pass_str,
                         fail_str,
@@ -1035,8 +1037,6 @@ def _display_validation_summary(validation: Any) -> None:
                 console.print(steps_table)
 
                 # Say why each step that couldn't be evaluated was left out
-                from rich.markup import escape
-
                 for step in eval_error_steps:
                     reason = _step_note_text(step)
                     message = f"[red]✗ Step {step.i} couldn't be evaluated[/red]"
@@ -1089,10 +1089,12 @@ def _display_validation_summary(validation: Any) -> None:
             console.print("[yellow]Validation object does not contain validation results.[/yellow]")
 
     except Exception as e:  # pragma: no cover
-        console.print(f"[red]Error displaying validation summary:[/red] {e}")  # pragma: no cover
+        console.print(
+            f"[red]Error displaying validation summary:[/red] {escape(str(e))}"
+        )  # pragma: no cover
         import traceback  # pragma: no cover
 
-        console.print(f"[dim]{traceback.format_exc()}[/dim]")  # pragma: no cover
+        console.print(f"[dim]{escape(traceback.format_exc())}[/dim]")  # pragma: no cover
 
 
 @click.group(cls=OrderedGroup)
@@ -1168,7 +1170,7 @@ def info(data_source: str | None) -> None:
             info_table.add_column("Property", style="cyan", no_wrap=True)
             info_table.add_column("Value", style="green")
 
-            info_table.add_row("Source", data_source)
+            info_table.add_row("Source", escape(data_source))
             info_table.add_row("Table Type", tbl_type)
             info_table.add_row("Rows", f"{row_count:,}")
             info_table.add_row("Columns", f"{col_count:,}")
@@ -1177,7 +1179,7 @@ def info(data_source: str | None) -> None:
             console.print(info_table)
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -1284,7 +1286,7 @@ def preview(
                     f"[green]✓[/green] Loaded data source: {display_source} ({data_source})"
                 )
             else:
-                console.print(f"[green]✓[/green] Loaded data source: {data_source}")
+                console.print(f"[green]✓[/green] Loaded data source: {escape(data_source)}")
 
         # Parse columns if provided
         columns_list = None
@@ -1417,7 +1419,7 @@ def preview(
             # Save HTML to file
             html_content = gt_table.as_raw_html()
             Path(output_html).write_text(html_content, encoding="utf-8")
-            console.print(f"[green]✓[/green] HTML saved to: {output_html}")
+            console.print(f"[green]✓[/green] HTML saved to: {escape(output_html)}")
         else:
             # Display in terminal with preview context info
             preview_info = None
@@ -1439,7 +1441,7 @@ def preview(
             _rich_print_gt_table(gt_table, preview_info)
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -1525,7 +1527,7 @@ def scan(
                     f"[green]✓[/green] Loaded data source: {display_source} ({data_source})"
                 )
             else:
-                console.print(f"[green]✓[/green] Loaded data source: {data_source}")
+                console.print(f"[green]✓[/green] Loaded data source: {escape(data_source)}")
 
         # Parse columns if provided
         columns_list = None
@@ -1572,9 +1574,9 @@ def scan(
             try:
                 html_content = scan_result.as_raw_html()
                 Path(output_html).write_text(html_content, encoding="utf-8")
-                console.print(f"[green]✓[/green] Data scan report saved to: {output_html}")
+                console.print(f"[green]✓[/green] Data scan report saved to: {escape(output_html)}")
             except Exception as e:
-                console.print(f"[red]Error:[/red] Could not save HTML report: {e}")
+                console.print(f"[red]Error:[/red] Could not save HTML report: {escape(str(e))}")
                 sys.exit(1)
         else:
             # Display rich scan table in terminal
@@ -1593,10 +1595,10 @@ def scan(
                 )
 
             except Exception as e:
-                console.print(f"[yellow]Could not display scan summary: {e}[/yellow]")
+                console.print(f"[yellow]Could not display scan summary: {escape(str(e))}[/yellow]")
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -1666,7 +1668,7 @@ def missing(data_source: str | None, output_html: str | None) -> None:
                     f"[green]✓[/green] Loaded data source: {display_source} ({data_source})"
                 )
             else:
-                console.print(f"[green]✓[/green] Loaded data source: {data_source}")
+                console.print(f"[green]✓[/green] Loaded data source: {escape(data_source)}")
 
         # Generate missing values table
         with console.status("[bold green]Analyzing missing values..."):
@@ -1679,7 +1681,7 @@ def missing(data_source: str | None, output_html: str | None) -> None:
             # Save HTML to file
             html_content = gt_table.as_raw_html()
             Path(output_html).write_text(html_content, encoding="utf-8")
-            console.print(f"[green]✓[/green] Missing values report saved to: {output_html}")
+            console.print(f"[green]✓[/green] Missing values report saved to: {escape(output_html)}")
         else:
             # Display in terminal with special missing values formatting
             # Create enhanced context info for missing table display
@@ -1716,7 +1718,7 @@ def missing(data_source: str | None, output_html: str | None) -> None:
             _rich_print_missing_table_enhanced(gt_table, original_data, missing_info)
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -2083,7 +2085,7 @@ def validate(
                     f"[green]✓[/green] Loaded data source: {display_source} ({data_source})"
                 )
             else:
-                console.print(f"[green]✓[/green] Loaded data source: {data_source}")
+                console.print(f"[green]✓[/green] Loaded data source: {escape(data_source)}")
 
         # Build a single validation object with chained checks
         with console.status(f"[bold green]Running {len(checks_list)} validation check(s)..."):
@@ -2140,16 +2142,22 @@ def validate(
             else:
                 console.print(f"[green]✓[/green] {len(checks_list)} validations completed")
 
+        # The names in the results are the user's, so brackets in them (as in `weight [kg]`) aren't
+        # markup
+        shown_columns = [None if column is None else escape(column) for column in mapped_columns]
+        shown_sets = [None if set_val is None else escape(set_val) for set_val in mapped_sets]
+        shown_source = escape(data_source)
+
         # Display results based on whether we have single or multiple checks
         if len(checks_list) == 1:
             # Single check: use current display format
             _display_validation_result(
                 validation,
                 checks_list,
-                mapped_columns,
-                mapped_sets,
+                shown_columns,
+                shown_sets,
                 mapped_values,
-                data_source,
+                shown_source,
                 0,
                 1,
                 show_extract,
@@ -2164,10 +2172,10 @@ def validate(
                 _display_validation_result(
                     validation,
                     checks_list,
-                    mapped_columns,
-                    mapped_sets,
+                    shown_columns,
+                    shown_sets,
                     mapped_values,
-                    data_source,
+                    shown_source,
                     i,
                     len(checks_list),
                     show_extract,
@@ -2207,10 +2215,10 @@ def validate(
             console.print()
             console.print("[bold bright_yellow]Examples:[/bold bright_yellow]")
             console.print(
-                f"  [bright_blue]pb validate {data_source} --check rows-complete[/bright_blue]"
+                f"  [bright_blue]pb validate {shown_source} --check rows-complete[/bright_blue]"
             )
             console.print(
-                f"  [bright_blue]pb validate {data_source} --check col-vals-not-null --column price[/bright_blue]"
+                f"  [bright_blue]pb validate {shown_source} --check col-vals-not-null --column price[/bright_blue]"
             )
 
         # Exit with appropriate code if requested
@@ -2220,7 +2228,7 @@ def validate(
             sys.exit(1)
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -2375,7 +2383,7 @@ def _rich_print_comparison(cmp: Any, limit: int) -> None:
     }
 
     if cmp.mode == "keyed":
-        alignment = "aligned by key " + ", ".join(cmp.keys)
+        alignment = "aligned by key " + escape(", ".join(cmp.keys))
     elif cmp.mode == "multiset":
         alignment = "compared as multisets of rows"
     else:
@@ -2447,7 +2455,7 @@ def _rich_print_comparison(cmp: Any, limit: int) -> None:
         schema_tbl.add_column("Column")
         schema_tbl.add_column("Difference")
         for col, what in schema_rows:
-            schema_tbl.add_row(escape(col), what)
+            schema_tbl.add_row(escape(col), escape(what))
         console.print(schema_tbl)
 
     # Per-column mismatches
@@ -2473,7 +2481,7 @@ def _rich_print_comparison(cmp: Any, limit: int) -> None:
         frame = cmp._fetch("changed", limit)
         _compare_section(_compare_sample_title("Changed rows", len(frame), cmp.n_changed))
         changed_tbl = Table(box=None)
-        changed_tbl.add_column(", ".join(key_cols))
+        changed_tbl.add_column(escape(", ".join(key_cols)))
         changed_tbl.add_column("Column")
         changed_tbl.add_column("Source")
         changed_tbl.add_column("Target", style="yellow")
@@ -2687,19 +2695,19 @@ def compare(
             html_content = cmp.get_tabular_report(limit=limit).as_raw_html()
             Path(output_html).write_text(html_content, encoding="utf-8")
             if output_format == "text":
-                console.print(f"[green]✓[/green] HTML report saved to: {output_html}")
+                console.print(f"[green]✓[/green] HTML report saved to: {escape(output_html)}")
 
         if output_json:
             Path(output_json).write_text(
                 cmp.to_json(samples=not no_samples, limit=limit), encoding="utf-8"
             )
             if output_format == "text":
-                console.print(f"[green]✓[/green] JSON results saved to: {output_json}")
+                console.print(f"[green]✓[/green] JSON results saved to: {escape(output_json)}")
 
     except click.ClickException:
         raise
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(2)
 
     if exit_code and not cmp.identical:
@@ -2833,7 +2841,7 @@ def _rich_print_missing_table_enhanced(
                 total_columns = missing_info.get("total_columns")
 
             # Create enhanced title matching the scan table format
-            title_text = f"Missing Values / {source_type} / {table_type}"
+            title_text = f"Missing Values / {escape(source_type)} / {table_type}"
 
             # Add dimensions subtitle in gray if available
             if total_rows is not None and total_columns is not None:
@@ -2847,7 +2855,7 @@ def _rich_print_missing_table_enhanced(
                 elif hasattr(df, "schema"):
                     columns = list(df.schema.names)
             except Exception as e:
-                console.print(f"[red]Error getting columns:[/red] {e}")
+                console.print(f"[red]Error getting columns:[/red] {escape(str(e))}")
                 columns = []
 
             if not columns:
@@ -2862,7 +2870,7 @@ def _rich_print_missing_table_enhanced(
                         original_columns = list(original_data.columns)
                         column_types = _get_column_dtypes(original_data, original_columns)
                 except Exception as e:
-                    console.print(f"[red]Error getting column types:[/red] {e}")
+                    console.print(f"[red]Error getting column types:[/red] {escape(str(e))}")
                     pass  # Use empty dict as fallback
 
             # Add columns to Rich table with special formatting for missing values table
@@ -2964,11 +2972,11 @@ def _rich_print_missing_table_enhanced(
                         rows.append(formatted_row)
 
                     except Exception as e:
-                        console.print(f"[red]Error processing row {i}:[/red] {e}")
+                        console.print(f"[red]Error processing row {i}:[/red] {escape(str(e))}")
                         continue
 
             except Exception as e:
-                console.print(f"[red]Error extracting data:[/red] {e}")
+                console.print(f"[red]Error extracting data:[/red] {escape(str(e))}")
                 rows = [["Error extracting data", "?", *["" for _ in sector_columns]]]
 
             # Add rows to Rich table
@@ -2976,7 +2984,7 @@ def _rich_print_missing_table_enhanced(
                 try:
                     rich_table.add_row(*row)
                 except Exception as e:
-                    console.print(f"[red]Error adding row:[/red] {e}")
+                    console.print(f"[red]Error adding row:[/red] {escape(str(e))}")
                     break
 
             # Print the Rich table (without title since we already printed it)
@@ -2994,7 +3002,7 @@ def _rich_print_missing_table_enhanced(
             _rich_print_gt_table(gt_table)
 
     except Exception as e:
-        console.print(f"[red]Error rendering missing values table:[/red] {e}")
+        console.print(f"[red]Error rendering missing values table:[/red] {escape(str(e))}")
         # Fallback to regular table display
         _rich_print_gt_table(gt_table)
 
@@ -3036,7 +3044,7 @@ def _rich_print_scan_table(
 
         # Create main scan table with missing data table styling
         # Create a comprehensive title with data source, source type, and table type
-        title_text = f"Column Summary / {source_type} / {table_type}"
+        title_text = f"Column Summary / {escape(source_type)} / {table_type}"
 
         # Add dimensions subtitle in gray if available
         if total_rows is not None and total_columns is not None:
@@ -3094,7 +3102,7 @@ def _rich_print_scan_table(
                 data_type = type_match.group(1)
                 # Convert to compact format using the existing function
                 compact_type = _format_dtype_compact(data_type)
-                data_type = compact_type
+                data_type = escape(compact_type)
             else:
                 data_type = "unknown"
 
@@ -3261,8 +3269,8 @@ def _rich_print_scan_table(
 
     except Exception as e:
         # Fallback to simple message if table creation fails
-        console.print(f"[yellow]Scan results available for {data_source}[/yellow]")
-        console.print(f"[red]Error displaying table: {str(e)}[/red]")
+        console.print(f"[yellow]Scan results available for {escape(data_source)}[/yellow]")
+        console.print(f"[red]Error displaying table: {escape(str(e))}[/red]")
 
 
 def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
@@ -3301,7 +3309,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
                     pass
 
             # Create enhanced title matching the scan table format
-            title_text = f"Missing Values / {source_type} / {table_type}"
+            title_text = f"Missing Values / {escape(source_type)} / {table_type}"
 
             # Add dimensions subtitle in gray if available
             if total_rows is not None and total_columns is not None:
@@ -3325,7 +3333,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
                 elif hasattr(df, "schema"):
                     columns = list(df.schema.names)
             except Exception as e:
-                console.print(f"[red]Error getting columns:[/red] {e}")
+                console.print(f"[red]Error getting columns:[/red] {escape(str(e))}")
                 columns = []
 
             if not columns:
@@ -3340,7 +3348,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
                         original_columns = list(original_data.columns)
                         column_types = _get_column_dtypes(original_data, original_columns)
                 except Exception as e:
-                    console.print(f"[red]Error getting column types:[/red] {e}")
+                    console.print(f"[red]Error getting column types:[/red] {escape(str(e))}")
                     pass  # Use empty dict as fallback
 
             # Add columns to Rich table with special formatting for missing values table
@@ -3405,11 +3413,11 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
                         rows.append(formatted_row)
 
                     except Exception as e:
-                        console.print(f"[red]Error processing row {i}:[/red] {e}")
+                        console.print(f"[red]Error processing row {i}:[/red] {escape(str(e))}")
                         continue
 
             except Exception as e:
-                console.print(f"[red]Error extracting data:[/red] {e}")
+                console.print(f"[red]Error extracting data:[/red] {escape(str(e))}")
                 rows = [["Error extracting data", "?", *["" for _ in sector_columns]]]
 
             # Add rows to Rich table
@@ -3417,7 +3425,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
                 try:
                     rich_table.add_row(*row)
                 except Exception as e:
-                    console.print(f"[red]Error adding row:[/red] {e}")
+                    console.print(f"[red]Error adding row:[/red] {escape(str(e))}")
                     break
 
             # Show the table with custom spanner header if we have sector columns
@@ -3461,7 +3469,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
             _rich_print_gt_table(gt_table)
 
     except Exception as e:
-        console.print(f"[red]Error rendering missing values table:[/red] {e}")
+        console.print(f"[red]Error rendering missing values table:[/red] {escape(str(e))}")
         # Fallback to regular table display
         _rich_print_gt_table(gt_table)
 
@@ -4060,11 +4068,13 @@ def _show_extract_for_multi_check(
 
                         rows_saved = len(write_rows) if hasattr(write_rows, "__len__") else limit
                         console.print(
-                            f"[green]✓[/green] Failing rows saved to folder: {output_folder}"
+                            f"[green]✓[/green] Failing rows saved to folder: {escape(str(output_folder))}"
                         )
                         console.print(f"[dim]  - {filename}: {rows_saved} rows[/dim]")
                     except Exception as e:
-                        console.print(f"[yellow]Warning: Could not save failing rows: {e}[/yellow]")
+                        console.print(
+                            f"[yellow]Warning: Could not save failing rows: {escape(str(e))}[/yellow]"
+                        )
             else:
                 if show_extract:
                     console.print("[yellow]No failing rows could be extracted[/yellow]")
@@ -4072,9 +4082,11 @@ def _show_extract_for_multi_check(
                     console.print("[yellow]No failing rows could be extracted to save[/yellow]")
         except Exception as e:
             if show_extract:
-                console.print(f"[yellow]Could not extract failing rows: {e}[/yellow]")
+                console.print(f"[yellow]Could not extract failing rows: {escape(str(e))}[/yellow]")
             if write_extract:
-                console.print(f"[yellow]Could not extract failing rows to save: {e}[/yellow]")
+                console.print(
+                    f"[yellow]Could not extract failing rows to save: {escape(str(e))}[/yellow]"
+                )
 
 
 def _show_extract_and_summary(
@@ -4205,12 +4217,12 @@ def _show_extract_and_summary(
                                 len(write_rows) if hasattr(write_rows, "__len__") else limit
                             )
                             console.print(
-                                f"[green]✓[/green] Failing rows saved to folder: {output_folder}"
+                                f"[green]✓[/green] Failing rows saved to folder: {escape(str(output_folder))}"
                             )
                             console.print(f"[dim]  - {filename}: {rows_saved} rows[/dim]")
                         except Exception as e:
                             console.print(
-                                f"[yellow]Warning: Could not save failing rows: {e}[/yellow]"
+                                f"[yellow]Warning: Could not save failing rows: {escape(str(e))}[/yellow]"
                             )
                 else:
                     if show_extract:
@@ -4219,9 +4231,13 @@ def _show_extract_and_summary(
                         console.print("[yellow]No failing rows could be extracted to save[/yellow]")
             except Exception as e:
                 if show_extract:
-                    console.print(f"[yellow]Could not extract failing rows: {e}[/yellow]")
+                    console.print(
+                        f"[yellow]Could not extract failing rows: {escape(str(e))}[/yellow]"
+                    )
                 if write_extract:
-                    console.print(f"[yellow]Could not extract failing rows to save: {e}[/yellow]")
+                    console.print(
+                        f"[yellow]Could not extract failing rows to save: {escape(str(e))}[/yellow]"
+                    )
 
     # Summary message
     console.print()
@@ -4338,7 +4354,7 @@ def make_template(output_file: str | None, overwrite: bool) -> None:
 
     if not is_yaml_file and not is_python_file:
         console.print(
-            f"[yellow]Warning:[/yellow] Unknown file extension '{file_extension}'. "
+            f"[yellow]Warning:[/yellow] Unknown file extension '{escape(file_extension)}'. "
             "Creating Python template by default. Use .py, .yaml, or .yml extensions for specific template types."
         )
         is_python_file = True
@@ -4439,11 +4455,11 @@ steps:
 """
 
         file_path.write_text(example_yaml, encoding="utf-8")
-        console.print(f"[green]✓[/green] YAML validation template created: {output_file}")
+        console.print(f"[green]✓[/green] YAML validation template created: {escape(output_file)}")
         console.print("\nEdit the template to add your data source and validation rules, then run:")
-        console.print(f"[cyan]pb run {output_file}[/cyan]")
+        console.print(f"[cyan]pb run {escape(output_file)}[/cyan]")
         console.print(
-            f"[cyan]pb run {output_file} --data your_data.csv[/cyan]  [dim]# Override data source[/dim]"
+            f"[cyan]pb run {escape(output_file)} --data your_data.csv[/cyan]  [dim]# Override data source[/dim]"
         )
 
     else:
@@ -4502,13 +4518,13 @@ validation = (
 '''
 
         file_path.write_text(example_script, encoding="utf-8")
-        console.print(f"[green]✓[/green] Python validation template created: {output_file}")
+        console.print(f"[green]✓[/green] Python validation template created: {escape(output_file)}")
         console.print(
             "\nEdit the template to add your data loading and validation rules, then run:"
         )
-        console.print(f"[cyan]pb run {output_file}[/cyan]")
+        console.print(f"[cyan]pb run {escape(output_file)}[/cyan]")
         console.print(
-            f"[cyan]pb run {output_file} --data your_data.csv[/cyan]  [dim]# Replace data source automatically[/dim]"
+            f"[cyan]pb run {escape(output_file)} --data your_data.csv[/cyan]  [dim]# Replace data source automatically[/dim]"
         )
 
 
@@ -4694,7 +4710,7 @@ def run(
 
             if not is_yaml_file and not is_python_file:
                 console.print(
-                    f"[red]Error:[/red] Unsupported file type '{file_extension}'. "
+                    f"[red]Error:[/red] Unsupported file type '{escape(file_extension)}'. "
                     "Only .py (Python scripts) and .yaml/.yml (YAML configs) are supported."
                 )
                 sys.exit(1)
@@ -4711,9 +4727,9 @@ def run(
         # Load optional data override if provided
         cli_data = None
         if data:
-            with console.status(f"[bold green]Loading data from {data}..."):
+            with console.status(f"[bold green]Loading data from {escape(data)}..."):
                 cli_data = _load_data_source(data)
-                console.print(f"[green]✓[/green] Loaded data override: {data}")
+                console.print(f"[green]✓[/green] Loaded data override: {escape(data)}")
 
         # Process based on file type
         validations: list[Any] = []
@@ -4779,7 +4795,7 @@ def run(
                     validations.append(validation)
 
                 except YAMLValidationError as e:
-                    console.print(f"[red]YAML validation error:[/red] {e}")
+                    console.print(f"[red]YAML validation error:[/red] {escape(str(e))}")
                     sys.exit(1)
 
         else:
@@ -4803,7 +4819,7 @@ def run(
                 try:
                     exec(script_content, namespace)
                 except Exception as e:
-                    console.print(f"[red]Error executing validation script:[/red] {e}")
+                    console.print(f"[red]Error executing validation script:[/red] {escape(str(e))}")
                     sys.exit(1)
 
                 # Look for validation objects in the namespace
@@ -4975,7 +4991,9 @@ def run(
                             console.print(
                                 f"\n[cyan]Step {step_num}:[/cyan] {step_info.assertion_type}"
                             )
-                            console.print(f"[yellow]Could not extract failing rows: {e}[/yellow]")
+                            console.print(
+                                f"[yellow]Could not extract failing rows: {escape(str(e))}[/yellow]"
+                            )
 
                 if write_extract:
                     try:
@@ -5040,12 +5058,12 @@ def run(
 
                             except Exception as e:
                                 console.print(
-                                    f"[yellow]Warning: Could not save failing rows from step {step_num}: {e}[/yellow]"
+                                    f"[yellow]Warning: Could not save failing rows from step {step_num}: {escape(str(e))}[/yellow]"
                                 )
 
                         if saved_files:
                             console.print(
-                                f"[green]✓[/green] Failing rows saved to folder: {output_folder}"
+                                f"[green]✓[/green] Failing rows saved to folder: {escape(str(output_folder))}"
                             )
                             for filename, row_count in saved_files:
                                 console.print(f"[dim]  - {filename}: {row_count} rows[/dim]")
@@ -5056,7 +5074,7 @@ def run(
 
                     except Exception as e:
                         console.print(
-                            f"[yellow]Warning: Could not save failing rows to CSV: {e}[/yellow]"
+                            f"[yellow]Warning: Could not save failing rows to CSV: {escape(str(e))}[/yellow]"
                         )
 
         # Save HTML and JSON outputs (combine multiple validations if needed); an output that
@@ -5082,9 +5100,9 @@ def run(
                     html_content = "\n".join(html_parts)
                     Path(output_html).write_text(html_content, encoding="utf-8")
 
-                console.print(f"[green]✓[/green] HTML report saved to: {output_html}")
+                console.print(f"[green]✓[/green] HTML report saved to: {escape(output_html)}")
             except Exception as e:
-                console.print(f"[red]Error:[/red] Could not save HTML report: {e}")
+                console.print(f"[red]Error:[/red] Could not save HTML report: {escape(str(e))}")
                 output_failed = True
 
         if output_json:
@@ -5108,9 +5126,9 @@ def run(
                         json.dumps(combined_report, indent=2), encoding="utf-8"
                     )
 
-                console.print(f"[green]✓[/green] JSON summary saved to: {output_json}")
+                console.print(f"[green]✓[/green] JSON summary saved to: {escape(output_json)}")
             except Exception as e:
-                console.print(f"[red]Error:[/red] Could not save JSON report: {e}")
+                console.print(f"[red]Error:[/red] Could not save JSON report: {escape(str(e))}")
                 output_failed = True
 
         if write_results:
@@ -5147,7 +5165,7 @@ def run(
             sys.exit(1)
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -5182,9 +5200,13 @@ def _write_run_results(validations: list[Any], directory: str) -> None:
                 k += 1
                 filename = f"{stem}_{k}"
         except Exception as e:
-            console.print(f"[yellow]Warning: Could not write the results of {name}: {e}[/yellow]")
+            console.print(
+                f"[yellow]Warning: Could not write the results of {name}: {escape(str(e))}[/yellow]"
+            )
             continue
-        console.print(f"[green]✓[/green] Results saved to: {Path(directory) / f'{filename}.json'}")
+        console.print(
+            f"[green]✓[/green] Results saved to: {escape(str(Path(directory) / f'{filename}.json'))}"
+        )
 
 
 # The colors of the statuses of runs and steps in the terminal (as in `pb run`)
@@ -5828,7 +5850,7 @@ def report(
             n = len(runs)
             console.print(
                 f"[green]✓[/green] HTML report on {n} run{'s' if n != 1 else ''} saved to: "
-                f"{output_html}",
+                f"{escape(output_html)}",
                 highlight=False,
             )
         elif mode == "wide":
@@ -6164,7 +6186,9 @@ def standard_apply(
                     path = path / f"{_file_stem(result.standard.name, 'standard')}.html"
                 path.parent.mkdir(parents=True, exist_ok=True)
                 result.get_tabular_report(lang=lang).write_html(str(path))
-                console.print(f"[green]✓[/green] HTML report saved to: {path}", highlight=False)
+                console.print(
+                    f"[green]✓[/green] HTML report saved to: {escape(str(path))}", highlight=False
+                )
 
         if write_results:
             for result in results:
@@ -6341,7 +6365,7 @@ def compose(
     try:
         config = hydra_compose(validation_file, overrides=override_list, config_dir=config_dir)
     except (YAMLValidationError, ImportError) as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
     click.echo(yaml.safe_dump(config, sort_keys=False), nl=False)
@@ -6368,15 +6392,15 @@ def _print_unified_diff(diff: str) -> None:
     """Print a unified diff with basic color coding."""
     for line in diff.splitlines():
         if line.startswith(("+++", "---")):
-            console.print(f"[bold]{line}[/bold]")
+            console.print(f"[bold]{escape(line)}[/bold]")
         elif line.startswith("@@"):
-            console.print(f"[cyan]{line}[/cyan]")
+            console.print(f"[cyan]{escape(line)}[/cyan]")
         elif line.startswith("+"):
-            console.print(f"[green]{line}[/green]")
+            console.print(f"[green]{escape(line)}[/green]")
         elif line.startswith("-"):
-            console.print(f"[red]{line}[/red]")
+            console.print(f"[red]{escape(line)}[/red]")
         else:
-            console.print(line)
+            console.print(escape(line))
 
 
 @cli.command(name="edit")
@@ -6436,7 +6460,7 @@ def edit(
     try:
         data = _load_data_source(data_source) if data_source else None
 
-        console.print(f"[dim]Editing {validation_file} with {model}...[/dim]")
+        console.print(f"[dim]Editing {escape(validation_file)} with {escape(model)}...[/dim]")
         edited = pb.EditValidation(
             validation=validation_file,
             instruction=instruction,
@@ -6468,12 +6492,12 @@ def edit(
             if not yes:
                 click.confirm(f"Write the revised plan to {output}?", abort=True)
             Path(output).write_text(edited.to_code(), encoding="utf-8")
-            console.print(f"[green]Wrote revised plan to {output}[/green]")
+            console.print(f"[green]Wrote revised plan to {escape(output)}[/green]")
 
     except click.exceptions.Abort:
         console.print("[yellow]Aborted; no file written.[/yellow]")
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -6613,7 +6637,7 @@ def pl(
             if pipe:
                 print(f"Using editor: {chosen_editor}", file=sys.stderr)
             else:
-                console.print(f"[dim]Using editor: {chosen_editor}[/dim]")
+                console.print(f"[dim]Using editor: {escape(chosen_editor)}[/dim]")
 
             # Interactive editor with custom editor
             if chosen_editor == "code":
@@ -6709,15 +6733,13 @@ def pl(
 
                     if result is None:
                         if pipe:
+                            print("Error: Could not find result variable", file=sys.stderr)
                             print(
-                                "[red]Error:[/red] Could not find result variable", file=sys.stderr
-                            )
-                            print(
-                                "[dim]Assign your final result to a variable like 'result', 'df', or 'data'[/dim]",
+                                "Assign your final result to a variable like 'result', 'df', or 'data'",
                                 file=sys.stderr,
                             )
                             print(
-                                "[dim]Or ensure your last line returns a DataFrame[/dim]",
+                                "Or ensure your last line returns a DataFrame",
                                 file=sys.stderr,
                             )
                         else:
@@ -6732,10 +6754,10 @@ def pl(
                 if not hasattr(result, "collect") and not hasattr(result, "columns"):
                     if pipe:
                         print(
-                            "[red]Error:[/red] Expression must return a Polars DataFrame or LazyFrame",
+                            "Error: Expression must return a Polars DataFrame or LazyFrame",
                             file=sys.stderr,
                         )
-                        print(f"[dim]Got: {type(result)}[/dim]", file=sys.stderr)
+                        print(f"Got: {type(result)}", file=sys.stderr)
                     else:
                         console.print(
                             "[red]Error:[/red] Expression must return a Polars DataFrame or LazyFrame"
@@ -6758,7 +6780,7 @@ def pl(
                         print(f"Expression provided: {query_code}", file=sys.stderr)
                 else:
                     # Normal error handling when not piping
-                    console.print(f"[red]Error executing Polars expression:[/red] {e}")
+                    console.print(f"[red]Error executing Polars expression:[/red] {escape(str(e))}")
                     console.print()
 
                     # Create a panel with the expression(s) for better readability
@@ -6766,7 +6788,7 @@ def pl(
                         # Multi-line expression
                         console.print(
                             Panel(
-                                query_code,
+                                escape(query_code),
                                 title="Expression(s) provided",
                                 border_style="red",
                                 expand=False,
@@ -6777,7 +6799,7 @@ def pl(
                         # Single line expression
                         console.print(
                             Panel(
-                                query_code,
+                                escape(query_code),
                                 title="Expression provided",
                                 border_style="red",
                                 expand=False,
@@ -6808,7 +6830,7 @@ def pl(
             console.print("Use 'pb validate' with a data file for now")
 
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -6827,7 +6849,7 @@ def _handle_pl_preview(result: Any, head: int, tail: int, output_html: str | Non
         if output_html:
             html_content = gt_table.as_raw_html()
             Path(output_html).write_text(html_content, encoding="utf-8")
-            console.print(f"[green]✓[/green] HTML saved to: {output_html}")
+            console.print(f"[green]✓[/green] HTML saved to: {escape(output_html)}")
         else:
             # Get metadata for enhanced preview
             try:
@@ -6851,7 +6873,7 @@ def _handle_pl_preview(result: Any, head: int, tail: int, output_html: str | Non
                 _rich_print_gt_table(gt_table)
 
     except Exception as e:
-        console.print(f"[red]Error creating preview:[/red] {e}")
+        console.print(f"[red]Error creating preview:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -6863,7 +6885,7 @@ def _handle_pl_scan(result: Any, expression: str, output_html: str | None) -> No
         if output_html:
             html_content = scan_result.as_raw_html()
             Path(output_html).write_text(html_content, encoding="utf-8")
-            console.print(f"[green]✓[/green] Data scan report saved to: {output_html}")
+            console.print(f"[green]✓[/green] Data scan report saved to: {escape(output_html)}")
         else:
             # Get metadata for enhanced scan display
             try:
@@ -6880,10 +6902,10 @@ def _handle_pl_scan(result: Any, expression: str, output_html: str | None) -> No
                     total_columns,
                 )
             except Exception as e:
-                console.print(f"[yellow]Could not display scan summary: {e}[/yellow]")
+                console.print(f"[yellow]Could not display scan summary: {escape(str(e))}[/yellow]")
 
     except Exception as e:
-        console.print(f"[red]Error creating scan:[/red] {e}")
+        console.print(f"[red]Error creating scan:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -6895,12 +6917,12 @@ def _handle_pl_missing(result: Any, expression: str, output_html: str | None) ->
         if output_html:
             html_content = missing_table.as_raw_html()
             Path(output_html).write_text(html_content, encoding="utf-8")
-            console.print(f"[green]✓[/green] Missing values report saved to: {output_html}")
+            console.print(f"[green]✓[/green] Missing values report saved to: {escape(output_html)}")
         else:
             _rich_print_missing_table(missing_table, result)
 
     except Exception as e:
-        console.print(f"[red]Error creating missing values report:[/red] {e}")
+        console.print(f"[red]Error creating missing values report:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -6940,7 +6962,7 @@ def _handle_pl_info(result: Any, expression: str, output_html: str | None) -> No
             </body></html>
             """
             Path(output_html).write_text(html_content, encoding="utf-8")
-            console.print(f"[green]✓[/green] HTML info saved to: {output_html}")
+            console.print(f"[green]✓[/green] HTML info saved to: {escape(output_html)}")
         else:
             # Display info table
             from rich.box import SIMPLE_HEAD
@@ -6956,7 +6978,7 @@ def _handle_pl_info(result: Any, expression: str, output_html: str | None) -> No
             info_table.add_column("Property", style="cyan", no_wrap=True)
             info_table.add_column("Value", style="green")
 
-            info_table.add_row("Expression", expression)
+            info_table.add_row("Expression", escape(expression))
             # Capitalize "polars" to "Polars" for consistency with pb info command
             display_tbl_type = (
                 tbl_type.replace("polars", "Polars") if "polars" in tbl_type.lower() else tbl_type
@@ -6973,13 +6995,13 @@ def _handle_pl_info(result: Any, expression: str, output_html: str | None) -> No
                 console.print("\n[bold cyan]Column Details:[/bold cyan]")
                 for col in columns[:10]:  # Show first 10 columns
                     dtype = dtypes_dict.get(col, "?")
-                    console.print(f"  • {col}: [yellow]{dtype}[/yellow]")
+                    console.print(f"  • {escape(str(col))}: [yellow]{escape(dtype)}[/yellow]")
 
                 if len(columns) > 10:
                     console.print(f"  ... and {len(columns) - 10} more columns")
 
     except Exception as e:
-        console.print(f"[red]Error creating info:[/red] {e}")
+        console.print(f"[red]Error creating info:[/red] {escape(str(e))}")
         sys.exit(1)
 
 
@@ -7031,7 +7053,7 @@ def _handle_pl_pipe(result: Any, pipe_format: str) -> None:
         print(temp_path)
 
     except Exception as e:
-        print(f"[red]Error creating pipe output:[/red] {e}", file=sys.stderr)
+        print(f"Error creating pipe output: {e}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -7118,7 +7140,7 @@ def _edit_with_vscode() -> str | None:
         console.print("[red]Timeout:[/red] VS Code took too long to respond")
         return None
     except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error:[/red] Could not open VS Code: {e}")
+        console.print(f"[red]Error:[/red] Could not open VS Code: {escape(str(e))}")
         return None
     except FileNotFoundError:
         console.print("[red]Error:[/red] VS Code not found in PATH")
