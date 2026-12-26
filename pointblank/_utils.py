@@ -1048,6 +1048,7 @@ def _column_test_prep(
     # Check if the column is of the allowed types. Raise a TypeError if not.
     if allowed_types:
         dfn = _null_only_object_column_as_nulls(dfn=dfn, column=column, allowed_types=allowed_types)
+        _object_bool_column_as_boolean(dfn=dfn, column=column, allowed_types=allowed_types)
         _check_column_type(dfn=dfn, column=column, allowed_types=allowed_types)
 
     return dfn
@@ -1086,6 +1087,39 @@ def _null_only_object_column_as_nulls(
     return dfn.with_columns(
         nw.new_series(column, [None] * len(dfn), nw.Float64(), backend=dfn.implementation)
     )
+
+
+def _object_bool_column_as_boolean(
+    dfn: nw.DataFrame[Any] | nw.LazyFrame[Any],
+    column: str,
+    allowed_types: list[str],
+) -> None:
+    """
+    Refuse a pandas object column that holds booleans, as a boolean column is refused.
+
+    Narwhals reports an `object` column's type as `Object` whatever it holds, so the boolean check in
+    `_check_column_type()` never sees the booleans inside one. A column of flags read from a CSV or
+    built from a list with missing values is often such a column, and a comparison step would then
+    evaluate it while refusing the same values in a `bool` or `boolean` column.
+    """
+
+    if "bool" in allowed_types:
+        return
+
+    if is_narwhals_lazyframe(dfn) or not dfn.implementation.is_pandas():
+        return
+
+    native = dfn.to_native()
+    if str(native[column].dtype) != "object":
+        return
+
+    values = native[column].dropna()
+    if len(values) == 0:
+        return
+
+    # `numpy.bool_` is not a `bool` instance, and both reach an object column.
+    if all(type(value).__name__ in ("bool", "bool_") for value in values):
+        raise TypeError(f"Column '{column}' is a boolean.")
 
 
 def _column_subset_test_prep(
