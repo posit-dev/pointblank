@@ -2219,7 +2219,9 @@ def interrogate_within_spec(
     col_data: Any = nw_tbl.select(column).to_native()
 
     # Convert to list based on backend - type varies so use duck typing
-    if hasattr(col_data, "to_list"):  # pragma: no cover  # Polars
+    if nw_tbl.implementation.is_pyarrow():
+        col_list = col_data[column].to_pylist()
+    elif hasattr(col_data, "to_list"):  # pragma: no cover  # Polars
         col_list = col_data[column].to_list()  # type: ignore[index]
     elif hasattr(col_data, "tolist"):  # pragma: no cover  # Pandas
         col_list = col_data[column].tolist()  # type: ignore[index]
@@ -2280,6 +2282,12 @@ def interrogate_within_spec(
         import pandas as pd
 
         native_tbl["pb_is_good_2"] = pd.Series(is_valid_list, index=native_tbl.index)
+    elif nw_tbl.implementation.is_pyarrow():
+        import pyarrow as pa
+
+        native_tbl = native_tbl.append_column(
+            "pb_is_good_2", pa.array(is_valid_list, type=pa.bool_())
+        )
     else:
         raise NotImplementedError(
             f"Backend type not supported: {type(native_tbl)}"

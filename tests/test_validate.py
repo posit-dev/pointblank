@@ -11489,6 +11489,35 @@ def test_col_vals_within_spec_checksum_on_lazyframe() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "spec, valid, invalid",
+    [
+        ("isbn", "978-0-306-40615-7", "978-0-306-40615-8"),
+        ("isbn-10", "0-306-40615-2", "0-306-40615-3"),
+        ("isbn-13", "978-0-306-40615-7", "978-0-306-40615-8"),
+        ("vin", "1HGCM82633A004352", "1HGCM82633A004353"),
+        ("credit_card", "4111 1111 1111 1111", "4111 1111 1111 1112"),
+        ("iban[DE]", "DE89370400440532013000", "DE88370400440532013000"),
+        ("postal_code[US]", "90210", "9021"),
+    ],
+)
+@pytest.mark.parametrize("dictionary", [False, True])
+def test_col_vals_within_spec_checksum_on_pyarrow(spec, valid, invalid, dictionary) -> None:
+    column = pa.chunked_array([[valid, None], [invalid]], type=pa.string())
+    tbl = pa.table({"x": column.dictionary_encode() if dictionary else column})
+
+    validation = (
+        Validate(tbl)
+        .col_vals_within_spec(columns="x", spec=spec)
+        .col_vals_within_spec(columns="x", spec=spec, na_pass=True)
+        .interrogate()
+    )
+
+    assert validation.n_passed() == {1: 1, 2: 2}
+    assert validation.get_data_extracts(i=2, frame=True)["x"].to_pylist() == [invalid]
+    assert tbl.column_names == ["x"]
+
+
 def test_get_data_extracts_lazy_row_numbers() -> None:
     # Row numbers must follow the table's row order, not the sort order of its first column
     tbl = pl.DataFrame({"x": [5, 1, 4, 1, 3], "y": [10, 20, 30, 40, 50]})
