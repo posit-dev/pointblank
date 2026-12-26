@@ -2803,6 +2803,9 @@ def interrogate_missing_only_coded(
     dtype = nw_tbl.collect_schema()[column]
     min_val = _number_as_decimal(nw_tbl, column, min_val)
     max_val = _number_as_decimal(nw_tbl, column, max_val)
+    sentinels = _numbers_as_decimals(nw_tbl, column, sentinels)
+    if allowed:
+        allowed = _numbers_as_decimals(nw_tbl, column, allowed)
 
     good = None
 
