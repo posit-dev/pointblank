@@ -351,7 +351,8 @@ class TestJSONSchemaImport:
 
         assert result.constraints == []
         assert result.warnings == [
-            "Column 'image': JSON Schema format 'uri-reference' has no Pointblank equivalent — skipped."
+            "Column 'image': JSON Schema format 'uri-reference' has no "
+            "Pointblank equivalent — skipped."
         ]
 
     def test_import_from_file(self, json_schema_dict):
