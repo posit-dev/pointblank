@@ -347,9 +347,9 @@ def export_contract(
 
     What Gets Exported
     ------------------
-    The column types come from the contract's schema, and the name of the document from the contract's
-    name (or, for a `Validate` object, from its `tbl_name=`). Each built-in adapter translates these
-    checks:
+    The column types come from the contract's schema, and the name of the document (in every format
+    but Frictionless, which has no name) from the contract's name, or, for a `Validate` object, from
+    its `tbl_name=`. Each built-in adapter translates these checks:
 
     - **JSON Schema** (`"json_schema"`): a draft 2020-12 object schema whose `title` and
     `description` come from the contract. `~~pointblank.Validate.col_vals_not_null()` adds the
