@@ -457,6 +457,25 @@ def test_phone_validation_invalid():
 
 
 @pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+def test_phone_requires_seven_digits(frame):
+    """The phone spec enforces its documented "at least 7 digits" minimum."""
+    short = ["1234", "2024", "12-34", "123456"]
+    tbl = frame({"phone": short})
+
+    validation = (
+        Validate(data=tbl).col_vals_within_spec(columns="phone", spec="phone").interrogate()
+    )
+
+    assert validation.n_passed(i=1, scalar=True) == 0
+    assert validation.n_failed(i=1, scalar=True) == len(short)
+
+    ok = frame({"phone": ["1234567", "123-4567", "555-555-5555"]})
+    validation = Validate(data=ok).col_vals_within_spec(columns="phone", spec="phone").interrogate()
+    assert validation.n_passed(i=1, scalar=True) == 3
+    assert validation.n_failed(i=1, scalar=True) == 0
+
+
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
 def test_mac_validation_valid(frame):
     """Test valid MAC addresses."""
     tbl = frame({"mac": MAC_VALID})

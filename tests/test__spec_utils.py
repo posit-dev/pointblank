@@ -551,6 +551,26 @@ class TestCheckPhone:
         assert check_phone(["1" * 30 + "x"]) == [False]
         assert time.perf_counter() - start < 1
 
+    def test_fewer_than_seven_digits_rejected(self):
+        # The phone spec documents "at least 7 digits total"; values shorter than that
+        # (e.g. a 4-digit year, PIN or ID fragment) are not phone numbers.
+        assert check_phone(["1234", "2024", "12-34", "123456"]) == [False] * 4
+
+    def test_seven_digits_accepted(self):
+        assert check_phone(["1234567", "123-4567", "123 4567"]) == [True, True, True]
+
+    def test_documented_formats_still_valid(self):
+        valid = [
+            "+5-555-555-5555",
+            "5-555-555-5555",
+            "555-555-5555",
+            "(555)555-5555",
+            "+1 (555) 555 5555",
+            "555.123.4567",
+            "+1-555-123-4567",
+        ]
+        assert check_phone(valid) == [True] * len(valid)
+
 
 class TestCheckMac:
     def test_valid_mac(self):
