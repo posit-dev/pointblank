@@ -231,10 +231,7 @@ class DbtAdapter(ContractAdapter):
             dtype = _normalize_dbt_type(raw_type) if raw_type else None
             columns.append((col_name, dtype))
 
-            # dbt uses "tests" (legacy) or "data_tests" (v1.8+)
-            tests = col_def.get("data_tests") or col_def.get("tests") or []
-
-            for test in tests:
+            for test in _tests_to_run(col_def):
                 total_constraints += 1
 
                 if isinstance(test, str):
@@ -247,8 +244,7 @@ class DbtAdapter(ContractAdapter):
                     )
 
         # Model-level tests
-        model_tests = model_def.get("data_tests") or model_def.get("tests") or []
-        for test in model_tests:
+        for test in _tests_to_run(model_def):
             total_constraints += 1
             if isinstance(test, dict):
                 self._map_model_level_test(test, constraints, warnings)
@@ -443,6 +439,28 @@ class DbtAdapter(ContractAdapter):
         if model_tests:
             model["data_tests"] = model_tests
         return {"version": 2, "models": [model]}
+
+
+def _tests_to_run(definition: dict[str, Any]) -> list[Any]:
+    """The tests of a column or a model that dbt runs, each as its name or as `{name: settings}`."""
+    tests = []
+
+    # dbt uses "tests" (legacy) or "data_tests" (v1.8+)
+    for test in definition.get("data_tests") or definition.get("tests") or []:
+        # The name can also be in a `test_name:` key next to the settings
+        if isinstance(test, dict) and "test_name" in test:
+            test = {test["test_name"]: test}
+
+        settings = next(iter(test.values()), None) if isinstance(test, dict) else None
+        if isinstance(settings, dict):
+            config = settings.get("config")
+            enabled = config.get("enabled") if isinstance(config, dict) else None
+            if enabled is False or settings.get("enabled") is False:
+                continue
+
+        tests.append(test)
+
+    return tests
 
 
 def _test_settings(config: Any) -> tuple[dict[str, Any], Any]:
