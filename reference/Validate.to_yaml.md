@@ -4,7 +4,7 @@ Serialize this validation plan to a [yaml\_interrogate()](yaml_interrogate.md#po
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L29771-L29943)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L29782-L29957)
 
 ```python
 Validate.to_yaml(path=None)
@@ -44,7 +44,8 @@ through YAML.
 ## Notes On Fidelity
 
 As with [`to_code()`](Validate.to_code.md#pointblank.Validate.to_code), steps carrying non-serializable
-Python objects (`pre=` callables, `actions=`, callable `active=`, and the expressions of
+Python objects (`pre=` callables, `actions=`, `final_actions=`, callable `active=`, and the
+expressions of
 [col\_vals\_expr()](Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)/[conjointly()](Validate.conjointly.md#pointblank.Validate.conjointly)/[specially()](Validate.specially.md#pointblank.Validate.specially))
 cannot be represented in YAML; a placeholder is emitted and a warning is raised. The SQL
 condition of a [col\_vals\_sql()](Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql) step is written out exactly.

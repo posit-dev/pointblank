@@ -4,7 +4,7 @@ Render this validation plan as canonical Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L29580-L29769)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L29589-L29780)
 
 ```python
 Validate.to_code()
@@ -39,8 +39,8 @@ as editable code.
 ## Notes On Fidelity
 
 Most validation steps round-trip exactly. Steps that carry non-serializable Python
-objects, such as `pre=` preprocessing callables, `actions=`, callable `active=`
-conditions, or the expressions used by
+objects, such as `pre=` preprocessing callables, `actions=`, `final_actions=`, callable
+`active=` conditions, or the expressions used by
 [`col_vals_expr()`](Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr),
 [`conjointly()`](Validate.conjointly.md#pointblank.Validate.conjointly), and
 [`specially()`](Validate.specially.md#pointblank.Validate.specially), cannot be reproduced from memory. For
@@ -130,7 +130,7 @@ validation
 ```
 
 ```
-/tmp/ipykernel_18163/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
+/tmp/ipykernel_7513/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
 - Step 'col_vals_gt' has a `pre=` preprocessing callable that cannot be serialized; it was dropped from the generated plan.
   print(validation_pre.to_code())
 ```

@@ -4,7 +4,7 @@ Are column data decreasing by row?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12168-L12421)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12176-L12429)
 
 ```python
 Validate.col_vals_decreasing(

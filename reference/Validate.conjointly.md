@@ -4,7 +4,7 @@ Perform multiple row-wise validations for joint validity.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24925-L25195)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24933-L25203)
 
 ```python
 Validate.conjointly(

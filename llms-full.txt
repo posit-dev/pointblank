@@ -33377,8 +33377,8 @@ as editable code.
 ## Notes On Fidelity {.doc-notes-on-fidelity}
 
 Most validation steps round-trip exactly. Steps that carry non-serializable Python
-objects, such as `pre=` preprocessing callables, `actions=`, callable `active=`
-conditions, or the expressions used by
+objects, such as `pre=` preprocessing callables, `actions=`, `final_actions=`, callable
+`active=` conditions, or the expressions used by
 [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`),
 [`conjointly()`](`pointblank.Validate.conjointly`), and
 [`specially()`](`pointblank.Validate.specially`), cannot be reproduced from memory. For
@@ -33483,7 +33483,8 @@ through YAML.
 ## Notes On Fidelity {.doc-notes-on-fidelity}
 
 As with [`to_code()`](`pointblank.Validate.to_code`), steps carrying non-serializable
-Python objects (`pre=` callables, `actions=`, callable `active=`, and the expressions of
+Python objects (`pre=` callables, `actions=`, `final_actions=`, callable `active=`, and the
+expressions of
 `~~pointblank.Validate.col_vals_expr()`/`~~pointblank.Validate.conjointly()`/`specially()`)
 cannot be represented in YAML; a placeholder is emitted and a warning is raised. The SQL
 condition of a `~~pointblank.Validate.col_vals_sql()` step is written out exactly.
