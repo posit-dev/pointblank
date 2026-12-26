@@ -1226,6 +1226,7 @@ def _nested_table(tbl_type: str, values: list):
         ([[[1]], [[2], [3]], None], [[[1]], [[2], [4]], None]),
         ([{"x": 1}, None, {"x": 2}], [{"x": 1}, None, {"x": 3}]),
         ([[{"x": 1}], [], None], [[{"x": 2}], [], None]),
+        ([{"x": [1]}, None, {"x": [2, 3]}], [{"x": [1]}, None, {"x": [2, 4]}]),
     ],
 )
 def test_nested_columns(tbl_type, keys, values, changed):
@@ -1238,6 +1239,15 @@ def test_nested_columns(tbl_type, keys, values, changed):
     assert not other.identical
     assert other.n_changed == 1
     assert len(other.rows("changed")) == 1
+
+
+def test_nested_columns_with_nan_pandas():
+    # A list with a NaN isn't equal to an equal list (with another NaN) in Python
+    def make(last):
+        return pd.DataFrame({"id": [1, 2], "v": [[1.0, float("nan")], [last]]})
+
+    assert pb.compare(make(2.0), make(2.0), keys="id").identical
+    assert pb.compare(make(2.0), make(3.0), keys="id").n_changed == 1
 
 
 def test_null_type_column_pyarrow():
