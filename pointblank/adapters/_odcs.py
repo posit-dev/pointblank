@@ -521,12 +521,11 @@ class ODCSAdapter(ContractAdapter):
             if kwargs is not None:
                 _apply_step_to_odcs_properties(method, kwargs, prop_map, properties)
 
-        name = ""
-        if hasattr(validation, "_tbl_name") and validation._tbl_name:
-            name = validation._tbl_name
-
         return _odcs_document(
-            name=name or "validation", version=None, description=None, properties=properties
+            name=validation.tbl_name or "validation",
+            version=validation.version,
+            description=None,
+            properties=properties,
         )
 
 

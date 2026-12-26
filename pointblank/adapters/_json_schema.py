@@ -407,8 +407,8 @@ class JSONSchemaAdapter(ContractAdapter):
             "type": "object",
         }
 
-        if hasattr(validation, "_tbl_name") and validation._tbl_name:
-            schema_doc["title"] = validation._tbl_name
+        if validation.tbl_name:
+            schema_doc["title"] = validation.tbl_name
 
         properties: dict[str, Any] = {}
         required: list[str] = []

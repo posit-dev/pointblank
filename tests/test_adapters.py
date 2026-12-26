@@ -723,6 +723,26 @@ class TestExportContractAPI:
         with pytest.raises(ValueError, match="No adapter registered"):
             export_contract(pb.Contract(name="x"), format="made_up_format")
 
+    def test_export_from_validate_keeps_the_table_name(self, simple_df):
+        validation = pb.Validate(data=simple_df, tbl_name="users", version="2.1.0")
+        validation = validation.col_vals_not_null(columns="id")
+
+        assert export_contract(validation, format="json_schema")["title"] == "users"
+        assert validation.to_json_schema()["title"] == "users"
+        assert export_contract(validation, format="dbt")["models"][0]["name"] == "users"
+
+        odcs = export_contract(validation, format="odcs")
+        assert (odcs["id"], odcs["name"], odcs["version"]) == ("users", "users", "2.1.0")
+        assert odcs["schema"][0]["name"] == "users"
+
+    def test_export_from_validate_without_a_table_name(self, simple_df):
+        validation = pb.Validate(data=simple_df).col_vals_not_null(columns="id")
+
+        assert "title" not in export_contract(validation, format="json_schema")
+
+        odcs = export_contract(validation, format="odcs")
+        assert (odcs["id"], odcs["name"], odcs["version"]) == ("validation", "validation", "1.0.0")
+
 
 class TestRoundTrip:
     def test_json_schema_roundtrip(self):
