@@ -4,7 +4,7 @@ Return a structured, step-level list of the changes between the plans.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L575-L634)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L573-L623)
 
 ```python
 EditValidation.changed_steps()
@@ -16,8 +16,7 @@ reformatting. Each entry is a dict with an `"action"` of `"add"`, `"remove"`, or
 `"modify"`, a `"method"` name, and the relevant `"old"`/`"new"` step text. A step whose
 method stays the same but whose arguments change is reported as `"modify"`, and a step
 replaced by one with a different method is reported as a `"remove"` and an `"add"`.
-Unchanged steps aren't listed. If the arguments of [Validate()](Validate.md#pointblank.Validate) itself change (such as its
-`thresholds=`), that's the first record, with `"Validate"` as the `"method"`.
+Unchanged steps aren't listed.
 
 ## Returns
 
@@ -25,7 +24,7 @@ Unchanged steps aren't listed. If the arguments of [Validate()](Validate.md#poin
 
 * `list[dict]`
   - One record per changed step, in plan order. The list is empty when the plans have the
-    same steps and the same arguments of [Validate()](Validate.md#pointblank.Validate).
+    same steps.
 
 :::
 

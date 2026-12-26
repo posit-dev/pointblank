@@ -147,8 +147,7 @@ edited.changed_steps()
 ```
 
 Each record has an `"action"` of `"add"`, `"remove"`, or `"modify"`, the `"method"` involved, and the
-relevant `"old"`/`"new"` step text. A change in the arguments of [Validate()](../../reference/Validate.md#pointblank.Validate) itself, such as its
-`thresholds=`, is listed first, with `"Validate"` as the `"method"`.
+relevant `"old"`/`"new"` step text.
 
 ## As a Table
 

@@ -4,7 +4,7 @@ Execute the revised plan and return the resulting [Validate](Validate.md#pointbl
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L716-L814)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L702-L800)
 
 ```python
 EditValidation.accept(data=None)
