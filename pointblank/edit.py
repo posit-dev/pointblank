@@ -16,6 +16,8 @@ from pointblank._utils_ai import (
     _diff_plan_steps,
     _extract_chain_steps,
     _extract_code,
+    _extract_validate_call,
+    _is_same_code,
 )
 
 __all__ = [
@@ -580,13 +582,14 @@ class EditValidation:
         `"modify"`, a `"method"` name, and the relevant `"old"`/`"new"` step text. A step whose
         method stays the same but whose arguments change is reported as `"modify"`, and a step
         replaced by one with a different method is reported as a `"remove"` and an `"add"`.
-        Unchanged steps aren't listed.
+        Unchanged steps aren't listed. If the arguments of `Validate()` itself change (such as its
+        `thresholds=`), that's the first record, with `"Validate"` as the `"method"`.
 
         Returns
         -------
         list[dict]
             One record per changed step, in plan order. The list is empty when the plans have the
-            same steps.
+            same steps and the same arguments of `Validate()`.
 
         Examples
         --------
@@ -620,7 +623,15 @@ class EditValidation:
         """
         old_steps = _extract_chain_steps(self.original_code)
         new_steps = _extract_chain_steps(self.edited_code)
-        return _diff_plan_steps(old_steps, new_steps)
+        changes = _diff_plan_steps(old_steps, new_steps)
+
+        # The arguments of `Validate()` (such as `thresholds=`) count for all of the steps
+        old = _extract_validate_call(self.original_code)
+        new = _extract_validate_call(self.edited_code)
+        if old is not None and new is not None:
+            changes = _diff_plan_steps([old], [new]) + changes
+
+        return changes
 
     def review(self) -> Any:
         """
@@ -631,7 +642,8 @@ class EditValidation:
         review the change, then accept it. Each row is one record from
         [`changed_steps()`](`pointblank.EditValidation.changed_steps`), colored by the kind of
         change, and the instruction is shown as the subtitle. When nothing changed, the table has a
-        single "(no changes)" row.
+        single "(no changes)" row, or a "(no changes to the steps)" row if there's a difference
+        somewhere else in the code, which [`diff()`](`pointblank.EditValidation.diff`) shows.
 
         Returns
         -------
@@ -676,7 +688,9 @@ class EditValidation:
             for change in changes
         ]
         if not rows:
-            rows = [{"action": "(no changes)", "method": "", "before": "", "after": ""}]
+            same_code = _is_same_code(self.original_code, self.edited_code)
+            action = "(no changes)" if same_code else "(no changes to the steps)"
+            rows = [{"action": action, "method": "", "before": "", "after": ""}]
 
         data = _rows_to_dataframe(rows)
 

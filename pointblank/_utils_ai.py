@@ -1377,12 +1377,10 @@ def _chain_depth(node: Any) -> int:
     return depth
 
 
-def _extract_chain_steps(code: str) -> List[Dict[str, Any]]:
-    """Parse a plan's code into an ordered list of step descriptors.
+def _find_chain(code: str) -> List[Any]:
+    """Find a plan's `Validate(...)` call and the calls chained on it, in the order they're made.
 
-    Each descriptor is `{"method": str, "text": str, "kwargs": {name: source}}`. The terminal
-    `.interrogate()` call, if present, is omitted. Returns an empty list if the code cannot be
-    parsed or contains no `Validate(...)` chain.
+    Returns an empty list if the code cannot be parsed or contains no `Validate(...)` chain.
     """
     try:
         tree = _ast.parse(code)
@@ -1399,31 +1397,55 @@ def _extract_chain_steps(code: str) -> List[Dict[str, Any]]:
     if best is None:
         return []
 
-    calls: List[Any] = []
-    cur = best[1]
-    # Collect chained method calls, stopping before the base `Validate(...)` constructor
-    while (
-        isinstance(cur, _ast.Call)
-        and isinstance(cur.func, _ast.Attribute)
-        and isinstance(cur.func.value, _ast.Call)
+    calls: List[Any] = [best[1]]
+    while isinstance(calls[-1].func, _ast.Attribute) and isinstance(
+        calls[-1].func.value, _ast.Call
     ):
-        calls.append(cur)
-        cur = cur.func.value
+        calls.append(calls[-1].func.value)
     calls.reverse()
+    return calls
 
-    steps: List[Dict[str, Any]] = []
-    for call in calls:
-        method = call.func.attr
-        if method == "interrogate":
-            continue
-        args = [_ast.unparse(a) for a in call.args]
-        kwargs: Dict[str, Any] = {}
-        for kw in call.keywords:
-            if kw.arg is not None:
-                kwargs[kw.arg] = _ast.unparse(kw.value)
-        rendered = ", ".join(args + [f"{k}={v}" for k, v in kwargs.items()])
-        steps.append({"method": method, "text": f"{method}({rendered})", "kwargs": kwargs})
-    return steps
+
+def _describe_call(method: str, call: Any) -> Dict[str, Any]:
+    """Describe a call as `{"method": str, "text": str, "kwargs": {name: source}}`."""
+    rendered = [_ast.unparse(a) for a in call.args]
+    kwargs: Dict[str, Any] = {}
+    for kw in call.keywords:
+        value = _ast.unparse(kw.value)
+        if kw.arg is None:
+            rendered.append(f"**{value}")
+        else:
+            kwargs[kw.arg] = value
+            rendered.append(f"{kw.arg}={value}")
+    return {"method": method, "text": f"{method}({', '.join(rendered)})", "kwargs": kwargs}
+
+
+def _extract_chain_steps(code: str) -> List[Dict[str, Any]]:
+    """Parse a plan's code into an ordered list of step descriptors.
+
+    Each descriptor is `{"method": str, "text": str, "kwargs": {name: source}}`. The terminal
+    `.interrogate()` call, if present, is omitted. Returns an empty list if the code cannot be
+    parsed or contains no `Validate(...)` chain.
+    """
+    return [
+        _describe_call(call.func.attr, call)
+        for call in _find_chain(code)[1:]
+        if call.func.attr != "interrogate"
+    ]
+
+
+def _extract_validate_call(code: str) -> Optional[Dict[str, Any]]:
+    """Describe the `Validate(...)` call that a plan's steps are chained on (`None` if none)."""
+    chain = _find_chain(code)
+    return _describe_call("Validate", chain[0]) if chain else None
+
+
+def _is_same_code(code: str, other: str) -> bool:
+    """Whether two plans have the same code, other than its formatting and comments."""
+    try:
+        return _ast.dump(_ast.parse(code)) == _ast.dump(_ast.parse(other))
+    except SyntaxError:
+        return code == other
 
 
 def _diff_plan_steps(
@@ -1454,36 +1476,37 @@ def _diff_plan_steps(
                     {"action": "add", "method": new_steps[k]["method"], "new": new_texts[k]}
                 )
         else:  # "replace": pair same-method steps as modifications, leftovers as add/remove
-            old_block = list(range(i1, i2))
-            new_block = list(range(j1, j2))
-            used_new: set[int] = set()
-            for oi in list(old_block):
-                match = next(
-                    (
-                        nj
-                        for nj in new_block
-                        if nj not in used_new and new_steps[nj]["method"] == old_steps[oi]["method"]
-                    ),
-                    None,
-                )
-                if match is not None:
-                    used_new.add(match)
-                    old_block.remove(oi)
-                    changes.append(
-                        {
-                            "action": "modify",
-                            "method": old_steps[oi]["method"],
-                            "old": old_texts[oi],
-                            "new": new_texts[match],
-                        }
-                    )
-            for oi in old_block:
-                changes.append(
-                    {"action": "remove", "method": old_steps[oi]["method"], "old": old_texts[oi]}
-                )
-            for nj in new_block:
-                if nj not in used_new:
+            matches: Dict[int, int] = {}
+            for oi in range(i1, i2):
+                for nj in range(j1, j2):
+                    if (
+                        nj not in matches.values()
+                        and new_steps[nj]["method"] == old_steps[oi]["method"]
+                    ):
+                        matches[oi] = nj
+                        break
+            added = [nj for nj in range(j1, j2) if nj not in matches.values()]
+            for oi in range(i1, i2):
+                method = old_steps[oi]["method"]
+                if oi not in matches:
+                    changes.append({"action": "remove", "method": method, "old": old_texts[oi]})
+                    continue
+                # The steps that were added before this one go first
+                while added and added[0] < matches[oi]:
+                    nj = added.pop(0)
                     changes.append(
                         {"action": "add", "method": new_steps[nj]["method"], "new": new_texts[nj]}
                     )
+                changes.append(
+                    {
+                        "action": "modify",
+                        "method": method,
+                        "old": old_texts[oi],
+                        "new": new_texts[matches[oi]],
+                    }
+                )
+            for nj in added:
+                changes.append(
+                    {"action": "add", "method": new_steps[nj]["method"], "new": new_texts[nj]}
+                )
     return changes
