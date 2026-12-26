@@ -6743,6 +6743,16 @@ def test_specially_null_results_fail() -> None:
     assert validation.all_passed()
 
 
+@pytest.mark.parametrize(
+    "fn", [lambda t: pc.greater(t["a"], 1), lambda t: pa.array([True, False, True])]
+)
+def test_specially_pyarrow_array_is_not_a_table(fn) -> None:
+    tbl = pa.table({"a": [5.0, 0.0, None]})
+
+    with pytest.raises(TypeError, match="not a DataFrame or a list of booleans"):
+        Validate(data=tbl).specially(expr=fn).interrogate()
+
+
 def test_specially_advanced_validation() -> None:
     tbl = pl.DataFrame({"a": [5, 7, 1, 3, 9, 4], "b": [6, 3, 0, 5, 8, 2]})
 
