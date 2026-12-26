@@ -27873,9 +27873,10 @@ class Validate:
                         # grouping only. Casting to string first avoids type mismatch errors
                         # on backends like PySpark where fill_null requires matching types.
                         # Struct and list values can't be cast to strings, so their JSON text is used,
-                        # and bytes (which may not be valid UTF-8) are used as hex, from a binary
-                        # column, a column of an extension type, or a pandas `object` column (the
-                        # extract is collected for that, as it only has a few rows)
+                        # and so is the text of durations (Polars can't cast them), while bytes
+                        # (which may not be valid UTF-8) are used as hex, from a binary column, a
+                        # column of an extension type, or a pandas `object` column (the extract is
+                        # collected for that, as it only has a few rows)
                         extract_schema = validation_extract_nw.collect_schema()
                         pandas_like = validation_extract_nw.implementation.is_pandas_like()
                         other_type = nw.Object if pandas_like else nw.Unknown
@@ -27883,14 +27884,14 @@ class Validate:
                             c
                             for c in column_names
                             if extract_schema[c].is_nested()
-                            or isinstance(extract_schema[c], (nw.Binary, other_type))
+                            or isinstance(extract_schema[c], (nw.Binary, nw.Duration, other_type))
                         ]
                         text_names = {c: f"__pb_text_{c}__" for c in nested_names}
                         if nested_names:
                             if is_narwhals_lazyframe(validation_extract_nw):
                                 validation_extract_nw = _collect_extract(validation_extract_nw)
                             nested_text = _nested_columns_as_text(
-                                validation_extract_nw.select(nested_names)
+                                validation_extract_nw.select(nested_names), also=(nw.Duration,)
                             )
                             validation_extract_nw = validation_extract_nw.with_columns(
                                 *[nested_text[c].alias(text_names[c]) for c in nested_names]
