@@ -1049,6 +1049,7 @@ def _column_test_prep(
     if allowed_types:
         dfn = _null_only_object_column_as_nulls(dfn=dfn, column=column, allowed_types=allowed_types)
         _object_bool_column_as_boolean(dfn=dfn, column=column, allowed_types=allowed_types)
+        _object_non_str_column_refused(dfn=dfn, column=column, allowed_types=allowed_types)
         _check_column_type(dfn=dfn, column=column, allowed_types=allowed_types)
 
     return dfn
@@ -1120,6 +1121,40 @@ def _object_bool_column_as_boolean(
     # `numpy.bool_` is not a `bool` instance, and both reach an object column.
     if all(type(value).__name__ in ("bool", "bool_") for value in values):
         raise TypeError(f"Column '{column}' is a boolean.")
+
+
+def _object_non_str_column_refused(
+    dfn: nw.DataFrame[Any] | nw.LazyFrame[Any],
+    column: str,
+    allowed_types: list[str],
+) -> None:
+    """
+    Refuse a pandas object column without a string in it, for a step that only takes strings.
+
+    Narwhals reports an `object` column's type as `Object` whatever it holds, so the string check in
+    `_check_column_type()` never sees the values inside one. A string step then reaches pandas'
+    `.str` accessor on a column of numbers or dates, which raises an `AttributeError` from pandas
+    rather than the evaluation error every other unsupported column type gets.
+    """
+
+    if set(allowed_types) != {"str"}:
+        return
+
+    if is_narwhals_lazyframe(dfn) or not dfn.implementation.is_pandas():
+        return
+
+    native = dfn.to_native()
+    if str(native[column].dtype) != "object":
+        return
+
+    values = native[column].dropna()
+    if len(values) == 0:
+        return
+
+    # pandas tolerates an object column that mixes strings with other values, so only a column
+    # with no string at all is refused.
+    if not any(isinstance(value, str) for value in values):
+        raise TypeError(f"Column '{column}' is not a string.")
 
 
 def _column_subset_test_prep(
