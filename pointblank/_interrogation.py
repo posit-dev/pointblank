@@ -3097,6 +3097,12 @@ def _with_previous_value(
     existing = nw_tbl.collect_schema().names()
     temp_columns = []
 
+    # The rows of a filtered pandas table keep their index, and pandas then can't put the shifted
+    # values of a nullable integer column back in place, so the default index is used here
+    index = nw.maybe_get_index(nw_tbl)
+    if index is not None:
+        nw_tbl = nw.maybe_reset_index(nw_tbl)
+
     if order_by:
         not_found = [c for c in order_by if c not in existing]
         if not_found:
@@ -3129,6 +3135,10 @@ def _with_previous_value(
     )
     nw_tbl = nw_tbl.with_columns(**{filled: nw.col(column).max().over(group)})
     nw_tbl = nw_tbl.with_columns(**{previous: nw.col(filled).shift(1).over(order_by=order)})
+
+    if index is not None:
+        # (`nw.maybe_set_index()` would take the labels of a native index for column names)
+        nw_tbl = nw.from_native(nw_tbl.to_native().set_axis(index, axis=0))
 
     return nw_tbl, previous, temp_columns
 
