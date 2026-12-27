@@ -111,6 +111,24 @@ def test_apply_a_directory_of_standards(standards, landing, tmp_path):
     assert "orders" in report.output
 
 
+def test_apply_continues_after_a_results_write_fails(standards, landing, tmp_path, monkeypatch):
+    from pointblank import _results_file
+
+    write = _results_file._write_file
+
+    def write_except_dimensions(text, path, **kwargs):
+        if path.parent.name == "dimension-keys":
+            raise OSError("out of space")
+        return write(text, path, **kwargs)
+
+    monkeypatch.setattr(_results_file, "_write_file", write_except_dimensions)
+    results = tmp_path / "results"
+    result = _run("apply", standards, "-s", landing, "--write-results", results)
+    assert "out of space" in result.output
+    assert len(list((results / "email-fields").glob("*.json"))) == 3
+    assert result.exit_code == 1
+
+
 def test_apply_with_a_single_html_file(standards, landing, tmp_path):
     path = tmp_path / "out" / "email.html"
     result = _run("apply", standards / "email-fields.yaml", "-s", landing, "-o", path)

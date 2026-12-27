@@ -5150,33 +5150,27 @@ def run(
                 console.print(f"[red]Error:[/red] Could not save JSON report: {escape(str(e))}")
                 output_failed = True
 
-        if write_results:
-            _write_run_results(validations, write_results)
+        if write_results and not _write_run_results(validations, write_results):
+            output_failed = True
 
-        # Check if we should fail based on threshold
         if fail_on:
-            should_exit = False
             exit_reason = ""
 
             if fail_on.lower() == "critical" and overall_critical:
-                should_exit = True
                 exit_reason = "critical validation failures"
             elif fail_on.lower() == "error" and (overall_critical or overall_error):
-                should_exit = True
                 exit_reason = "error or critical validation failures"
             elif fail_on.lower() == "warning" and (
                 overall_critical or overall_error or overall_warning
             ):
-                should_exit = True
                 exit_reason = "warning, error, or critical validation failures"
             elif fail_on.lower() == "any" and (overall_failed or overall_eval_error):
-                should_exit = True
                 if overall_failed:
                     exit_reason = "validation failures"
                 else:
                     exit_reason = "steps that couldn't be evaluated"
 
-            if should_exit:
+            if exit_reason:
                 console.print(f"[red]Exiting with error due to {exit_reason}[/red]")
                 sys.exit(1)
 
@@ -5188,12 +5182,12 @@ def run(
         sys.exit(1)
 
 
-def _write_run_results(validations: list[Any], directory: str) -> None:
-    # Write a results file for each interrogated validation of `pb run`, named by the time the
-    # interrogation ended and the table name (so that the files of a directory sort by time)
+def _write_run_results(validations: list[Any], directory: str) -> bool:
+    """Try every interrogated validation and return whether all writes succeeded."""
     from pointblank._results_file import _results_record, _results_text, _write_file
     from pointblank.validate import Validate
 
+    success = True
     for i, validation in enumerate(validations, 1):
         name = f"validation {i}" if len(validations) > 1 else "the validation"
         if not isinstance(validation, Validate) or validation.time_end is None:
@@ -5209,9 +5203,7 @@ def _write_run_results(validations: list[Any], directory: str) -> None:
         tbl_name = re.sub(r"[^A-Za-z0-9._-]+", "_", validation.tbl_name or "").strip("._")
         stem = f"{time_end:%Y%m%dT%H%M%SZ}_{tbl_name or 'validation'}"
 
-        # A file that's already there (e.g., of a run that ended in the same second) is kept. The
-        # name is taken in the same step as the file is written, so that two jobs that end at the
-        # same time (and write to the same directory) can't both take it
+        # Claim each name atomically so concurrent runs can't overwrite each other.
         try:
             text = _results_text(_results_record(validation, run_id=None, metadata=None))
             filename, k = stem, 1
@@ -5222,10 +5214,12 @@ def _write_run_results(validations: list[Any], directory: str) -> None:
             console.print(
                 f"[yellow]Warning: Could not write the results of {name}: {escape(str(e))}[/yellow]"
             )
+            success = False
             continue
         console.print(
             f"[green]✓[/green] Results saved to: {escape(str(Path(directory) / f'{filename}.json'))}"
         )
+    return success
 
 
 # The colors of the statuses of runs and steps in the terminal (as in `pb run`)
@@ -6210,12 +6204,16 @@ def standard_apply(
                 )
 
         if write_results:
+            success = True
             for result in results:
                 directory = Path(write_results)
                 if is_registry:
                     directory = directory / _file_stem(result.standard.name, "standard")
                 directory.mkdir(parents=True, exist_ok=True)
-                _write_run_results(list(result), str(directory))
+                if not _write_run_results(list(result), str(directory)):
+                    success = False
+            if not success:
+                sys.exit(1)
 
         if fail_on:
             for result in results:
