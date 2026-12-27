@@ -1,5 +1,8 @@
+import datetime
+
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
@@ -450,6 +453,10 @@ def _to_backend(df: pl.DataFrame, backend: str):
     if backend == "duckdb":
         ibis = pytest.importorskip("ibis")
         return ibis.memtable(df.to_arrow())
+    if backend == "lazy":
+        return df.lazy()
+    if backend == "pyarrow":
+        return df.to_arrow()
     return df
 
 
@@ -466,6 +473,85 @@ def test_composite_key_backends(backend):
 
     assert v.n_passed(i=1, scalar=True) == 2
     assert v.n_failed(i=1, scalar=True) == 1
+
+
+@pytest.mark.parametrize("ref_backend", ["polars", "lazy", "pandas", "pyarrow", "duckdb"])
+@pytest.mark.parametrize("tbl_backend", ["polars", "lazy", "pandas", "pyarrow", "duckdb"])
+def test_keys_of_different_backends(tbl_backend, ref_backend):
+    dates = [datetime.date(2024, 1, day) for day in (1, 2, 3)]
+    ref = pl.DataFrame({"a": [1, 2, 9], "b": ["x", "y", "z"], "c": dates[:2] + [None]})
+    tbl = pl.DataFrame({"a": [1, 2, 3], "b": ["x", "y", "z"], "c": dates})
+
+    v = (
+        pb.Validate(data=_to_backend(tbl, tbl_backend))
+        .col_vals_in_table(
+            columns=["a", "b", "c"],
+            ref_table=_to_backend(ref, ref_backend),
+            ref_column=["a", "b", "c"],
+        )
+        .col_vals_in_table(columns="c", ref_table=_to_backend(ref, ref_backend), ref_column="c")
+        .interrogate()
+    )
+
+    assert v.n_passed() == {1: 2, 2: 2}
+    assert v.n_failed() == {1: 1, 2: 1}
+
+
+def test_other_reference_columns_are_not_converted():
+    ref = pd.DataFrame({"a": [1, 2], "other": [1, "x"]})  # (Arrow has no type for `other`)
+    tbl = pl.DataFrame({"a": [1, 2, 3]})
+
+    v = (
+        pb.Validate(data=tbl)
+        .col_vals_in_table(columns="a", ref_table=ref, ref_column="a")
+        .interrogate()
+    )
+
+    assert v.n_passed(i=1, scalar=True) == 2
+
+
+def test_composite_key_pyarrow_string_types():
+    ref = pa.table({"a": [1, 2], "b": pa.array(["x", "y"], pa.large_string())})
+    tbl = pa.table({"a": [1, 2, 3], "b": pa.array(["x", "y", "z"], pa.string())})
+
+    v = (
+        pb.Validate(data=tbl)
+        .col_vals_in_table(columns=["a", "b"], ref_table=ref, ref_column=["a", "b"])
+        .interrogate()
+    )
+
+    assert v.n_passed(i=1, scalar=True) == 2
+    assert v.n_failed(i=1, scalar=True) == 1
+
+
+def test_date_key_with_missing_datetimes_in_pandas():
+    dates = [datetime.date(2024, 1, 1), datetime.date(2024, 1, 2), None]
+    tbl = pd.DataFrame({"k": pd.Series(dates, dtype=pd.ArrowDtype(pa.date32()))})
+    ref = pd.DataFrame({"k": pd.to_datetime(["2024-01-01", None])})
+
+    v = (
+        pb.Validate(data=tbl)
+        .col_vals_in_table(columns="k", ref_table=ref, ref_column="k")
+        .interrogate()
+    )
+
+    assert v.n_passed(i=1, scalar=True) == 1
+
+
+def test_date_key_matches_datetime_at_midnight_only():
+    dates = pl.DataFrame({"k": [datetime.date(2024, 1, 1), datetime.date(2024, 1, 2)]})
+    datetimes = pl.DataFrame(
+        {"k": [datetime.datetime(2024, 1, 1), datetime.datetime(2024, 1, 2, 12)]}
+    )
+
+    for tbl, ref in [(dates, datetimes), (datetimes, dates)]:
+        for columns in ("k", ["k"]):
+            v = (
+                pb.Validate(data=tbl)
+                .col_vals_in_table(columns=columns, ref_table=ref, ref_column=columns)
+                .interrogate()
+            )
+            assert v.n_passed(i=1, scalar=True) == 1
 
 
 @pytest.mark.parametrize("backend", ["polars", "pandas", "duckdb"])
