@@ -42,8 +42,9 @@ def _cell(value: Any) -> str:
     return " ".join(str(value).split()).replace("|", "\\|")
 
 
-def _code(text: str) -> str:
-    """`text` as a Markdown code span, fenced so that a backtick in it cannot close the span."""
+def _code(value: Any) -> str:
+    """`value` as a Markdown code span, fenced so that a backtick in it cannot close the span."""
+    text = str(value)
     fence = "`"
     while fence in text:
         fence += "`"
