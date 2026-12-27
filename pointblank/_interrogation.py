@@ -1559,13 +1559,24 @@ def _coerce_to_common_backend(data_tbl: Any, tbl_compare: Any) -> tuple[Any, Any
     def convert(tbl: Any, from_backend: str, to_backend: str, which: str) -> Any:
         try:
             if from_backend in database_backends:
+                if to_backend == "pyarrow":
+                    return tbl.to_pyarrow()
                 return tbl.to_polars() if to_backend == "polars" else tbl.to_pandas()
-            if from_backend == "pandas" and to_backend == "polars":
+            if from_backend == "polars" and to_backend in ("pandas", "pyarrow"):
+                if is_narwhals_lazyframe(nw.from_native(tbl)):
+                    tbl = tbl.collect()
+                return tbl.to_pandas() if to_backend == "pandas" else tbl.to_arrow()
+            if from_backend in ("pandas", "pyarrow") and to_backend == "polars":
                 import polars as pl
 
-                return pl.from_pandas(tbl)
-            if from_backend == "polars" and to_backend == "pandas":
-                return tbl.to_pandas()
+                return pl.from_pandas(tbl) if from_backend == "pandas" else pl.from_arrow(tbl)
+            if from_backend == "pandas" and to_backend == "pyarrow":
+                import pyarrow as pa
+
+                return pa.Table.from_pandas(tbl, preserve_index=False)
+            if from_backend == "pyarrow" and to_backend == "pandas":
+                # (dates are datetimes in pandas, as when Polars converts them)
+                return tbl.to_pandas(date_as_object=False)
         except Exception as e:
             raise StepEvaluationError(
                 f"The {which} table couldn't be converted from {from_backend} to {to_backend} "
@@ -1982,8 +1993,16 @@ def _check_key_dtypes_compatible(
             )
 
 
-def _common_numeric_key_dtype(dtype: Any, ref_dtype: Any) -> Any:
-    """Get the dtype that mismatched numeric join keys should be cast to (`None` if no cast)."""
+def _common_key_dtype(dtype: Any, ref_dtype: Any, is_pyarrow: bool = False) -> Any:
+    """Get the dtype that mismatched join keys should be cast to (`None` if no cast)."""
+    if _dtype_kind(dtype) == "string" and _dtype_kind(ref_dtype) == "string":
+        # PyArrow has several string types (which are all `String` here), and can't join them
+        return nw.String if is_pyarrow or dtype != ref_dtype else None
+    # Dates are often datetimes in pandas
+    if dtype == nw.Date and ref_dtype == nw.Datetime:
+        return ref_dtype if ref_dtype.time_zone is None else None
+    if dtype == nw.Datetime and ref_dtype == nw.Date:
+        return dtype if dtype.time_zone is None else None
     if dtype == ref_dtype or not (dtype.is_numeric() and ref_dtype.is_numeric()):
         return None
     if dtype.is_integer() and ref_dtype.is_integer():
@@ -2011,6 +2030,14 @@ def interrogate_in_table(
     `_coerce_to_common_backend()`, which materializes the lighter side to match the heavier side's
     backend before comparison.
     """
+    # Only the key columns of a reference table that has to be converted are needed (a missing key
+    # column has its own error below)
+    if _get_tbl_type(tbl) != _get_tbl_type(ref_tbl):
+        ref_names = [ref_columns] if isinstance(ref_columns, str) else [*dict.fromkeys(ref_columns)]
+        ref_frame = nw.from_native(ref_tbl)
+        if set(ref_names) <= set(ref_frame.collect_schema().names()):
+            ref_tbl = ref_frame.select(ref_names).to_native()
+
     # Coerce both tables to the same backend
     tbl, ref_tbl = _coerce_to_common_backend(tbl, ref_tbl)
 
@@ -2042,8 +2069,20 @@ def interrogate_in_table(
         ref_unique = nw_ref.select(nw.col(ref_col_name)).unique()
         if isinstance(ref_unique, nw.LazyFrame):  # pragma: no cover
             ref_unique = ref_unique.collect()
-        ref_values = ref_unique.get_column(ref_col_name).to_list()
+        ref_values = ref_unique.get_column(ref_col_name).drop_nulls().to_list()
         ref_values_clean = [v for v in ref_values if v is not None]
+
+        # A date is the same key as a datetime at midnight (dates are often datetimes in pandas),
+        # but `is_in()` fails or finds nothing for such a pair
+        key_dtype = _common_key_dtype(tbl_schema[col_name], ref_schema[ref_col_name])
+        if key_dtype == nw.Datetime:
+            midnight = datetime.time()
+            if tbl_schema[col_name] == nw.Date:
+                ref_values_clean = [v.date() for v in ref_values_clean if v.time() == midnight]
+            else:
+                ref_values_clean = [
+                    datetime.datetime.combine(v, midnight) for v in ref_values_clean
+                ]
 
         # A missing key (null, or `NaN` as in the comparison methods) never counts as found, even
         # when the reference column has missing values too: pandas stores those as `NaN`, which
@@ -2071,13 +2110,14 @@ def interrogate_in_table(
     if isinstance(nw_tbl, nw.LazyFrame):  # pragma: no cover
         nw_tbl = nw_tbl.collect()
 
-    # Joins require the key columns on both sides to have the same dtype, so mismatched numeric
-    # keys (e.g., an integer key against a float reference key) are cast to a common dtype; this
-    # only applies to the join keys, the returned table keeps its original dtypes
+    # Joins require the key columns on both sides to have the same dtype, so mismatched keys (e.g.,
+    # an integer key against a float reference key) are cast to a common dtype; this only applies
+    # to the join keys, the returned table keeps its original dtypes
+    is_pyarrow = nw_tbl.implementation.is_pyarrow()
     key_casts = {
         c: dtype
         for c, rc in zip(columns, ref_columns)
-        if (dtype := _common_numeric_key_dtype(tbl_schema[c], ref_schema[rc])) is not None
+        if (dtype := _common_key_dtype(tbl_schema[c], ref_schema[rc], is_pyarrow)) is not None
     }
     tbl_keys = nw_tbl.select(columns)
     if key_casts:
