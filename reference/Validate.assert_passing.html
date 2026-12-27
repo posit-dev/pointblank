@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="56"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="598" data-forks="56"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -144,7 +144,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28044-L28121" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28045-L28122" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">assert_passing</span>()</span></code></pre></div>
@@ -212,12 +212,12 @@ Cell In[1], line 20
      19 # No need to call `interrogate()` explicitly
 ---&gt; 20 validation.assert_passing()
 
-File ~/work/pointblank/pointblank/pointblank/validate.py:28121, in Validate.assert_passing(self)
-  28117                     reason = f&quot;: {note[&#39;text&#39;]}&quot; if note else &quot;&quot;
-  28118                     line += f&quot; (couldn&#39;t be evaluated{reason})&quot;
-  28119                 failed_steps.append(line)
-  28120             msg = &quot;The following assertions failed:\n&quot; + &quot;\n&quot;.join(failed_steps)
-&gt; 28121             raise AssertionError(msg)
+File ~/work/pointblank/pointblank/pointblank/validate.py:28122, in Validate.assert_passing(self)
+  28118                     reason = f&quot;: {note[&#39;text&#39;]}&quot; if note else &quot;&quot;
+  28119                     line += f&quot; (couldn&#39;t be evaluated{reason})&quot;
+  28120                 failed_steps.append(line)
+  28121             msg = &quot;The following assertions failed:\n&quot; + &quot;\n&quot;.join(failed_steps)
+&gt; 28122             raise AssertionError(msg)
 
 AssertionError: The following assertions failed:
 - Step 2: Expect that values in `b` should be &lt; `9`.</code></pre>

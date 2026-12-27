@@ -4,7 +4,7 @@ Get a report of the validation results as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L33305-L33687)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L33306-L33688)
 
 ```python
 Validate.get_dataframe_report(tbl_type="polars")
