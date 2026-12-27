@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19645-L19938)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19673-L19966)
 
 ```python
 Validate.col_vals_geo_in_region(

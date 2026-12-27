@@ -4,7 +4,7 @@ Validate whether column values match a regular expression pattern.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14187-L14486)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14215-L14514)
 
 ```python
 Validate.col_vals_regex(
