@@ -42,6 +42,16 @@ def _cell(value: Any) -> str:
     return " ".join(str(value).split()).replace("|", "\\|")
 
 
+def _code(text: str) -> str:
+    """`text` as a Markdown code span, fenced so that a backtick in it cannot close the span."""
+    fence = "`"
+    while fence in text:
+        fence += "`"
+    # A space keeps a leading or trailing backtick from running into the fence.
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
 def _table(header: list[str], rows: list[list[Any]]) -> str:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
     lines += ["| " + " | ".join(_cell(value) for value in row) + " |" for row in rows]
@@ -217,7 +227,7 @@ class _Card:
                 )
             else:
                 missing = "0"
-            row = [f"`{name}`", dtype, missing]
+            row = [_code(name), dtype, missing]
             if self.column_descriptions:
                 row.append(self.column_descriptions.get(name, ""))
             rows.append(row)
@@ -304,7 +314,7 @@ class _Card:
                 for name in dimensions
             ]
             rows.append(row)
-        header = [f"`{self.by}`", ctx.t("card_col_health")]
+        header = [_code(self.by), ctx.t("card_col_health")]
         header += [_dimension(name, ctx) for name in dimensions]
         return (
             f"{'#' * level} {ctx.t('card_scores_by', by=self.by)}\n\n"

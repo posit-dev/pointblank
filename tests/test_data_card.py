@@ -412,6 +412,17 @@ def test_card_errors():
         validation.to_data_card(by="x")
 
 
+def test_card_escapes_backticks_in_column_names():
+    """A column name with a backtick in it must not close the code span it's written in."""
+    data = pl.DataFrame({"c`d": [1, 2], "`e": [3, 4], "plain": [5, 6]})
+
+    card = pb.Validate(data=data).col_vals_gt(columns="plain", value=0).interrogate().to_data_card()
+
+    assert "| ``c`d`` |" in card
+    assert "| `` `e `` |" in card
+    assert "| `plain` |" in card
+
+
 def test_card_escapes_table_cells():
     validation = (
         pb.Validate(data=pl.DataFrame({"x": [1, 2]}))
