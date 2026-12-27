@@ -803,6 +803,7 @@ def test_is_value_a_df():
     pl_df = pl.DataFrame({"x": [1, 2, 3]})
     assert _is_value_a_df(pd_df)
     assert _is_value_a_df(pl_df)
+    assert _is_value_a_df(pl_df.to_arrow())
 
     # Test with non-DataFrame objects
     assert not _is_value_a_df("string")
