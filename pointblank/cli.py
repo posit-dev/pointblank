@@ -6203,17 +6203,14 @@ def standard_apply(
                     f"[green]✓[/green] HTML report saved to: {escape(str(path))}", highlight=False
                 )
 
+        output_failed = False
         if write_results:
-            success = True
             for result in results:
                 directory = Path(write_results)
                 if is_registry:
                     directory = directory / _file_stem(result.standard.name, "standard")
-                directory.mkdir(parents=True, exist_ok=True)
                 if not _write_run_results(list(result), str(directory)):
-                    success = False
-            if not success:
-                sys.exit(1)
+                    output_failed = True
 
         if fail_on:
             for result in results:
@@ -6225,6 +6222,9 @@ def standard_apply(
                         highlight=False,
                     )
                     sys.exit(1)
+
+        if output_failed:
+            sys.exit(1)
 
     except Exception as e:
         console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
