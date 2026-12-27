@@ -6678,6 +6678,12 @@ def _history_source(history: Any) -> str | list[str] | None:
 
 def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
     """Convert a Python value into a YAML-safe structure for `to_yaml()`."""
+    # (checked first, since `_as_python_scalar()` drops the nanoseconds of a NumPy `timedelta64`)
+    is_numpy_timedelta = (
+        type(value).__module__ == "numpy"
+        and getattr(value, "ndim", None) == 0
+        and value.dtype.kind == "m"
+    )
     value = _as_python_scalar(value)
     if isinstance(value, _UnserializablePlaceholder):
         if value.yaml_value in ("null", None):
@@ -6732,8 +6738,30 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
         # e.g., the `column_map=`, `tolerance=`, and `normalize=` settings of `tbl_match()`
         return {str(k): _value_to_yaml(v, warnings_out) for k, v in value.items()}
     if isinstance(value, datetime.timedelta):
+        if is_numpy_timedelta or getattr(value, "nanoseconds", 0):
+            # (a duration string can't hold nanoseconds, so 1500 of them are written with an
+            # exponent, which raises an error when read back, and not as "0.000001s", which would
+            # be a different tolerance)
+            return f"{value.total_seconds():g}s"
+        # The digits come from integers, since a float format can round them or use an exponent
+        total_us = (value.days * 86_400 + value.seconds) * 1_000_000 + value.microseconds
+        sign = "-" if total_us < 0 else ""
+        seconds, micros = divmod(abs(total_us), 1_000_000)
+        number = f"{sign}{seconds}.{micros:06d}".rstrip("0").rstrip(".")
+        try:
+            is_exact = datetime.timedelta(seconds=float(number)) == value
+        except OverflowError:
+            is_exact = False
+        if not is_exact:
+            # The number is read back as a float, which can't hold the microseconds of a duration
+            # over 272 years or so, so it's written as a Python expression, which
+            # `yaml_interrogate()` runs without needing `allow_python=True`
+            plain = datetime.timedelta(
+                days=value.days, seconds=value.seconds, microseconds=value.microseconds
+            )
+            return {"python": _render_code_value(plain)}
         # Written as a duration string (e.g., "1.5s") that `tbl_match(tolerance=)` accepts
-        return f"{value.total_seconds():g}s"
+        return f"{number}s"
     if _is_scorer_adapter(value):
         # e.g., `{classifier: {hf_model: ..., label: ...}}`, read back by `yaml_interrogate()`
         return value._to_yaml()
