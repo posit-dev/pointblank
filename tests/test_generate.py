@@ -401,6 +401,34 @@ class TestGenerateColumnDuration:
             assert min_dur <= v <= max_dur
 
 
+class TestGenerateColumnSubsecondBounds:
+    """Tests for bounds with a fraction of a second."""
+
+    @pytest.mark.parametrize(
+        "field, low, high",
+        [
+            (duration_field, timedelta(milliseconds=1), timedelta(milliseconds=9)),
+            (duration_field, timedelta(milliseconds=-900), timedelta(milliseconds=-100)),
+            (duration_field, timedelta(seconds=1.9), timedelta(seconds=2.1)),
+            (duration_field, timedelta(seconds=1.5), timedelta(seconds=3.2)),
+            (time_field, time(9, 0, 0, 200), time(9, 0, 0, 900)),
+            (time_field, time(9, 0, 1, 500000), time(9, 0, 3, 200000)),
+            (
+                datetime_field,
+                datetime(2024, 1, 1, 9, 0, 0, 200),
+                datetime(2024, 1, 1, 9, 0, 0, 900),
+            ),
+        ],
+    )
+    def test_values_are_in_the_range(self, field, low, high):
+        name = {duration_field: "duration", time_field: "time", datetime_field: "date"}[field]
+        column = field(**{f"min_{name}": low, f"max_{name}": high})
+        values = generate_column(column, GeneratorConfig(n=100, seed=23))
+
+        assert low <= min(values) and max(values) <= high
+        assert len(set(values)) > 1
+
+
 class TestGenerateColumnSingleBound:
     """Tests for columns with only one bound."""
 
