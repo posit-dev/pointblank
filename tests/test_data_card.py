@@ -423,6 +423,37 @@ def test_card_escapes_backticks_in_column_names():
     assert "| `plain` |" in card
 
 
+def test_card_escapes_backticks_in_segment_names():
+    """The same goes for the column and values of a segment, in the texts that name them."""
+    data = pl.DataFrame({"r`g": ["a`b", "`x"], "plain": [5, 6]})
+
+    validation = pb.Validate(data=data).col_vals_gt(columns="plain", value=0, segments="r`g")
+    card = validation.interrogate().to_data_card(by="r`g")
+
+    assert "Scores by ``r`g``\n" in card
+    assert "each value of ``r`g`` (" in card
+    assert "| ``r`g`` | Health |" in card
+    assert "for the rows where ``r`g`` is ``a`b``. |" in card
+    assert "for the rows where ``r`g`` is `` `x ``. |" in card
+
+
+@pytest.mark.parametrize(
+    "key, fields",
+    [
+        ("card_step_segment", ["column", "value"]),
+        ("card_scores_by", ["by"]),
+        ("card_scores_by_intro", ["by"]),
+    ],
+)
+def test_card_texts_write_code_fields_in_backticks(key, fields):
+    """Every language writes these fields in backticks, which `_code_field()` relies on."""
+    from pointblank._constants_translations import MODEL_DATA_TEXT
+
+    for lang, text in MODEL_DATA_TEXT[key].items():
+        for field in fields:
+            assert f"`{{{field}}}`" in text, (lang, field)
+
+
 def test_card_escapes_table_cells():
     validation = (
         pb.Validate(data=pl.DataFrame({"x": [1, 2]}))
