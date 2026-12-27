@@ -27137,3 +27137,17 @@ def test_report_extract_csv_of_columns_polars_cannot_write(values, text):
 
     csv = base64.b64decode(re.search(r"data:text/csv;base64,([^\"]+)", html).group(1))
     assert csv == b"_row_num_,x,y\n1,1," + text + b"\n2,2,\n"
+
+
+def test_col_vals_between_rejects_an_inclusive_pair_of_the_wrong_length():
+    tbl = pl.DataFrame({"x": [1, 2, 3]})
+
+    with pytest.raises(ValueError):
+        pb.Validate(tbl).col_vals_between(columns="x", left=1, right=3, inclusive=(True,))
+
+
+def test_col_vals_outside_rejects_an_inclusive_pair_of_the_wrong_length():
+    tbl = pl.DataFrame({"x": [1, 2, 3]})
+
+    with pytest.raises(ValueError):
+        pb.Validate(tbl).col_vals_outside(columns="x", left=1, right=3, inclusive=(True,))

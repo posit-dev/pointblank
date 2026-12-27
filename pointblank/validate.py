@@ -201,6 +201,7 @@ from pointblank._geo import (
 from pointblank._utils_check_args import (
     _check_active_input,
     _check_boolean_input,
+    _check_inclusive_input,
     _check_column,
     _check_not_geo_point,
     _check_not_reference_column,
@@ -10809,6 +10810,7 @@ class Validate:
         _check_pre(pre=pre)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_inclusive_input(inclusive)
         _check_active_input(param=active, param_name="active")
         _check_not_reference_column(value=left, param_name="left")
         _check_not_reference_column(value=right, param_name="right")
@@ -11168,6 +11170,7 @@ class Validate:
         _check_pre(pre=pre)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_inclusive_input(inclusive)
         _check_active_input(param=active, param_name="active")
         _check_not_reference_column(value=left, param_name="left")
         _check_not_reference_column(value=right, param_name="right")

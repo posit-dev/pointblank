@@ -3,6 +3,7 @@ import pytest
 from pointblank._utils_check_args import (
     _check_active_input,
     _check_boolean_input,
+    _check_inclusive_input,
     _check_column,
     _check_value_float_int,
     _check_set_types,
@@ -110,3 +111,21 @@ def test_check_thresholds():
 
     with pytest.raises(ValueError):
         _check_thresholds(thresholds=TestThresholds())
+
+
+def test_check_inclusive_input():
+    assert _check_inclusive_input((True, True)) is None
+    assert _check_inclusive_input((True, False)) is None
+    assert _check_inclusive_input([False, True]) is None
+
+    with pytest.raises(ValueError):
+        _check_inclusive_input((True,))
+
+    with pytest.raises(ValueError):
+        _check_inclusive_input((True, False, True))
+
+    with pytest.raises(ValueError):
+        _check_inclusive_input("yes")
+
+    with pytest.raises(ValueError):
+        _check_inclusive_input(True)
