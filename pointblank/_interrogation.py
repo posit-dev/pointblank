@@ -154,6 +154,71 @@ def _numbers_as_decimals(nw_tbl: Any, column: str, values: Any) -> Any:
     ]
 
 
+def _decimals_as_floats(series: Any) -> Any:
+    """
+    Convert a pandas Series of `Decimal` values to floats, with `NaN` for the missing values.
+
+    This gives `None` if the Series holds anything else, such as an integer, which a float may not
+    be able to hold.
+    """
+    import pandas as pd
+
+    values = []
+    for value in series:
+        if isinstance(value, Decimal):
+            values.append(float(value))
+        elif (
+            value is None
+            or value is pd.NA
+            or (isinstance(value, numbers.Real) and value != value)  # `NaN`
+        ):
+            values.append(math.nan)
+        else:
+            return None
+    return pd.Series(values, index=series.index, dtype="float64")
+
+
+def _with_decimals_as_floats(nw_tbl: Any, column: str, other: str) -> Any:
+    """
+    Convert a pandas column of `Decimal` values to floats if it's compared with a float column.
+
+    `Decimal("1.1")` isn't equal to the float `1.1` in Python, and ordering a `Decimal` and a `NaN`
+    raises `decimal.InvalidOperation`. The other backends compare the two columns as floats. The
+    table is returned as is for any other pair of columns, which keeps those comparisons exact.
+    """
+    schema = nw_tbl.collect_schema()
+    for decimals, floats in ((column, other), (other, column)):
+        dtype = schema.get(floats)
+        if dtype is None or not dtype.is_float() or not _has_decimal_objects(nw_tbl, decimals):
+            continue
+
+        native = nw_tbl.to_native()
+        values = _decimals_as_floats(native[decimals])
+        if values is not None:
+            converted = native.copy(deep=False)
+            converted[decimals] = values
+            return nw.from_native(converted)
+
+    return nw_tbl
+
+
+def _comparison_sides(nw_tbl: Any, column: str, compare: Any, compare_val: Any) -> tuple[Any, Any]:
+    """
+    Get the two sides of a comparison with a bound, as floats for `Decimal` and float columns.
+
+    Each bound has its own pair, so a float column as one bound doesn't affect how the values are
+    compared with the other (see `_with_decimals_as_floats()`).
+    """
+    if isinstance(compare, Column):
+        other = cast(Any, compare).name
+        # (a pandas object column can hold floats too)
+        eval_tbl = _with_pandas_object_columns_converted(nw_tbl, [column, other])
+        float_tbl = _with_decimals_as_floats(eval_tbl, column, other)
+        if float_tbl is not eval_tbl:
+            return float_tbl[column], float_tbl[other]
+    return nw.col(column), compare_val
+
+
 def _ibis_compares_decimal_literal(ibis_table: Any, column: str) -> bool:
     """
     Check whether Ibis can compare a decimal column with a `Decimal` literal.
@@ -1658,6 +1723,8 @@ def interrogate_between(
     high_val = _safe_modify_datetime_compare_val(nw_tbl, column, high_val)
     low_val = _align_decimal_compare_val(nw_tbl, column, low_val)
     high_val = _align_decimal_compare_val(nw_tbl, column, high_val)
+    low_tgt, low_val = _comparison_sides(nw_tbl, column, low, low_val)
+    high_tgt, high_val = _comparison_sides(nw_tbl, column, high, high_val)
 
     result_tbl = nw_tbl.with_columns(
         pb_is_good_1=_safe_is_nan_or_null_expr(nw_tbl, nw.col(column), column),  # val is missing
@@ -1677,17 +1744,17 @@ def interrogate_between(
     # (a pandas object column gets past `_check_comparable()`, see `_interrogate_comparison_base()`)
     try:
         if inclusive[0]:
-            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) >= low_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_5=low_tgt >= low_val)
         else:
-            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) > low_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_5=low_tgt > low_val)
     except TypeError as e:
         raise StepEvaluationError(_not_comparable_note(nw_tbl, column, low)) from e
 
     try:
         if inclusive[1]:
-            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) <= high_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_6=high_tgt <= high_val)
         else:
-            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) < high_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_6=high_tgt < high_val)
     except TypeError as e:
         raise StepEvaluationError(_not_comparable_note(nw_tbl, column, high)) from e
 
@@ -1752,6 +1819,8 @@ def interrogate_outside(
     high_val = _safe_modify_datetime_compare_val(nw_tbl, column, high_val)
     low_val = _align_decimal_compare_val(nw_tbl, column, low_val)
     high_val = _align_decimal_compare_val(nw_tbl, column, high_val)
+    low_tgt, low_val = _comparison_sides(nw_tbl, column, low, low_val)
+    high_tgt, high_val = _comparison_sides(nw_tbl, column, high, high_val)
 
     result_tbl = nw_tbl.with_columns(
         pb_is_good_1=_safe_is_nan_or_null_expr(nw_tbl, nw.col(column), column),  # val is missing
@@ -1773,17 +1842,17 @@ def interrogate_outside(
     # (a pandas object column gets past `_check_comparable()`, see `_interrogate_comparison_base()`)
     try:
         if inclusive[0]:
-            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) < low_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_5=low_tgt < low_val)
         else:
-            result_tbl = result_tbl.with_columns(pb_is_good_5=nw.col(column) <= low_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_5=low_tgt <= low_val)
     except TypeError as e:
         raise StepEvaluationError(_not_comparable_note(nw_tbl, column, low)) from e
 
     try:
         if inclusive[1]:
-            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) > high_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_6=high_tgt > high_val)
         else:
-            result_tbl = result_tbl.with_columns(pb_is_good_6=nw.col(column) >= high_val)
+            result_tbl = result_tbl.with_columns(pb_is_good_6=high_tgt >= high_val)
     except TypeError as e:
         raise StepEvaluationError(_not_comparable_note(nw_tbl, column, high)) from e
 
@@ -3182,6 +3251,8 @@ def _interrogate_comparison_base(
         [column, cast(Any, compare).name] if isinstance(compare, Column) else [column]
     )
     eval_tbl = _with_pandas_object_columns_converted(nw_tbl, compared_columns)
+    if isinstance(compare, Column):
+        eval_tbl = _with_decimals_as_floats(eval_tbl, *compared_columns)
 
     # Create the comparison expression based on the operator
     column_expr = nw.col(column)
@@ -3267,7 +3338,11 @@ def _with_pandas_object_columns_converted(
     if not object_columns:
         return nw_tbl
 
-    return nw.from_native(native.assign(**{c: native[c].convert_dtypes() for c in object_columns}))
+    # (`assign()` can't take a column named `self`)
+    converted = native.copy(deep=False)
+    for c in object_columns:
+        converted[c] = native[c].convert_dtypes()
+    return nw.from_native(converted)
 
 
 def interrogate_rows_distinct(data_tbl: IntoFrame | Frame, columns_subset: list[str] | None) -> Any:
