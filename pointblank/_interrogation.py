@@ -209,7 +209,16 @@ def _safe_modify_datetime_compare_val(data_frame: Any, column: str, compare_val:
                 or implementation.is_spark_like()
             )
             mock_column = MockColumn(column_dtype, column, session_time_zone)
-            return _modify_datetime_compare_val(tgt_column=mock_column, compare_val=compare_val)
+            compare_val = _modify_datetime_compare_val(
+                tgt_column=mock_column, compare_val=compare_val
+            )
+            if (
+                implementation.is_pyspark()
+                and isinstance(column_dtype, nw.Datetime)
+                and column_dtype.time_zone is None
+            ):
+                return _as_pyspark_ntz_literal(compare_val)
+            return compare_val
 
         # Fallback: try collecting a small sample if possible
         try:
@@ -251,6 +260,22 @@ def _safe_modify_datetime_compare_val(data_frame: Any, column: str, compare_val:
 
     # If all else fails, return the original compare_val
     return compare_val
+
+
+def _as_pyspark_ntz_literal(value: Any) -> Any:
+    """
+    A datetime without a time zone as a PySpark `TIMESTAMP_NTZ` literal (others are left as is).
+
+    PySpark would read it in the time zone of the computer, but compare it in that of the session.
+    """
+    if not isinstance(value, datetime.datetime) or value.tzinfo is not None:
+        return value
+    if _is_missing_key(value):  # `pd.NaT` would be a null, which `col_vals_outside()` can pass
+        return value
+
+    from pyspark.sql import functions as F
+
+    return F.lit(value.isoformat(sep=" ")).cast("timestamp_ntz")
 
 
 def _safe_is_nan_or_null_expr(

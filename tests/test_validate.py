@@ -9688,6 +9688,58 @@ def test_time_zones_in_comparisons_on_pyspark() -> None:
         spark.conf.set("spark.sql.session.timeZone", session_time_zone)
 
 
+@pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
+@pytest.mark.parametrize("time_zone", ["America/New_York", "Asia/Tokyo"])
+def test_pyspark_timestamp_ntz_comparisons_ignore_the_session_time_zone(time_zone) -> None:
+    # (at least one of these isn't the local time zone, which PySpark uses to read a datetime)
+    spark = get_spark_session()
+    session_time_zone = spark.conf.get("spark.sql.session.timeZone")
+    spark.conf.set("spark.sql.session.timeZone", time_zone)
+    try:
+        # 02:30 is skipped in New York on this day, but is a valid time without a time zone
+        tbl = spark.sql(
+            "SELECT * FROM VALUES (1, TIMESTAMP_NTZ'2024-03-09 22:00:00'), "
+            "(2, TIMESTAMP_NTZ'2024-03-10 00:00:00'), (3, TIMESTAMP_NTZ'2024-03-10 02:30:00'), "
+            "(4, TIMESTAMP_NTZ'2024-03-10 03:00:00.000001') AS t(id, ts)"
+        )
+        left = datetime.datetime(2024, 3, 10, 0, 0)
+        right = datetime.datetime(2024, 3, 10, 3, 0, 0, 1)
+        validation = (
+            Validate(data=tbl)
+            .col_vals_ge(columns="ts", value=left)
+            .col_vals_ge(columns="ts", value=left.date())
+            .col_vals_lt(columns="ts", value=right)
+            .col_vals_eq(columns="ts", value=right)
+            .col_vals_ne(columns="ts", value=right)
+            .col_vals_between(columns="ts", left=left, right=right, inclusive=(True, False))
+            .col_vals_outside(columns="ts", left=left, right=right, inclusive=(True, False))
+            .interrogate()
+        )
+        failed = [
+            sorted(validation.get_data_extracts(i=i, frame=True)["id"].to_list())
+            for i in range(1, 8)
+        ]
+        assert failed == [[1], [1], [4], [1, 2, 3], [4], [1, 4], [2, 3]]
+
+        # The rows of a segment are selected in the same way
+        segments = ("ts", seg_group([left, right]))
+        validation = Validate(data=tbl).col_vals_not_null("id", segments=segments).interrogate()
+        assert validation.n(i=1, scalar=True) == 2
+    finally:
+        spark.conf.set("spark.sql.session.timeZone", session_time_zone)
+
+
+@pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
+def test_pyspark_timestamp_ntz_compared_with_nat_does_not_pass() -> None:
+    # As a null, a missing bound would be ignored and the row would pass
+    tbl = get_spark_session().sql("SELECT TIMESTAMP_NTZ'2024-03-02 12:00:00' AS ts")
+    validation = Validate(data=tbl).col_vals_outside(
+        columns="ts", left=pd.NaT, right=datetime.datetime(2024, 3, 1)
+    )
+    with pytest.raises(ValueError, match="NaTType"):
+        validation.interrogate()
+
+
 @pytest.mark.parametrize("tbl_fixture", TBL_TRUE_DATES_TIMES_LIST)
 def test_date_validation_fixed_datetime_date_col(request, tbl_fixture) -> None:
     tbl = request.getfixturevalue(tbl_fixture)
