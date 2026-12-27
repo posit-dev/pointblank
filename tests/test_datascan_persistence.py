@@ -5,10 +5,16 @@ import sqlite3
 
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
-from pointblank.datascan import DataScan, DataScanDiff, _same_stat
+from pointblank.datascan import (
+    DataScan,
+    DataScanDiff,
+    _extract_categorical_freqs,
+    _same_stat,
+)
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -286,6 +292,81 @@ def test_compare_nan_stat_of_string_column_loaded_from_json():
 def test_same_stat_keeps_text_apart_from_other_values(text, value):
     assert not _same_stat(text, value)
     assert not _same_stat(value, text)
+
+
+_BOOL_TABLES = {
+    "polars": lambda values: pl.DataFrame({"flag": pl.Series(values, dtype=pl.Boolean)}),
+    "pyarrow": lambda values: pa.table({"flag": pa.array(values, type=pa.bool_())}),
+    "pandas-boolean": lambda values: pd.DataFrame({"flag": pd.array(values, dtype="boolean")}),
+    "pandas-object": lambda values: pd.DataFrame({"flag": pd.Series(values, dtype="object")}),
+}
+
+_RELOADS = {
+    "json": lambda scan: DataScan.from_json(scan.to_json()),
+    "dict": lambda scan: DataScan.from_dict(scan.to_dict()),
+}
+
+
+@pytest.mark.parametrize("reload", _RELOADS.values(), ids=_RELOADS.keys())
+@pytest.mark.parametrize("table", _BOOL_TABLES.values(), ids=_BOOL_TABLES.keys())
+@pytest.mark.parametrize(
+    "values", [[True, False, True, None], [None, None, None]], ids=["some-missing", "all-missing"]
+)
+def test_compare_unchanged_bool_column_with_reloaded_scan(values, table, reload):
+    live = DataScan(table(values))
+    reloaded = reload(live)
+
+    for diff in (live.compare(reloaded), reloaded.compare(live)):
+        assert not diff.has_changes
+        assert all(d.drift_scores == {} for d in diff.column_diffs)
+
+
+@pytest.mark.parametrize("reload", _RELOADS.values(), ids=_RELOADS.keys())
+@pytest.mark.parametrize("backend", ["polars", "pyarrow", "pandas-boolean"])
+def test_compare_changed_bool_column_with_reloaded_scan(backend, reload):
+    table = _BOOL_TABLES[backend]
+    base = DataScan(table([True, True, True, False, None]))
+    cur = DataScan(table([True, False, False, False, None]))
+    expected = cur.compare(base).column_diffs[0].drift_scores
+    assert expected["psi"] > 0
+
+    # The drift is the same as between the two live scans
+    for diff in (
+        cur.compare(reload(base)),
+        reload(cur).compare(base),
+        reload(cur).compare(reload(base)),
+    ):
+        assert diff.has_changes
+        assert diff.column_diffs[0].drift_scores == expected
+
+
+def test_compare_missing_count_of_bool_column_with_reloaded_scan():
+    base = DataScan(pl.DataFrame({"flag": [True, False, None]}))
+    cur = DataScan(pl.DataFrame({"flag": [True, False, None, None]}))
+
+    diff = cur.compare(DataScan.from_json(base.to_json()))
+    column = diff.column_diffs[0]
+    assert diff.has_changes
+    assert column.stat_diffs["n_missing"] == (1, 2)
+    # The shares of `True` and `False` among the values that aren't missing are the same
+    assert column.drift_scores == {}
+
+
+@pytest.mark.parametrize("coltype", ["String", "geometry"])
+def test_saved_freqs_of_other_columns_are_kept(coltype):
+    freqs = {"None": 2, "<NA>": 1, "Point": 3}
+    entry = {"colname": "x", "coltype": coltype, "statistics": {"freqs": freqs}}
+    restored = DataScan.from_dict(
+        {"metadata": {"row_count": 6, "columns": ["x"]}, "columns": [entry]}
+    )
+
+    assert _extract_categorical_freqs(restored, "x") == freqs
+
+
+def test_missing_looking_text_of_string_column_is_counted():
+    scan = DataScan(pl.DataFrame({"x": ["None", "<NA>", "None", None]}))
+
+    assert _extract_categorical_freqs(scan, "x") == {"None": 2, "<NA>": 1}
 
 
 # ── compare: schema drift ────────────────────────────────────────────────────

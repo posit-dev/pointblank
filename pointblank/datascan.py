@@ -1694,10 +1694,15 @@ def _extract_categorical_freqs(scan: DataScan, colname: str) -> dict[str, int] |
     Extract value frequency counts from a scan's raw data (or, for a geometry column, the count of
     each geometry type).
     """
-    if scan.nw_data is None or isinstance(_get_col_profile(scan, colname), _GeometryProfile):
-        stats = {s.name: s.val for s in _get_col_profile(scan, colname).statistics}
+    prof = _get_col_profile(scan, colname)
+    if scan.nw_data is None or isinstance(prof, _GeometryProfile):
+        stats = {s.name: s.val for s in prof.statistics}
         stat_freqs: Any = stats.get("freqs")
         if isinstance(stat_freqs, dict):
+            if isinstance(prof, _BoolProfile):
+                # A Boolean column's saved counts include its missing values (as "None" or "<NA>"),
+                # which are left out here, as they are below
+                return {key: n for key, n in stat_freqs.items() if key in ("True", "False")}
             return stat_freqs
         return None
 
