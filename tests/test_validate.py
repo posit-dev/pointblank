@@ -3280,6 +3280,182 @@ def test_comparison_infinity_pandas_decimal_column() -> None:
     assert validation.n_passed(i=1, scalar=True) == 2
 
 
+def _decimal_and_float_columns() -> dict[str, list]:
+    # Equal, smaller, larger, and missing on either side
+    return {
+        "net": [Decimal("1.10"), Decimal("2.20"), Decimal("3.35"), None, Decimal("5.50")],
+        "gross": [1.1, 2.3, 3.3, 4.4, float("nan")],
+        "cap": [
+            Decimal("1.10"),
+            Decimal("9.00"),
+            Decimal("9.00"),
+            Decimal("9.00"),
+            Decimal("9.00"),
+        ],
+    }
+
+
+@pytest.mark.parametrize("na_pass", [False, True])
+@pytest.mark.parametrize(
+    "method, args, inclusive, n_passed",
+    [
+        ("col_vals_eq", ("net", col("gross")), None, 1),
+        ("col_vals_ne", ("net", col("gross")), None, 2),
+        ("col_vals_ge", ("net", col("gross")), None, 2),
+        ("col_vals_le", ("net", col("gross")), None, 2),
+        ("col_vals_gt", ("net", col("gross")), None, 1),
+        ("col_vals_lt", ("net", col("gross")), None, 1),
+        ("col_vals_eq", ("gross", col("net")), None, 1),
+        ("col_vals_ne", ("gross", col("net")), None, 2),
+        ("col_vals_ge", ("gross", col("net")), None, 2),
+        ("col_vals_le", ("gross", col("net")), None, 2),
+        ("col_vals_gt", ("gross", col("net")), None, 1),
+        ("col_vals_lt", ("gross", col("net")), None, 1),
+        ("col_vals_between", ("net", col("gross"), 9.9), (True, True), 2),
+        ("col_vals_between", ("net", col("gross"), 9.9), (False, True), 1),
+        ("col_vals_between", ("net", 1.1, col("gross")), (True, True), 2),
+        ("col_vals_between", ("net", 1.1, col("gross")), (True, False), 1),
+        ("col_vals_between", ("net", col("gross"), col("cap")), (True, True), 2),
+        ("col_vals_between", ("net", col("gross"), col("cap")), (True, False), 1),
+        ("col_vals_between", ("gross", col("net"), 9), (True, True), 2),
+        ("col_vals_outside", ("net", col("gross"), 9.9), (True, True), 1),
+        ("col_vals_outside", ("net", col("gross"), 9.9), (False, True), 2),
+        ("col_vals_outside", ("net", col("gross"), col("cap")), (True, True), 1),
+        ("col_vals_outside", ("gross", col("net"), 9), (True, True), 1),
+    ],
+)
+def test_comparison_pandas_decimal_and_float_columns(
+    na_pass, method, args, inclusive, n_passed
+) -> None:
+    # pandas compared the `Decimal` objects with the exact binary value of the floats, so `1.10`
+    # wasn't equal to `1.1`, and a missing value could raise `decimal.InvalidOperation`
+    tbl = pd.DataFrame(_decimal_and_float_columns())
+    kwargs = {} if inclusive is None else {"inclusive": inclusive}
+
+    validation = getattr(Validate(tbl), method)(*args, na_pass=na_pass, **kwargs).interrogate()
+
+    # The last two rows have a missing value
+    n_expected = n_passed + 2 * na_pass
+    assert validation.n_passed(i=1, scalar=True) == n_expected
+    assert validation.n_failed(i=1, scalar=True) == 5 - n_expected
+
+    # The extracts have the values of the table, not the floats they're compared as
+    extract = validation.get_data_extracts(i=1, frame=True)
+    assert len(extract) == 5 - n_expected
+    for name in ("net", "cap"):
+        assert extract[name].tolist() == tbl[name].loc[extract.index].tolist()
+        assert all(value is None or isinstance(value, Decimal) for value in extract[name])
+
+
+def test_comparison_decimal_and_float_columns_same_as_polars() -> None:
+    data = _decimal_and_float_columns()
+
+    n_passed = [
+        Validate(tbl)
+        .col_vals_eq("net", col("gross"))
+        .col_vals_lt("gross", col("net"), na_pass=True)
+        .col_vals_between("net", col("gross"), col("cap"), inclusive=(True, False))
+        .col_vals_outside("net", col("gross"), 9.9)
+        .interrogate()
+        .n_passed(scalar=False)
+        for tbl in (pd.DataFrame(data), pl.DataFrame(data))
+    ]
+
+    assert n_passed[0] == n_passed[1] == {1: 1, 2: 3, 3: 1, 4: 1}
+
+
+@pytest.mark.parametrize("missing", [None, pd.NA, float("nan"), np.float32("nan"), Decimal("NaN")])
+@pytest.mark.parametrize("dtype", ["float64", "Float64", "object"])
+@pytest.mark.parametrize("column, other", [("net", "gross"), ("gross", "net")])
+def test_comparison_missing_and_infinite_pandas_decimal_column(
+    missing, dtype, column, other
+) -> None:
+    inf = float("inf")
+    tbl = pd.DataFrame(
+        {
+            "net": [Decimal("1.1"), missing, Decimal("Infinity"), Decimal("-Infinity")],
+            "gross": pd.Series([1.1, 2.2, inf, -inf], dtype=dtype),
+        }
+    )
+
+    validation = (
+        Validate(tbl)
+        .col_vals_eq(column, col(other))
+        .col_vals_ne(column, col(other))
+        .col_vals_ge(column, col(other))
+        .col_vals_lt(column, col(other))
+        .col_vals_between(column, col(other), inf)
+        .col_vals_outside(column, col(other), inf)
+        .interrogate()
+    )
+
+    assert validation.n_passed(scalar=False) == {1: 3, 2: 0, 3: 3, 4: 0, 5: 3, 6: 0}
+
+
+@pytest.mark.parametrize(
+    "value, other, n_passed",
+    [
+        (2**53 + 1, float(2**53), 1),  # as a float, 2**53 + 1 is the same as 2**53
+        (np.int64(2), 2.0, 2),
+        (True, 1.0, 2),
+        ("a", 2.0, 1),
+    ],
+)
+def test_comparison_mixed_pandas_decimal_column(value, other, n_passed) -> None:
+    # Only a column of nothing but `Decimal` and missing values is compared as floats
+    tbl = pd.DataFrame({"x": pd.Series([Decimal("1.5"), value], dtype=object), "y": [1.5, other]})
+
+    validation = Validate(tbl).col_vals_eq("x", col("y")).col_vals_eq("y", col("x")).interrogate()
+
+    assert validation.n_passed(scalar=False) == {1: n_passed, 2: n_passed}
+    extract = validation.get_data_extracts(i=1, frame=True)
+    assert [type(v) for v in extract["x"]] == [type(value)] * (2 - n_passed)
+
+
+@pytest.mark.parametrize(
+    "values", [[Decimal("1.1"), Decimal("2.2"), None], pd.Series([1, 2, pd.NA], dtype=object)]
+)
+def test_comparison_pandas_object_column_named_self(values) -> None:
+    # A column of this name can't be passed to the `assign()` method of a pandas DataFrame
+    tbl = pd.DataFrame({"self": values, "low": [1.1, 2.3, 3.3]})
+    n_equal = int(tbl["self"][0] == Decimal("1.1"))
+
+    validation = (
+        Validate(tbl)
+        .col_vals_eq("self", col("low"))
+        .col_vals_between("self", col("low"), 9)
+        .col_vals_outside("self", col("low"), 9)
+        .interrogate()
+    )
+
+    assert validation.n_passed(scalar=False) == {1: n_equal, 2: n_equal, 3: 2 - n_equal}
+
+
+def test_comparison_large_values_pandas_decimal_column() -> None:
+    # Only the comparison with the float column is made with floats, where 2**53 + 1 is 2**53
+    tbl = pd.DataFrame(
+        {
+            "id": [Decimal(2**53 + 1)],
+            "id_float": [float(2**53)],
+            "id_int": [2**53],
+            "id_decimal": [Decimal(2**53)],
+        }
+    )
+
+    validation = (
+        Validate(tbl)
+        .col_vals_eq("id", col("id_float"))
+        .col_vals_eq("id", col("id_int"))
+        .col_vals_eq("id", col("id_decimal"))
+        .col_vals_between("id", col("id_float"), col("id_int"))
+        .col_vals_between("id", col("id_float"), col("id_decimal"))
+        .col_vals_between("id", col("id_float"), 2**53)
+        .interrogate()
+    )
+
+    assert validation.n_passed(scalar=False) == {1: 1, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}
+
+
 @pytest.mark.parametrize("tbl_type", ["pandas", "polars"])
 @pytest.mark.parametrize(
     "kwargs",
