@@ -1559,3 +1559,94 @@ def test_to_code_tbl_match_timedelta_tolerance_imports_datetime(tolerance_in_dic
     assert _results(rebuilt) == _results(validation.interrogate())
     # (a table-wide duration applies to the datetime column too)
     assert rebuilt.all_passed()
+
+
+def _reloaded_results(yaml_str, data):
+    """The results from `yaml_interrogate()` and from running the code of `yaml_to_python()`."""
+    code = pb.yaml_to_python(yaml_str).strip("`\n").removeprefix("python\n")
+    code = code.replace('pb.load_dataset("your_data", tbl_type="polars")', "your_data")
+    code = code.replace("\n(\n", "\nvalidation = (\n", 1)
+    namespace = {"your_data": data}
+    exec(code, namespace)
+    return [
+        _results(yaml_interrogate(yaml_str, set_tbl=data)),
+        _results(namespace["validation"]),
+    ]
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize(
+    "duration, written",
+    [
+        ({"seconds": 30}, "30s"),
+        ({"days": 30}, "2592000s"),
+        ({"hours": 30, "seconds": 1.5}, "108001.5s"),
+        ({"microseconds": 5}, "0.000005s"),
+        # The float that a duration string is read as can't hold the microsecond here
+        (
+            {"seconds": 2**33, "microseconds": 1},
+            {"python": "datetime.timedelta(days=99420, seconds=46592, microseconds=1)"},
+        ),
+    ],
+)
+def test_to_yaml_writes_exact_timedelta_tolerances(tmp_path, tbl_type, duration, written):
+    import datetime
+
+    import polars as pl
+    import yaml
+
+    atol = datetime.timedelta(**duration)
+    start = datetime.datetime(2024, 1, 1)
+    data = pl.DataFrame({"k": [1, 2], "ts": [start, start]})
+    # One row is right at the tolerance, and the other is a microsecond over it
+    shifted = [start + atol, start + atol + datetime.timedelta(microseconds=1)]
+    path = str(tmp_path / "compare.parquet")
+    data.with_columns(ts=pl.Series(shifted)).write_parquet(path)
+    data = {"polars": data, "pandas": data.to_pandas(), "pyarrow": data.to_arrow()}[tbl_type]
+    expected = [("tbl_match", 2, 1, 1, None)]
+
+    for nest in (lambda x: x, lambda x: {"ts": x}, lambda x: {"ts": {"atol": x}}):
+        validation = Validate(data=data).tbl_match(path, keys="k", tolerance=nest(atol))
+        yaml_str = validation.to_yaml()
+        assert _results(validation.interrogate()) == expected
+        assert _reloaded_results(yaml_str, data) == [expected, expected]
+        step = yaml.safe_load(yaml_str)["steps"][0]["tbl_match"]
+        assert step["tolerance"] == nest(written)
+
+
+def test_to_yaml_writes_largest_timedelta_tolerance(tmp_path):
+    import datetime
+
+    import polars as pl
+
+    data = pl.DataFrame({"k": [1], "ts": [datetime.datetime(2024, 1, 1)]})
+    path = str(tmp_path / "compare.parquet")
+    data.write_parquet(path)
+    validation = Validate(data=data).tbl_match(path, keys="k", tolerance=datetime.timedelta.max)
+
+    expected = [("tbl_match", 1, 1, 0, None)]
+    assert _results(validation.interrogate()) == expected
+    assert _reloaded_results(validation.to_yaml(), data) == [expected, expected]
+
+
+@pytest.mark.parametrize("library", ["pandas", "numpy"])
+def test_to_yaml_does_not_shorten_nanosecond_tolerances(tmp_path, library):
+    import datetime
+
+    import numpy as np
+    import pandas as pd
+    import polars as pl
+
+    # A duration string can't hold nanoseconds, so the reloaded step has an error. With 1500 of them
+    # written as a microsecond, it would run with a different tolerance instead.
+    tolerance = {"pandas": pd.Timedelta(1500, unit="ns"), "numpy": np.timedelta64(1500, "ns")}
+    start = datetime.datetime(2024, 1, 1)
+    data = pl.DataFrame({"k": [1], "ts": [start]})
+    path = str(tmp_path / "compare.parquet")
+    data.with_columns(ts=pl.Series([start + datetime.timedelta(microseconds=1)])).write_parquet(
+        path
+    )
+    data = data.to_pandas()
+    validation = Validate(data=data).tbl_match(path, keys="k", tolerance=tolerance[library])
+    error = [("tbl_match", 1, None, None, True)]
+    assert _reloaded_results(validation.to_yaml(), data) == [error, error]
