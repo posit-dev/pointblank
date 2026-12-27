@@ -4,7 +4,7 @@ Validate whether each geometry has other rows\' geometries near it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21893-L22144)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21896-L22147)
 
 ```python
 Validate.col_vals_geo_not_isolated(

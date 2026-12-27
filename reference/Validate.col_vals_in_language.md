@@ -4,7 +4,7 @@ Validate whether text is in the expected language.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22365-L22561)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22368-L22564)
 
 ```python
 Validate.col_vals_in_language(
