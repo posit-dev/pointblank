@@ -30,6 +30,32 @@ def _check_boolean_input(param: bool, param_name: str) -> None:
         raise ValueError(f"`{param_name}=` must be a boolean value.")
 
 
+def _check_inclusive_input(param: Any, param_name: str = "inclusive") -> None:
+    """
+    Check that `inclusive=` is a pair of boolean values, one per bound.
+
+    `col_vals_between()` and `col_vals_outside()` read the pair as `inclusive[0]` (the left
+    bound) and `inclusive[1]` (the right bound). A sequence of the wrong length or of non-boolean
+    values is read as something else, or fails inside the interrogation with an `IndexError`, so
+    it is rejected here instead.
+
+    Raises
+    ------
+    ValueError
+        When `param=` is not a pair of boolean values.
+    """
+    if (
+        isinstance(param, (tuple, list))
+        and len(param) == 2
+        and all(isinstance(value, bool) for value in param)
+    ):
+        return
+    raise ValueError(
+        f"`{param_name}=` must be a tuple of two boolean values (one for each bound), "
+        f"got {param!r}."
+    )
+
+
 def _check_active_input(param: bool | Callable, param_name: str) -> None:
     """
     Check that the `active=` parameter is a boolean or a callable.
