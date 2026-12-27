@@ -952,8 +952,10 @@ class FinalActions:
             # If a single action is provided, store it directly (not in a list)
             self.actions = actions[0]
         else:
-            # Multiple actions, store as a list
-            self.actions = list(actions)
+            # Multiple actions, store as a flat list (any of them can be a list of actions)
+            self.actions = [
+                item for arg in actions for item in (arg if isinstance(arg, list) else [arg])
+            ]
 
     def __repr__(self) -> str:
         if isinstance(self.actions, list):

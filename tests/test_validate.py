@@ -2644,6 +2644,16 @@ def test_validation_with_final_actions_highest_severity_critical(tbl_type, capsy
     assert "critical" in captured.out
 
 
+def test_final_actions_lists_run_in_order(tbl_pd, capsys) -> None:
+    final_actions = FinalActions(
+        ["first", lambda: print("second")], "third", [lambda: print("fourth")]
+    )
+
+    Validate(tbl_pd, final_actions=final_actions).col_exists(columns="x").interrogate()
+
+    assert capsys.readouterr().out.splitlines() == ["first", "second", "third", "fourth"]
+
+
 def test_final_actions_type_error() -> None:
     # Expect a TypeError when passing an invalid type to FinalActions
     with pytest.raises(TypeError):
