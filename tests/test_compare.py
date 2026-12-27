@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import json
+from decimal import Decimal
 
 import ibis
 import narwhals as nw
@@ -353,6 +354,75 @@ def test_numeric_tolerance_with_a_null_on_one_side(backend, dtype, tolerance):
 
     s, t = make([None, 5, 7], "s_null"), make([5, None, 7], "t_null")
     assert compare(s, t, keys="id", tolerance=tolerance).n_changed == 2
+
+
+@pytest.mark.parametrize("backend", ["polars", "pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize("dtype", [pl.UInt8, pl.UInt64])
+@pytest.mark.parametrize("tolerance", [2, {"rtol": 0.5}])
+def test_numeric_tolerance_with_unsigned_integers_and_floats(backend, dtype, tolerance):
+    def make(values, dtype):
+        df = pl.DataFrame({"id": [1, 2, 3], "v": pl.Series(values, dtype=dtype)})
+        if backend == "pyarrow":
+            return df.to_arrow()
+        if backend == "pandas_pyarrow":
+            return df.to_pandas(use_pyarrow_extension_array=True)
+        return df
+
+    # Differences of 0.25, 2, and 19
+    unsigned, floats = make([5, 9, 1], dtype), make([5.25, 7.0, 20.0], pl.Float64)
+    assert compare(unsigned, floats, keys="id", tolerance=tolerance).n_changed == 1
+    assert compare(floats, unsigned, keys="id", tolerance=tolerance).n_changed == 1
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize(
+    "dtype",
+    [pa.decimal128(10, 2), pa.decimal128(12, 2), pa.decimal128(10, 4), pa.float64(), pa.int64()],
+    ids=str,
+)
+@pytest.mark.parametrize(
+    "tolerance, n_changed",
+    [(0.25, 3), (0.5, 2), (1, 1), ({"rtol": 0.125}, 3), ({"rtol": 0.25}, 1)],
+)
+def test_numeric_tolerance_with_arrow_decimals(backend, dtype, tolerance, n_changed):
+    def make(values, dtype):
+        values = pa.array([None if v is None else Decimal(v) for v in values], pa.decimal128(10, 2))
+        tbl = pa.table({"id": [1, 2, 3, 4], "v": values.cast(dtype)})
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype) if backend == "pandas_pyarrow" else tbl
+
+    # Differences of exactly 0.25, 0.5, and 1, and a null on one side (never within a tolerance)
+    decimals = make(["1.25", "2.50", "8.00", None], pa.decimal128(10, 2))
+    others = make(["1", "2", "9", "1"], dtype)
+    assert compare(decimals, others, keys="id", tolerance=tolerance).n_changed == n_changed
+    assert compare(others, decimals, keys="id", tolerance=tolerance).n_changed == n_changed
+
+
+@pytest.mark.parametrize("dtype", [pa.int64(), pa.decimal128(12, 2)], ids=str)
+@pytest.mark.parametrize("tolerance", [0.5, {"rtol": 0.25}])
+def test_numeric_tolerance_with_wide_arrow_decimals_in_pandas(dtype, tolerance):
+    # Subtracting these types raises, since the result could have more than 38 digits
+    def make(values, dtype):
+        values = pa.array([Decimal(v) for v in values], pa.decimal128(10, 2)).cast(dtype)
+        return pa.table({"id": [1, 2, 3], "v": values}).to_pandas(types_mapper=pd.ArrowDtype)
+
+    wide = make(["1.25", "2.50", "8.00"], pa.decimal128(38, 2))
+    others = make(["1", "2", "20"], dtype)
+    assert compare(wide, others, keys="id", tolerance=tolerance).n_changed == 1
+    assert compare(others, wide, keys="id", tolerance=tolerance).n_changed == 1
+
+
+@pytest.mark.parametrize("dtype", ["Float64", "Float32"])
+@pytest.mark.parametrize("tolerance", [0.5, {"rtol": 0.25}])
+def test_numeric_tolerance_with_arrow_decimals_and_nullable_pandas_floats(dtype, tolerance):
+    decimals = pd.array(
+        [Decimal("1.25"), Decimal("2.50"), Decimal("8.00"), None],
+        dtype=pd.ArrowDtype(pa.decimal128(10, 2)),
+    )
+    s = pd.DataFrame({"id": [1, 2, 3, 4], "v": decimals})
+    t = pd.DataFrame({"id": [1, 2, 3, 4], "v": pd.array([1, 2, 20, 1], dtype=dtype)})
+    # Only the last two differ: 8.00 and 20, and a null on one side
+    assert compare(s, t, keys="id", tolerance=tolerance).n_changed == 2
+    assert compare(t, s, keys="id", tolerance=tolerance).n_changed == 2
 
 
 def test_global_tolerance_skips_non_numeric_columns():

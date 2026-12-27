@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import json
 import warnings
+from decimal import Decimal
 
 import ibis
 import narwhals as nw
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
@@ -130,6 +132,48 @@ def test_settings_are_passed_to_the_comparison():
     )
     # With the tolerance, id 2 (2.0 -> 2.5) matches; only missing + extra remain
     assert (_step(v).n_passed, _step(v).n_failed) == (3, 2)
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize(
+    "dtype", [pa.decimal128(10, 2), pa.decimal128(12, 2), pa.float64(), pa.int64()], ids=str
+)
+@pytest.mark.parametrize("tolerance", [0.5, {"rtol": 0.25}])
+def test_tolerance_with_arrow_decimals(backend, dtype, tolerance):
+    def make(values, dtype):
+        values = pa.array([Decimal(v) for v in values], pa.decimal128(10, 2)).cast(dtype)
+        tbl = pa.table({"id": [1, 2, 3], "x": values})
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype) if backend == "pandas_pyarrow" else tbl
+
+    v = (
+        pb.Validate(make(["1.25", "2.50", "8.00"], pa.decimal128(10, 2)))
+        .tbl_match(make(["1", "2", "20"], dtype), keys="id", tolerance=tolerance, schema="common")
+        .col_vals_not_null("x")
+        .interrogate()
+    )
+    # Only id 3 (20 -> 8.00) is outside the tolerance, and the next step still runs
+    assert _step(v, 1).eval_error is None
+    assert (_step(v, 1).n_passed, _step(v, 1).n_failed) == (2, 1)
+    assert _step(v, 2).n_passed == 3
+
+
+@pytest.mark.parametrize("dtype", ["Float64", "Float32"])
+@pytest.mark.parametrize("tolerance", [0.5, {"rtol": 0.25}])
+def test_tolerance_with_arrow_decimals_and_nullable_pandas_floats(dtype, tolerance):
+    decimals = pd.array(
+        [Decimal("1.25"), Decimal("2.50"), Decimal("8.00")],
+        dtype=pd.ArrowDtype(pa.decimal128(10, 2)),
+    )
+    a = pd.DataFrame({"id": [1, 2, 3], "x": decimals})
+    b = pd.DataFrame({"id": [1, 2, 3], "x": pd.array([1, 2, 20], dtype=dtype)})
+    for data, comparison in ((a, b), (b, a)):
+        v = (
+            pb.Validate(data)
+            .tbl_match(comparison, keys="id", tolerance=tolerance, schema="common")
+            .interrogate()
+        )
+        assert _step(v).eval_error is None
+        assert (_step(v).n_passed, _step(v).n_failed) == (2, 1)
 
 
 def test_column_map_and_common_schema():
