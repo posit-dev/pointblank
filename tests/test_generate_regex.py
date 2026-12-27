@@ -3,6 +3,8 @@ from __future__ import annotations
 import random
 import re
 
+import pytest
+
 from pointblank.generate.regex import (
     _build_categories,
     _parse_in,
@@ -213,6 +215,31 @@ def test_generate_from_regex_negative_lookahead():
     rng = make_rng(1)
     result = generate_from_regex(r"(?!abc)\w+", rng, limit=5)
     assert isinstance(result, str)
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"^(?=.*[A-Z])(?=.*\d)[A-Za-z\d]{8,12}$",
+        r"^(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}$",
+        r"(?=a)[a-c]{2}",
+        r"[ab]{3}(?<!ab)c",
+    ],
+)
+def test_generate_from_regex_lookarounds_match(pattern):
+    rng = make_rng(1)
+    for _ in range(100):
+        assert re.fullmatch(pattern, generate_from_regex(pattern, rng))
+
+
+@pytest.mark.parametrize("pattern", [r"a(?=b)", r"(?<=x)\d"])
+def test_generate_from_regex_lookaround_outside_match(pattern):
+    assert re.search(pattern, generate_from_regex(pattern, make_rng(1)))
+
+
+def test_generate_from_regex_lookaround_without_match():
+    with pytest.raises(ValueError, match="Couldn't generate a string"):
+        generate_from_regex(r"^(?=b)a$", make_rng(1))
 
 
 def test_generate_from_regex_complex_pattern():

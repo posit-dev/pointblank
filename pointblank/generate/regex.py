@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+import re
 import string
 from re import U
 
@@ -33,6 +34,10 @@ def _build_categories() -> dict:
 
 
 CATEGORIES = _build_categories()
+
+# The openings of lookaheads and lookbehinds, and how many strings are tried for a pattern with one
+LOOKAROUNDS = ("(?=", "(?!", "(?<=", "(?<!")
+MAX_ATTEMPTS = 500
 
 
 def _parse_in(items: list, rng: random.Random) -> str:
@@ -78,7 +83,11 @@ def _parse_in(items: list, rng: random.Random) -> str:
 
 
 def _generate_one(
-    parsed: list, rng: random.Random, limit: int = 20, grouprefs: dict | None = None
+    parsed: list,
+    rng: random.Random,
+    limit: int = 20,
+    grouprefs: dict | None = None,
+    write_lookarounds: bool = False,
 ) -> str:
     """Generate a single random string from a parsed regex pattern.
 
@@ -92,6 +101,9 @@ def _generate_one(
         Maximum number of repetitions for unbounded quantifiers like * or +.
     grouprefs
         Dictionary to store captured group values for backreferences.
+    write_lookarounds
+        Whether the text of a positive lookahead or lookbehind is part of the string. By default,
+        lookarounds are skipped.
 
     Returns
     -------
@@ -134,28 +146,30 @@ def _generate_one(
 
             count = rng.randint(min_count, max_count)
             for _ in range(count):
-                result += _generate_one(sub_pattern, rng, limit, grouprefs)
+                result += _generate_one(sub_pattern, rng, limit, grouprefs, write_lookarounds)
 
         elif op == sre_parse.BRANCH:
             # Alternation: a|b|c
             branches = item[1][1]
             chosen_branch = rng.choice(branches)
-            result += _generate_one(chosen_branch, rng, limit, grouprefs)
+            result += _generate_one(chosen_branch, rng, limit, grouprefs, write_lookarounds)
 
         elif op == sre_parse.SUBPATTERN:
             # Capturing group (...)
             group_id = item[1][0]
             # Python 3.6+ has different structure
             sub_pattern = item[1][3] if len(item[1]) > 3 else item[1][1]
-            sub_result = _generate_one(sub_pattern, rng, limit, grouprefs)
+            sub_result = _generate_one(sub_pattern, rng, limit, grouprefs, write_lookarounds)
             if group_id:
                 grouprefs[group_id] = sub_result
             result += sub_result
 
         elif op == sre_parse.ASSERT:
-            # Lookahead assertion (?=...) - generate the content
+            # Lookahead (?=...) or lookbehind (?<=...) - these don't take up any characters
+            if not write_lookarounds:
+                continue
             sub_pattern = item[1][1]
-            result += _generate_one(sub_pattern, rng, limit, grouprefs)
+            result += _generate_one(sub_pattern, rng, limit, grouprefs, write_lookarounds)
 
         elif op == sre_parse.AT:
             # Anchors ^ and $ - ignore them
@@ -174,7 +188,7 @@ def _generate_one(
             result += grouprefs.get(item[1], "")
 
         elif op == sre_parse.ASSERT_NOT:
-            # Negative lookahead (?!...) - skip
+            # Negative lookahead (?!...) or lookbehind (?<!...) - skip
             pass
 
         else:
@@ -202,6 +216,11 @@ def generate_from_regex(pattern: str, rng: random.Random, limit: int = 20) -> st
     str
         A random string that matches the pattern.
 
+    Raises
+    ------
+    ValueError
+        If the pattern has a lookahead or lookbehind and no matching string was found.
+
     Examples
     --------
     >>> import random
@@ -214,4 +233,22 @@ def generate_from_regex(pattern: str, rng: random.Random, limit: int = 20) -> st
     'rCaoND5@g.com'
     """
     parsed = list(sre_parse.parse(pattern, flags=U))
-    return _generate_one(parsed, rng, limit)
+
+    if not any(lookaround in pattern for lookaround in LOOKAROUNDS):
+        return _generate_one(parsed, rng, limit)
+
+    # Lookarounds restrict the text next to them, so strings are generated without them until one
+    # matches the whole pattern
+    compiled = re.compile(pattern)
+    for _ in range(MAX_ATTEMPTS):
+        result = _generate_one(parsed, rng, limit)
+        if compiled.fullmatch(result):
+            return result
+
+    # The text of a lookaround can be outside of the match (as in `a(?=b)`)
+    for _ in range(MAX_ATTEMPTS):
+        result = _generate_one(parsed, rng, limit, write_lookarounds=True)
+        if compiled.search(result):
+            return result
+
+    raise ValueError(f"Couldn't generate a string that matches the pattern {pattern!r}.")
