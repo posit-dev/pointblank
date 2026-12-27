@@ -42,6 +42,25 @@ def _cell(value: Any) -> str:
     return " ".join(str(value).split()).replace("|", "\\|")
 
 
+def _code(value: Any) -> str:
+    """`value` as a Markdown code span, fenced so that a backtick in it cannot close the span."""
+    text = str(value)
+    fence = "`"
+    while fence in text:
+        fence += "`"
+    # A space keeps a leading or trailing backtick from running into the fence.
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _code_field(value: Any) -> str:
+    """
+    `value` for a field that its text already writes in backticks (e.g., "Scores by `{by}`"), so
+    that the backticks around it make the code span of `_code()`.
+    """
+    return _code(value)[1:-1]
+
+
 def _table(header: list[str], rows: list[list[Any]]) -> str:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
     lines += ["| " + " | ".join(_cell(value) for value in row) + " |" for row in rows]
@@ -112,7 +131,10 @@ def _step_check(step: Any, ctx: Localizer) -> str:
         if isinstance(value, list):
             value = ctx.list_sep.join(map(str, value))
         text = ctx.t(
-            "card_step_segment", text=text.rstrip(".。"), column=str(column), value=str(value)
+            "card_step_segment",
+            text=text.rstrip(".。"),
+            column=_code_field(column),
+            value=_code_field(value),
         )
     return text
 
@@ -217,7 +239,7 @@ class _Card:
                 )
             else:
                 missing = "0"
-            row = [f"`{name}`", dtype, missing]
+            row = [_code(name), dtype, missing]
             if self.column_descriptions:
                 row.append(self.column_descriptions.get(name, ""))
             rows.append(row)
@@ -304,11 +326,11 @@ class _Card:
                 for name in dimensions
             ]
             rows.append(row)
-        header = [f"`{self.by}`", ctx.t("card_col_health")]
+        header = [_code(self.by), ctx.t("card_col_health")]
         header += [_dimension(name, ctx) for name in dimensions]
         return (
-            f"{'#' * level} {ctx.t('card_scores_by', by=self.by)}\n\n"
-            f"{ctx.t('card_scores_by_intro', by=self.by)}\n\n" + _table(header, rows)
+            f"{'#' * level} {ctx.t('card_scores_by', by=_code_field(self.by))}\n\n"
+            f"{ctx.t('card_scores_by_intro', by=_code_field(self.by))}\n\n" + _table(header, rows)
         )
 
     def ablation_evidence(self) -> str | None:
