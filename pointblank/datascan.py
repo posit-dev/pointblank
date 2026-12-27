@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
+import decimal
 import json
 import math
 import numbers
@@ -1395,6 +1397,14 @@ def _same_stat(a: Any, b: Any) -> bool:
         if math.isnan(a) or math.isnan(b):
             return math.isnan(a) and math.isnan(b)
         return math.isclose(a, b, rel_tol=1e-9)
+    if isinstance(a, str) != isinstance(b, str):
+        # A scan loaded from JSON has these values as the text that `to_json()` wrote. Other types
+        # stay unequal to text, so that `1` and `"1"` are a change.
+        text, value = (a, b) if isinstance(a, str) else (b, a)
+        if isinstance(value, (datetime.date, datetime.time, decimal.Decimal)):
+            return text == str(value)
+        if _is_float(value) and not math.isfinite(value):
+            return text == _non_finite_as_text(value)
     return a == b
 
 
