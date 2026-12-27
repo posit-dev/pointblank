@@ -1201,7 +1201,8 @@ class Comparison:
             )
             return self
         flag_exprs = {
-            _flag_name(i): _differs_expr(spec, null_equal) for i, spec in enumerate(specs)
+            _flag_name(i): _differs_expr(spec, null_equal, arrow=joined.implementation.is_pyarrow())
+            for i, spec in enumerate(specs)
         }
         joined = joined.with_columns(**flag_exprs) if flag_exprs else joined
         flag_names = list(flag_exprs)
@@ -1894,7 +1895,9 @@ class Comparison:
             tgt_f = tgt_f.filter(nw.col(tk).is_in(values))
         pairs = _join_frames(src_f, tgt_f, self._join_keys, self._tgt_keys, how="inner")
         flags = {
-            _flag_name(i): _differs_expr(spec, self.null_equal)
+            _flag_name(i): _differs_expr(
+                spec, self.null_equal, arrow=pairs.implementation.is_pyarrow()
+            )
             for i, spec in enumerate(self._specs)
         }
         if flags:
@@ -3337,8 +3340,11 @@ def _normalized(expr: Any, ops: tuple[tuple[str, Any], ...], dtype: Any) -> Any:
     return expr
 
 
-def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
-    """A boolean expression: do this column's values differ (for rows present on both sides)?"""
+def _differs_expr(spec: _ColumnSpec, null_equal: bool, arrow: bool) -> Any:
+    """
+    A boolean expression: do this column's values differ (for rows present on both sides)? `arrow`
+    is whether the joined table is a PyArrow table.
+    """
     a = nw.col(spec.source)
     b = nw.col(spec.target + _TGT_SUFFIX)
 
@@ -3401,6 +3407,16 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
             # integers when `a < b`, and PyArrow computes both branches of a `when()`); the larger
             # and the smaller leave out a null, so a null and a value are never within the bound
             spread = nw.max_horizontal(lo, hi) - nw.min_horizontal(lo, hi)
+            if (a_dtype.is_decimal() or b_dtype.is_decimal()) and (
+                arrow or a_dtype.is_float() or b_dtype.is_float()
+            ):
+                # (PyArrow can't take the larger of a decimal and another type, or of two decimals
+                # of different precision or scale. For an Arrow decimal and a float, Pandas gives
+                # object columns that mix `Decimal` values and floats, which can't be subtracted.
+                # Other pairs keep the form above, since Arrow refuses to subtract decimals if the
+                # result could have too many digits. The decimal comes first, since Pandas 2.2 can't
+                # subtract an Arrow decimal from a nullable float)
+                spread = (x - y).abs() if a_dtype.is_decimal() else (y - x).abs()
             if a_dtype.is_integer() and b_dtype.is_integer():
                 # (PyArrow can't compare an integer over 2**53 with the bound, a float, and a
                 # spread that large is outside any smaller bound)
