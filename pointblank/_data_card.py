@@ -39,7 +39,9 @@ def _size_category(n_rows: int) -> str:
 
 def _cell(value: Any) -> str:
     """A value as the text of a cell of a Markdown table."""
-    return " ".join(str(value).split()).replace("|", "\\|")
+    text = " ".join(str(value).split())
+    # The backslash goes first, or it would escape the pipe that follows it.
+    return text.replace("\\", "\\\\").replace("|", "\\|")
 
 
 def _code(value: Any) -> str:

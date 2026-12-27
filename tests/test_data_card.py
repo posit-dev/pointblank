@@ -469,6 +469,19 @@ def test_card_escapes_pipes_in_table_headers():
     assert "| `a|b` | Health" not in card
 
 
+def test_card_escapes_backslashes_before_pipes_in_cells():
+    """A backslash of its own must not escape the pipe that follows it in a cell."""
+    validation = (
+        pb.Validate(data=pl.DataFrame({"x": [1, 2]}))
+        .col_vals_gt(columns="x", value=0, brief="a\\|b")
+        .interrogate()
+    )
+
+    card = validation.to_data_card()
+
+    assert "| 1 | a\\\\\\|b | x |" in card
+
+
 def test_card_escapes_table_cells():
     validation = (
         pb.Validate(data=pl.DataFrame({"x": [1, 2]}))
