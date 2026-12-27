@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import datetime
 import json
 import os
 import re
@@ -204,6 +205,26 @@ def test_rows_distinct_compares_nested_values(orders, columns_subset, n_failed, 
     assert _to_polars(validation.get_row_flags()).sort("id")["pb_failed_1_"].to_list() == flagged
     validation.get_step_report(i=1).as_raw_html()
     validation.get_tabular_report().as_raw_html()
+
+
+@pytest.mark.parametrize("backend", ["polars", "polars-lazy", "pandas", "pyarrow"])
+def test_rows_distinct_extract_with_duration_column(backend):
+    hour, day = datetime.timedelta(hours=1), datetime.timedelta(days=1)
+    values = [hour, day, None, hour, day, None, 2 * day]
+    if backend in ("pandas", "pyarrow"):
+        module = pytest.importorskip(backend)
+        make_tbl = module.DataFrame if backend == "pandas" else module.table
+    else:
+        make_tbl = pl.DataFrame if backend == "polars" else pl.LazyFrame
+
+    validation = pb.Validate(data=make_tbl({"x": values})).rows_distinct().interrogate()
+
+    step = validation.validation_info[0]
+    assert (step.n_passed, step.n_failed) == (1, 6)
+    assert "extract_error" not in (step.notes or {})
+    extract = nw.from_native(validation.get_data_extracts(i=1, frame=True))
+    assert extract["_row_num_"].to_list() == [1, 4, 2, 5, 3, 6]
+    validation.get_step_report(i=1)
 
 
 def test_rows_distinct_extract_puts_duplicates_together(orders):
