@@ -660,3 +660,31 @@ def test_report_shows_settings(method, kwargs, values_html, assertion_text):
 
     assert values_html in validation.get_tabular_report().as_raw_html()
     assert assertion_text in validation.get_step_report(i=1).as_raw_html()
+
+
+@pytest.mark.parametrize("dtype", ["Int64", "UInt8", "Float64", "int64"])
+def test_filtered_pandas_table(dtype):
+    """The index left by a filter doesn't matter, also in nullable integer columns."""
+    tbl = pd.DataFrame({"a": [9, 9, 1, 2, 4, 3], "s": ["x", "x", "y", "y", "z", "z"]})
+    tbl = tbl.astype({"a": dtype})
+
+    validation = (
+        pb.Validate(data=tbl[tbl["a"] < 9])
+        .col_vals_increasing(columns="a")
+        .col_vals_decreasing(columns="a", order_by="s", segments=("s", "z"))
+        .interrogate()
+    )
+
+    assert validation.n_passed() == {1: 3, 2: 2}
+    assert validation.n_failed() == {1: 1, 2: 0}
+
+
+def test_pandas_table_with_repeated_index():
+    part = pd.DataFrame({"a": pd.array([1, 2], dtype="Int64")})
+
+    validation = (
+        pb.Validate(data=pd.concat([part, part])).col_vals_increasing(columns="a").interrogate()
+    )
+
+    assert validation.n_passed(i=1, scalar=True) == 3
+    assert validation.get_data_extracts(i=1, frame=True)["_row_num_"].tolist() == [3]
