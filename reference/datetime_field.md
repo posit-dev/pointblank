@@ -22,12 +22,12 @@ when generating synthetic data with [generate\_dataset()](generate_dataset.md#po
 with `min_date=` and `max_date=`, enforce uniqueness with `unique=True`, and introduce null
 values with `nullable=True` and `null_probability=`.
 
-Datetime values are generated uniformly (at second-level resolution) within the specified
-range. If no range is provided, the default range is 2000-01-01T00:00:00 to
-2030-12-31T23:59:59. If only one of the datetimes is given and it's outside of that range, the
-range starts or ends at it and has the same length. Both `min_date=` and `max_date=` accept
-`datetime` objects, `date` objects (which are converted to datetimes at midnight), or ISO 8601
-datetime strings.
+Datetime values are generated uniformly (at second-level resolution, or in microseconds if the
+range is less than a second) within the specified range. If no range is provided, the default
+range is 2000-01-01T00:00:00 to 2030-12-31T23:59:59. If only one of the datetimes is given and
+it's outside of that range, the range starts or ends at it and has the same length. Both
+`min_date=` and `max_date=` accept `datetime` objects, `date` objects (which are converted to
+datetimes at midnight), or ISO 8601 datetime strings.
 
 ## Parameters
 

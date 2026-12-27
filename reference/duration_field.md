@@ -4,7 +4,7 @@ Create a duration column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2036-L2157)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2037-L2159)
 
 ```python
 duration_field(
@@ -22,11 +22,12 @@ The [duration\_field()](duration_field.md#pointblank.duration_field) function de
 control the duration range with `min_duration=` and `max_duration=`, enforce uniqueness
 with `unique=True`, and introduce null values with `nullable=True` and `null_probability=`.
 
-Duration values are generated uniformly (at second-level resolution) within the specified
-range. If no range is provided, the default range is 0 seconds to 30 days. If only one of the
-durations is given and it's outside of that range, the range starts or ends at it and has the
-same length. Both `min_duration=` and `max_duration=` accept `datetime.timedelta` objects or
-colon-separated strings in `"HH:MM:SS"` or `"MM:SS"` format.
+Duration values are generated uniformly (at second-level resolution, or in microseconds if the
+range is less than a second) within the specified range. If no range is provided, the default
+range is 0 seconds to 30 days. If only one of the durations is given and it's outside of that
+range, the range starts or ends at it and has the same length. Both `min_duration=` and
+`max_duration=` accept `datetime.timedelta` objects or colon-separated strings in `"HH:MM:SS"`
+or `"MM:SS"` format.
 
 ## Parameters
 

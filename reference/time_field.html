@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1812-L1928" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1812-L1929" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">time_field</span>(</span>
@@ -171,11 +171,12 @@ Examples
 when generating synthetic data with <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a>. You can control the time range
 with <code>min_time=</code> and <code>max_time=</code>, enforce uniqueness with <code>unique=True</code>, and introduce null
 values with <code>nullable=True</code> and <code>null_probability=</code>.</p>
-<p>Time values are generated uniformly (at second-level resolution) within the specified range.
-If no range is provided, the default range is 00:00:00 to 23:59:59. Both <code>min_time=</code> and
-<code>max_time=</code> accept <code>datetime.time</code> objects or ISO format time strings (e.g., <code>&quot;09:30:00&quot;</code>).
-The column that <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a> creates holds <code>datetime.time</code> values: a <code>Time</code> column in
-Polars, and an <code>object</code> column in pandas (which has no time dtype).</p>
+<p>Time values are generated uniformly (at second-level resolution, or in microseconds if the range
+is less than a second) within the specified range. If no range is provided, the default range is
+00:00:00 to 23:59:59. Both <code>min_time=</code> and <code>max_time=</code> accept <code>datetime.time</code> objects or ISO
+format time strings (e.g., <code>&quot;09:30:00&quot;</code>). The column that <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a> creates holds
+<code>datetime.time</code> values: a <code>Time</code> column in Polars, and an <code>object</code> column in pandas (which has
+no time dtype).</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

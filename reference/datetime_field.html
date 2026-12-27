@@ -171,12 +171,12 @@ Examples
 when generating synthetic data with <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a>. You can control the datetime range
 with <code>min_date=</code> and <code>max_date=</code>, enforce uniqueness with <code>unique=True</code>, and introduce null
 values with <code>nullable=True</code> and <code>null_probability=</code>.</p>
-<p>Datetime values are generated uniformly (at second-level resolution) within the specified
-range. If no range is provided, the default range is 2000-01-01T00:00:00 to
-2030-12-31T23:59:59. If only one of the datetimes is given and it’s outside of that range, the
-range starts or ends at it and has the same length. Both <code>min_date=</code> and <code>max_date=</code> accept
-<code>datetime</code> objects, <code>date</code> objects (which are converted to datetimes at midnight), or ISO 8601
-datetime strings.</p>
+<p>Datetime values are generated uniformly (at second-level resolution, or in microseconds if the
+range is less than a second) within the specified range. If no range is provided, the default
+range is 2000-01-01T00:00:00 to 2030-12-31T23:59:59. If only one of the datetimes is given and
+it’s outside of that range, the range starts or ends at it and has the same length. Both
+<code>min_date=</code> and <code>max_date=</code> accept <code>datetime</code> objects, <code>date</code> objects (which are converted to
+datetimes at midnight), or ISO 8601 datetime strings.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

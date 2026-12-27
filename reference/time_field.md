@@ -4,7 +4,7 @@ Create a time column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1812-L1928)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1812-L1929)
 
 ```python
 time_field(
@@ -22,11 +22,12 @@ when generating synthetic data with [generate\_dataset()](generate_dataset.md#po
 with `min_time=` and `max_time=`, enforce uniqueness with `unique=True`, and introduce null
 values with `nullable=True` and `null_probability=`.
 
-Time values are generated uniformly (at second-level resolution) within the specified range.
-If no range is provided, the default range is 00:00:00 to 23:59:59. Both `min_time=` and
-`max_time=` accept `datetime.time` objects or ISO format time strings (e.g., `"09:30:00"`).
-The column that [generate\_dataset()](generate_dataset.md#pointblank.generate_dataset) creates holds `datetime.time` values: a `Time` column in
-Polars, and an `object` column in pandas (which has no time dtype).
+Time values are generated uniformly (at second-level resolution, or in microseconds if the range
+is less than a second) within the specified range. If no range is provided, the default range is
+00:00:00 to 23:59:59. Both `min_time=` and `max_time=` accept `datetime.time` objects or ISO
+format time strings (e.g., `"09:30:00"`). The column that [generate\_dataset()](generate_dataset.md#pointblank.generate_dataset) creates holds
+`datetime.time` values: a `Time` column in Polars, and an `object` column in pandas (which has
+no time dtype).
 
 ## Parameters
 
