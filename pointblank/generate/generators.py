@@ -252,6 +252,17 @@ def _generate_boolean(field: Field, rng: random.Random, generator: Any | None = 
     return rng.random() < p_true
 
 
+def _random_timedelta(low: timedelta, high: timedelta, rng: random.Random) -> timedelta:
+    """
+    Get a random duration in a range, in whole seconds (or in microseconds if the range is less than
+    a second, as it may not have a whole second in it).
+    """
+    second = timedelta(seconds=1)
+    step = second if high - low >= second else timedelta(microseconds=1)
+    first, last = -(-low // step), high // step
+    return rng.randint(first, max(first, last)) * step
+
+
 def _generate_date(field: Field, rng: random.Random, generator: Any | None = None) -> date:
     """Generate a random date value respecting field constraints."""
     min_date = getattr(field, "min_date", None)
@@ -303,9 +314,7 @@ def _generate_datetime(field: Field, rng: random.Random, generator: Any | None =
         datetime(2030, 12, 31, 23, 59, 59, tzinfo=tz),
     )
 
-    seconds_between = int((max_dt - min_dt).total_seconds())
-    random_seconds = rng.randint(0, max(0, seconds_between))
-    return min_dt + timedelta(seconds=random_seconds)
+    return min_dt + _random_timedelta(timedelta(0), max_dt - min_dt, rng)
 
 
 def _generate_duration(field: Field, rng: random.Random, generator: Any | None = None) -> timedelta:
@@ -346,16 +355,11 @@ def _generate_duration(field: Field, rng: random.Random, generator: Any | None =
     # Default duration range
     min_d, max_d = _fill_bounds(min_d, max_d, timedelta(seconds=0), timedelta(days=30))
 
-    # Generate random duration within range
-    min_seconds = int(min_d.total_seconds())
-    max_seconds = int(max_d.total_seconds())
-    random_seconds = rng.randint(min_seconds, max(min_seconds, max_seconds))
-
-    return timedelta(seconds=random_seconds)
+    return _random_timedelta(min_d, max_d, rng)
 
 
 def _generate_time(field: Field, rng: random.Random, generator: Any | None = None) -> time:
-    """Generate a random time value (at second resolution), respecting field constraints."""
+    """Generate a random time value, respecting field constraints."""
     min_time = getattr(field, "min_time", None)
     max_time = getattr(field, "max_time", None)
 
@@ -375,19 +379,15 @@ def _generate_time(field: Field, rng: random.Random, generator: Any | None = Non
     else:
         max_t = max_time
 
-    # Convert to seconds since midnight for random generation
-    min_seconds = min_t.hour * 3600 + min_t.minute * 60 + min_t.second
-    max_seconds = max_t.hour * 3600 + max_t.minute * 60 + max_t.second
+    # Generate a random time since midnight within range
+    midnight = datetime.min
+    since_midnight = _random_timedelta(
+        datetime.combine(midnight, min_t.replace(tzinfo=None)) - midnight,
+        datetime.combine(midnight, max_t.replace(tzinfo=None)) - midnight,
+        rng,
+    )
 
-    # Generate random seconds within range
-    random_seconds = rng.randint(min_seconds, max(min_seconds, max_seconds))
-
-    # Convert back to time components
-    hour = random_seconds // 3600
-    minute = (random_seconds % 3600) // 60
-    second = random_seconds % 60
-
-    return time(hour, minute, second)
+    return (midnight + since_midnight).time()
 
 
 # Mapping from dtype to generator function
