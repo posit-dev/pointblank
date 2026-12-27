@@ -1,11 +1,14 @@
+import datetime
+import decimal
 import json
+import sqlite3
 
 import pandas as pd
 import polars as pl
 import pytest
 
 import pointblank as pb
-from pointblank.datascan import DataScan, DataScanDiff
+from pointblank.datascan import DataScan, DataScanDiff, _same_stat
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -184,6 +187,105 @@ def test_compare_identical_loaded(scan):
     restored = DataScan.from_dict(scan.to_dict())
     diff = scan.compare(restored)
     assert not diff.has_changes
+
+
+def _temporal_and_decimal_table(backend, tmp_path, shift=0):
+    """A table whose dates, datetimes, times and Decimals are all later or larger by `shift`."""
+    df = pl.DataFrame(
+        {
+            "date": [datetime.date(2024, 1, day + shift) for day in (1, 9)],
+            "datetime": [datetime.datetime(2024, 1, day + shift, 5, 0, 0, 120) for day in (1, 9)],
+            "time": [datetime.time(hour + shift, 30) for hour in (1, 9)],
+            "decimal": [decimal.Decimal(f"{number + shift}.10") for number in (1, 9)],
+            "float": [1.0, float("inf")],
+        }
+    )
+    if backend == "polars":
+        return df
+    if backend == "pandas":
+        return df.to_pandas()
+    if backend == "pyarrow":
+        return df.to_arrow()
+
+    ibis = pytest.importorskip("ibis")
+    if backend == "duckdb":
+        return ibis.duckdb.connect().create_table("tbl", df.to_arrow())
+
+    path = tmp_path / f"tbl_{shift}.sqlite"
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE tbl (date DATE, datetime TIMESTAMP, float REAL)")
+    rows = df.select(pl.col("date", "datetime").cast(pl.String), "float").rows()
+    con.executemany("INSERT INTO tbl VALUES (?, ?, ?)", rows)
+    con.commit()
+    con.close()
+    return ibis.sqlite.connect(path).table("tbl")
+
+
+@pytest.mark.parametrize(
+    "backend, bound_columns",
+    [
+        ("polars", {"date", "datetime", "time", "decimal"}),
+        # (pandas has times and Decimals as `object` columns, which aren't profiled)
+        ("pandas", {"date", "datetime"}),
+        ("pyarrow", {"date", "datetime", "time", "decimal"}),
+        ("duckdb", {"date", "datetime", "time", "decimal"}),
+        ("sqlite", {"date", "datetime"}),
+    ],
+)
+def test_compare_with_scan_loaded_from_json(backend, bound_columns, tmp_path):
+    scan = DataScan(_temporal_and_decimal_table(backend, tmp_path))
+    restored = DataScan.from_json(scan.to_json())
+    assert {p.colname for p in scan.profile.column_profiles} == bound_columns | {"float"}
+
+    # JSON has the bounds as text, which isn't a change
+    assert not scan.compare(restored).has_changes
+    assert not restored.compare(scan).has_changes
+
+    # A real change is still found, whichever of the scans was loaded
+    later = DataScan(_temporal_and_decimal_table(backend, tmp_path, shift=1))
+    for diff in (later.compare(restored), restored.compare(later)):
+        changed = {c.colname: set(c.stat_diffs) for c in diff.column_diffs if c.stat_diffs}
+        assert set(changed) == bound_columns
+        assert all({"min", "max"} <= stats for stats in changed.values())
+
+
+@pytest.mark.parametrize("values", [[datetime.date(2024, 1, 1)] * 2, [1] * 2])
+def test_compare_text_column_with_same_looking_values_loaded_from_json(values):
+    scan = DataScan(pl.DataFrame({"x": values}))
+    text_scan = DataScan(pl.DataFrame({"x": [str(value) for value in values]}))
+    for live, saved in ((scan, text_scan), (text_scan, scan)):
+        restored = DataScan.from_json(saved.to_json())
+        for diff in (live.compare(restored), restored.compare(live)):
+            assert diff.has_changes
+            assert diff.columns_type_changed == ["x"]
+
+
+def test_compare_nan_stat_of_string_column_loaded_from_json():
+    # pandas gives NaN for the SD of one string's length, and it stays text when loaded
+    scan = DataScan(pd.DataFrame({"x": ["a"]}))
+    restored = DataScan.from_json(scan.to_json())
+    assert not scan.compare(restored).has_changes
+    assert not restored.compare(scan).has_changes
+
+
+@pytest.mark.parametrize(
+    "text, value",
+    [
+        ("1", 1),
+        ("1.5", 1.5),
+        ("True", True),
+        ("None", None),
+        ("NaN", float("inf")),
+        ("Infinity", float("-inf")),
+        ("2024-01-02", datetime.date(2024, 1, 1)),
+        ("2024-01-01", datetime.datetime(2024, 1, 1)),
+        ("1.11", decimal.Decimal("1.10")),
+        ("a", "b"),
+    ],
+)
+def test_same_stat_keeps_text_apart_from_other_values(text, value):
+    assert not _same_stat(text, value)
+    assert not _same_stat(value, text)
 
 
 # ── compare: schema drift ────────────────────────────────────────────────────
