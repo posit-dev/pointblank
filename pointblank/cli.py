@@ -5153,6 +5153,7 @@ def run(
         if write_results and not _write_run_results(validations, write_results):
             output_failed = True
 
+        # Check if we should fail based on threshold
         if fail_on:
             exit_reason = ""
 
@@ -5183,7 +5184,9 @@ def run(
 
 
 def _write_run_results(validations: list[Any], directory: str) -> bool:
-    """Try every interrogated validation and return whether all writes succeeded."""
+    # Write a results file for each interrogated validation of `pb run`, named by the time the
+    # interrogation ended and the table name (so that the files of a directory sort by time). A
+    # file that can't be written doesn't stop the others, and `False` is returned if any failed
     from pointblank._results_file import _results_record, _results_text, _write_file
     from pointblank.validate import Validate
 
@@ -5203,7 +5206,9 @@ def _write_run_results(validations: list[Any], directory: str) -> bool:
         tbl_name = re.sub(r"[^A-Za-z0-9._-]+", "_", validation.tbl_name or "").strip("._")
         stem = f"{time_end:%Y%m%dT%H%M%SZ}_{tbl_name or 'validation'}"
 
-        # Claim each name atomically so concurrent runs can't overwrite each other.
+        # A file that's already there (e.g., of a run that ended in the same second) is kept. The
+        # name is taken in the same step as the file is written, so that two jobs that end at the
+        # same time (and write to the same directory) can't both take it
         try:
             text = _results_text(_results_record(validation, run_id=None, metadata=None))
             filename, k = stem, 1
@@ -5212,7 +5217,7 @@ def _write_run_results(validations: list[Any], directory: str) -> bool:
                 filename = f"{stem}_{k}"
         except Exception as e:
             console.print(
-                f"[yellow]Warning: Could not write the results of {name}: {escape(str(e))}[/yellow]"
+                f"[red]Error:[/red] Could not write the results of {name}: {escape(str(e))}"
             )
             success = False
             continue
