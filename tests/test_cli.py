@@ -1271,7 +1271,6 @@ def test_run_command_write_results(runner, tmp_path):
 
     script_file = tmp_path / "validation.py"
     results_dir = tmp_path / "results"
-
     # `Validate` is imported from its module since `pb.Validate` is mocked in these tests
     script_file.write_text(
         """
@@ -1292,6 +1291,11 @@ unnamed = Validate(data=pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value
         assert result.exit_code == 0, result.output
         assert "Results saved to:" in result.output
 
+    # A regular file cannot contain the requested results directory.
+    result = runner.invoke(run, [str(script_file), "--write-results", str(script_file / "out")])
+    assert "Could not write the results" in result.output
+    assert result.exit_code == 1
+
     # The files are named by time and table name (and a second run doesn't overwrite the first)
     names = sorted(path.name for path in results_dir.iterdir())
     assert len(names) == 4
@@ -1300,12 +1304,7 @@ unnamed = Validate(data=pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value
     assert sum("_daily_orders_eu" in name for name in names) == 2
 
     multi = MultiValidate.from_files(results_dir)
-    assert sorted(str(run.tbl_name) for run in multi) == [
-        "None",
-        "None",
-        "daily orders/eu",
-        "daily orders/eu",
-    ]
+    assert sorted(str(run.tbl_name) for run in multi) == ["None"] * 2 + ["daily orders/eu"] * 2
     assert [
         step.measure for step in multi.filter(tbl_name="daily orders/eu")[0].validation_info
     ] == [2]

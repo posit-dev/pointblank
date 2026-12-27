@@ -5150,33 +5150,28 @@ def run(
                 console.print(f"[red]Error:[/red] Could not save JSON report: {escape(str(e))}")
                 output_failed = True
 
-        if write_results:
-            _write_run_results(validations, write_results)
+        if write_results and not _write_run_results(validations, write_results):
+            output_failed = True
 
         # Check if we should fail based on threshold
         if fail_on:
-            should_exit = False
             exit_reason = ""
 
             if fail_on.lower() == "critical" and overall_critical:
-                should_exit = True
                 exit_reason = "critical validation failures"
             elif fail_on.lower() == "error" and (overall_critical or overall_error):
-                should_exit = True
                 exit_reason = "error or critical validation failures"
             elif fail_on.lower() == "warning" and (
                 overall_critical or overall_error or overall_warning
             ):
-                should_exit = True
                 exit_reason = "warning, error, or critical validation failures"
             elif fail_on.lower() == "any" and (overall_failed or overall_eval_error):
-                should_exit = True
                 if overall_failed:
                     exit_reason = "validation failures"
                 else:
                     exit_reason = "steps that couldn't be evaluated"
 
-            if should_exit:
+            if exit_reason:
                 console.print(f"[red]Exiting with error due to {exit_reason}[/red]")
                 sys.exit(1)
 
@@ -5188,12 +5183,14 @@ def run(
         sys.exit(1)
 
 
-def _write_run_results(validations: list[Any], directory: str) -> None:
+def _write_run_results(validations: list[Any], directory: str) -> bool:
     # Write a results file for each interrogated validation of `pb run`, named by the time the
-    # interrogation ended and the table name (so that the files of a directory sort by time)
+    # interrogation ended and the table name (so that the files of a directory sort by time). A
+    # file that can't be written doesn't stop the others, and `False` is returned if any failed
     from pointblank._results_file import _results_record, _results_text, _write_file
     from pointblank.validate import Validate
 
+    success = True
     for i, validation in enumerate(validations, 1):
         name = f"validation {i}" if len(validations) > 1 else "the validation"
         if not isinstance(validation, Validate) or validation.time_end is None:
@@ -5220,12 +5217,14 @@ def _write_run_results(validations: list[Any], directory: str) -> None:
                 filename = f"{stem}_{k}"
         except Exception as e:
             console.print(
-                f"[yellow]Warning: Could not write the results of {name}: {escape(str(e))}[/yellow]"
+                f"[red]Error:[/red] Could not write the results of {name}: {escape(str(e))}"
             )
+            success = False
             continue
         console.print(
             f"[green]✓[/green] Results saved to: {escape(str(Path(directory) / f'{filename}.json'))}"
         )
+    return success
 
 
 # The colors of the statuses of runs and steps in the terminal (as in `pb run`)
@@ -6209,13 +6208,14 @@ def standard_apply(
                     f"[green]✓[/green] HTML report saved to: {escape(str(path))}", highlight=False
                 )
 
+        output_failed = False
         if write_results:
             for result in results:
                 directory = Path(write_results)
                 if is_registry:
                     directory = directory / _file_stem(result.standard.name, "standard")
-                directory.mkdir(parents=True, exist_ok=True)
-                _write_run_results(list(result), str(directory))
+                if not _write_run_results(list(result), str(directory)):
+                    output_failed = True
 
         if fail_on:
             for result in results:
@@ -6227,6 +6227,9 @@ def standard_apply(
                         highlight=False,
                     )
                     sys.exit(1)
+
+        if output_failed:
+            sys.exit(1)
 
     except Exception as e:
         console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)

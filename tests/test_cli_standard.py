@@ -111,6 +111,20 @@ def test_apply_a_directory_of_standards(standards, landing, tmp_path):
     assert "orders" in report.output
 
 
+@pytest.mark.parametrize("fail_on", ["critical", "error"])
+def test_apply_continues_after_a_results_write_fails(standards, landing, tmp_path, fail_on):
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "email-fields").write_text("not a directory")
+    result = _run(
+        "apply", standards, "-s", landing, "--write-results", results, "--fail-on", fail_on
+    )
+    assert result.exit_code == 1
+    assert "Could not write the results" in result.output
+    assert len(list((results / "dimension-keys").glob("*.json"))) == 1
+    assert ("Exiting with error due to" in result.output) == (fail_on == "error")
+
+
 def test_apply_with_a_single_html_file(standards, landing, tmp_path):
     path = tmp_path / "out" / "email.html"
     result = _run("apply", standards / "email-fields.yaml", "-s", landing, "-o", path)
