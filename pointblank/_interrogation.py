@@ -3028,7 +3028,8 @@ def _with_previous_value(
     nw_tbl = nw_tbl.with_columns(**{previous: nw.col(filled).shift(1).over(order_by=order)})
 
     if index is not None:
-        nw_tbl = nw.maybe_set_index(nw_tbl, index=index)
+        # (`nw.maybe_set_index()` would take the labels of a native index for column names)
+        nw_tbl = nw.from_native(nw_tbl.to_native().set_axis(index, axis=0))
 
     return nw_tbl, previous, temp_columns
 
