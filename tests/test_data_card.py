@@ -454,6 +454,21 @@ def test_card_texts_write_code_fields_in_backticks(key, fields):
             assert f"`{{{field}}}`" in text, (lang, field)
 
 
+def test_card_escapes_pipes_in_table_headers():
+    """A pipe in a column name must not split the header of the table that names it."""
+    data = pl.DataFrame({"a|b": ["x", "y"], "plain": [1, 2]})
+
+    card = (
+        pb.Validate(data=data)
+        .col_vals_gt(columns="plain", value=0, segments="a|b")
+        .interrogate()
+        .to_data_card(by="a|b")
+    )
+
+    assert "| `a\\|b` | Health | Validity |" in card
+    assert "| `a|b` | Health" not in card
+
+
 def test_card_escapes_table_cells():
     validation = (
         pb.Validate(data=pl.DataFrame({"x": [1, 2]}))
