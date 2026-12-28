@@ -1200,8 +1200,14 @@ class Comparison:
                 {}, specs, n_null_src, n_null_tgt, n_dup_units, n_dup_src_rows, n_dup_tgt_rows
             )
             return self
+        joined, time_checks = _with_duckdb_time_checks(joined, specs)
         flag_exprs = {
-            _flag_name(i): _differs_expr(spec, null_equal, arrow=joined.implementation.is_pyarrow())
+            _flag_name(i): _differs_expr(
+                spec,
+                null_equal,
+                arrow=joined.implementation.is_pyarrow(),
+                time_check=time_checks.get(i),
+            )
             for i, spec in enumerate(specs)
         }
         joined = joined.with_columns(**flag_exprs) if flag_exprs else joined
@@ -1894,9 +1900,13 @@ class Comparison:
             src_f = src_f.filter(nw.col(k).is_in(values))
             tgt_f = tgt_f.filter(nw.col(tk).is_in(values))
         pairs = _join_frames(src_f, tgt_f, self._join_keys, self._tgt_keys, how="inner")
+        pairs, time_checks = _with_duckdb_time_checks(pairs, self._specs)
         flags = {
             _flag_name(i): _differs_expr(
-                spec, self.null_equal, arrow=pairs.implementation.is_pyarrow()
+                spec,
+                self.null_equal,
+                arrow=pairs.implementation.is_pyarrow(),
+                time_check=time_checks.get(i),
             )
             for i, spec in enumerate(self._specs)
         }
@@ -3340,10 +3350,94 @@ def _normalized(expr: Any, ops: tuple[tuple[str, Any], ...], dtype: Any) -> Any:
     return expr
 
 
-def _differs_expr(spec: _ColumnSpec, null_equal: bool, arrow: bool) -> Any:
+def _with_duckdb_time_checks(frame: Any, specs: list[_ColumnSpec]) -> tuple[Any, dict[int, str]]:
+    """
+    For joined tables in DuckDB (as relations or through Ibis), add a Boolean column for each date
+    or datetime column that has a tolerance: are the two values within it? Also returns the names of
+    the added columns, by position in `specs` (there are none for other backends).
+
+    DuckDB subtracts two dates to a number of days, and two datetimes with a time zone to calendar
+    days (so 25 hours can be '1 day' when the clocks change), and Ibis can't compare durations of
+    different units. So dates are compared in whole days here, and datetimes by the time elapsed
+    between them (as wide integers, since the difference may not fit in 64 bits).
+    """
+    kinds = (nw.Date, nw.Datetime)
+    timed = {
+        i: spec
+        for i, spec in enumerate(specs)
+        if isinstance(spec.atol, datetime.timedelta)
+        and spec.source_dtype in kinds
+        and spec.target_dtype in kinds
+    }
+    is_ibis = frame.implementation == nw.Implementation.IBIS
+    if not timed or not (is_ibis or frame.implementation == nw.Implementation.DUCKDB):
+        return frame, {}
+    native = frame.to_native()
+    if is_ibis and native.get_backend().name != "duckdb":
+        return frame, {}
+
+    # DuckDB ignores case in column names, so a new name can't differ from another only by case
+    used = {c.lower() for c in native.columns}
+    names: dict[int, str] = {}
+    for i in timed:
+        name = f"__pb_w{i}"
+        while name in used:
+            name += "_"
+        used.add(name)
+        names[i] = name
+
+    checks: dict[str, Any] = {}
+    for i, spec in timed.items():
+        dtypes = (spec.source_dtype, spec.target_dtype)
+        columns = (spec.source, spec.target + _TGT_SUFFIX)
+        days = all(dtype == nw.Date for dtype in dtypes)
+        nanoseconds = any(getattr(dtype, "time_unit", None) == "ns" for dtype in dtypes)
+        has_zone = any(getattr(dtype, "time_zone", None) for dtype in dtypes)
+        if days:
+            limit = spec.atol // datetime.timedelta(days=1)
+        else:
+            limit = spec.atol // datetime.timedelta(microseconds=1) * (1000 if nanoseconds else 1)
+        epoch = "epoch_ns" if nanoseconds else "epoch_us"
+
+        if is_ibis:
+            import ibis
+
+            values = [native[c] for c in columns]
+            if days:
+                spread = (values[0] - values[1]).cast("int64")
+            else:
+                # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
+                to_epoch = ibis.udf.scalar.builtin(
+                    lambda value: None, name=epoch, signature=((None,), "int64")
+                )
+                # (a date is cast to the type of the datetime it's compared with, as DuckDB does)
+                zoned = "timestamp('UTC')" if has_zone else "timestamp"
+                values = [v.cast(zoned) if d == nw.Date else v for v, d in zip(values, dtypes)]
+                x, y = [to_epoch(v).cast("decimal(38, 0)") for v in values]
+                spread = x - y
+            checks[names[i]] = spread.abs() <= ibis.literal(limit, type="decimal(38, 0)")
+        else:
+            values = ['"' + c.replace('"', '""') + '"' for c in columns]
+            if not days:
+                zoned = "TIMESTAMPTZ" if has_zone else "TIMESTAMP"
+                values = [f"{v}::{zoned}" if d == nw.Date else v for v, d in zip(values, dtypes)]
+                values = [f"{epoch}({v})::HUGEINT" for v in values]
+            checks[names[i]] = f"abs({values[0]} - {values[1]}) <= {limit}"
+
+    if is_ibis:
+        native = native.mutate(**checks)
+    else:
+        native = native.project(", ".join(["*", *(f"{sql} AS {c}" for c, sql in checks.items())]))
+    return nw.from_native(native), names
+
+
+def _differs_expr(
+    spec: _ColumnSpec, null_equal: bool, arrow: bool, time_check: str | None = None
+) -> Any:
     """
     A boolean expression: do this column's values differ (for rows present on both sides)? `arrow`
-    is whether the joined table is a PyArrow table.
+    is whether the joined table is a PyArrow table, and `time_check` is the name of the column that
+    says if two times are within the tolerance (from `_with_duckdb_time_checks()`).
     """
     a = nw.col(spec.source)
     b = nw.col(spec.target + _TGT_SUFFIX)
@@ -3426,6 +3520,8 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool, arrow: bool) -> Any:
                 # (An infinite source value would make the bound infinite, matching any value)
                 within = within & (x.abs() <= nw.lit(sys.float_info.max))
             equal = equal | within.fill_null(False)
+        elif s_tmp and t_tmp and time_check is not None:
+            equal = equal | nw.col(time_check).fill_null(False)
         elif s_tmp and t_tmp and isinstance(spec.atol, datetime.timedelta):
             td = nw.lit(spec.atol)
             equal = equal | (((a - b) <= td) & ((b - a) <= td)).fill_null(False)

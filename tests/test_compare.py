@@ -447,10 +447,166 @@ def test_datetime_tolerance(backend, tol):
     assert cmp.n_changed == 1
 
 
+def _duckdb_pair(kind: str, source: str, target: str, time_zone: str = "UTC"):
+    """The results of two queries as tables of one new DuckDB connection (so they're joined there)."""
+    if kind == "ibis":
+        con = ibis.duckdb.connect()
+        execute = con.raw_sql
+    else:
+        import duckdb
+
+        con = duckdb.connect()
+        execute = con.execute
+        _DUCKDB_CONNECTIONS.append(con)
+    execute(f"SET TimeZone = '{time_zone}'")
+    execute(f"CREATE TABLE s AS {source}")
+    execute(f"CREATE TABLE t AS {target}")
+    return con.table("s"), con.table("t")
+
+
+def _changed_ids(cmp: Comparison) -> list[int]:
+    return sorted(nw.from_native(cmp.rows("changed")).lazy().collect("polars")["id"].to_list())
+
+
+@pytest.mark.parametrize("kind", ["ibis", "duckdb"])
+@pytest.mark.parametrize(
+    "tol",
+    [
+        "0d",
+        "1us",
+        "12h",
+        "1d",
+        "1.5d",
+        "36h",
+        datetime.timedelta(days=1, seconds=3, microseconds=7),
+        datetime.timedelta.max,
+    ],
+)
+def test_time_tolerance_in_duckdb_is_the_same_as_in_polars(kind, tol):
+    gaps = [
+        "0 days",
+        "1 microsecond",
+        "12 hours",
+        "86399999999 microseconds",
+        "1 day",
+        "86403000007 microseconds",
+        "86403000008 microseconds",
+        "36 hours",
+        "2 days",
+    ]
+    # Each gap from midnight in both directions, and then a null on one side and on both
+    rows = [
+        f"({i}, '2024-03-01'::TIMESTAMP, '2024-03-01'::TIMESTAMP {sign} INTERVAL '{gap}')"
+        for i, (gap, sign) in enumerate((gap, sign) for gap in gaps for sign in "+-")
+    ]
+    rows += ["(100, '2024-03-01', NULL)", "(101, NULL, NULL)"]
+    query = (
+        "SELECT id, {0} AS ts, {0}::DATE AS day, {0}::TIMESTAMP_NS AS ns, "
+        "{0}::TIMESTAMPTZ AS tz FROM (VALUES " + ", ".join(rows) + ") AS v(id, a, b)"
+    )
+    s, t = _duckdb_pair(kind, query.format("a"), query.format("b"))
+    s_pl, t_pl = (nw.from_native(x).collect("polars").to_native() for x in (s, t))
+
+    for col in ("ts", "day", "ns", "tz"):
+        settings = dict(keys="id", columns=[col], tolerance=tol)
+        expected = _changed_ids(compare(s_pl, t_pl, **settings))
+        assert 100 in expected and 101 not in expected
+        assert _changed_ids(compare(s, t, **settings)) == expected, col
+
+
+@pytest.mark.parametrize("kind", ["ibis", "duckdb"])
+def test_time_tolerance_in_duckdb_is_elapsed_time_when_the_clocks_change(kind):
+    # Noon to noon is 25 hours in id 1, and noon to 1 pm is 24 hours in id 2
+    query = "SELECT * FROM (VALUES (1, '{}'::TIMESTAMPTZ), (2, '{}'::TIMESTAMPTZ)) AS v(id, ts)"
+    s, t = _duckdb_pair(
+        kind,
+        query.format("2024-11-02 12:00:00", "2024-03-09 12:00:00"),
+        query.format("2024-11-03 12:00:00", "2024-03-10 13:00:00"),
+        time_zone="America/New_York",
+    )
+    assert _changed_ids(compare(s, t, keys="id", tolerance="1d")) == [1]
+    assert _changed_ids(compare(t, s, keys="id", tolerance="1d")) == [1]
+    assert compare(s, t, keys="id", tolerance="25h").n_changed == 0
+
+
+@pytest.mark.parametrize("kind", ["ibis", "duckdb"])
+def test_time_tolerance_in_duckdb_with_extreme_values(kind):
+    # These dates don't fit in a timestamp, and the timestamps in id 2 are over 2**63
+    # microseconds apart
+    query = (
+        "SELECT * FROM (VALUES (1, '{}'::DATE, '{}'::TIMESTAMP), (2, '{}'::DATE, '{}'::TIMESTAMP),"
+        " (3, '{}'::DATE, '{}'::TIMESTAMP)) AS v(id, day, ts)"
+    )
+    latest, earliest = "294247-01-10 04:00:54", "290309-12-22 (BC) 00:00:00"
+    s, t = _duckdb_pair(
+        kind,
+        query.format("300000-01-01", latest, "5881580-07-10", latest, "infinity", "infinity"),
+        query.format(
+            "300000-01-02",
+            "294247-01-10 04:00:53",
+            "5877642-06-25 (BC)",
+            earliest,
+            "2024-01-01",
+            "2024-01-01",
+        ),
+    )
+    assert compare(s, t, keys="id", tolerance="1d").column_mismatches == {"day": 2, "ts": 2}
+    assert compare(s, t, keys="id", tolerance="12h").column_mismatches == {"day": 3, "ts": 2}
+
+
+@pytest.mark.parametrize("kind", ["ibis", "duckdb"])
+@pytest.mark.parametrize("dtype", ["TIMESTAMP", "TIMESTAMPTZ"])
+def test_time_tolerance_in_duckdb_between_a_date_and_a_datetime(kind, dtype):
+    s, t = _duckdb_pair(
+        kind,
+        "SELECT * FROM (VALUES (1, '2024-01-01'::DATE), (2, '2024-01-01'::DATE)) AS v(id, x)",
+        f"SELECT * FROM (VALUES (1, '2024-01-02 00:00:00'::{dtype}), "
+        f"(2, '2024-01-02 00:00:01'::{dtype})) AS v(id, x)",
+    )
+    assert _changed_ids(compare(s, t, keys="id", tolerance="1d")) == [2]
+    assert _changed_ids(compare(t, s, keys="id", tolerance="1d")) == [2]
+
+
+@pytest.mark.parametrize("kind", ["ibis", "duckdb"])
+def test_time_tolerance_in_duckdb_for_duplicated_keys_and_tbl_match(kind):
+    query = (
+        "SELECT * FROM (VALUES (1, '{0}'::DATE, '{0}'::TIMESTAMP), (1, '{0}'::DATE, '{0}'::TIMESTAMP),"
+        " (2, '{0}'::DATE, '{0}'::TIMESTAMP)) AS v(id, \"the day\", ts)"
+    )
+    s, t = _duckdb_pair(kind, query.format("2024-01-01"), query.format("2024-01-02"))
+
+    pairs = compare(s, t, keys="id", dup_keys="compare", tolerance="1d")._dup_pairs(limit=10)
+    assert pairs.columns == ["id", "__pb_d_0", "__pb_d_1"]
+    assert pairs.rows() == [(1, False, False)] * 4
+    pairs = compare(s, t, keys="id", dup_keys="compare", tolerance="23h")._dup_pairs(limit=10)
+    assert pairs.rows() == [(1, True, True)] * 4
+
+    for tol, n_failed in (("1d", 0), ("23h", 1)):
+        s2, t2 = (nw.from_native(x).filter(nw.col("id") == 2).to_native() for x in (s, t))
+        validation = pb.Validate(s2).tbl_match(t2, keys="id", tolerance=tol).interrogate()
+        assert validation.n_failed(i=1, scalar=True) == n_failed
+
+
+@pytest.mark.parametrize("kind", ["ibis", "duckdb"])
+@pytest.mark.parametrize("name", ["__pb_w0", "__PB_W0"])
+def test_time_tolerance_in_duckdb_with_a_column_named_like_a_check(kind, name):
+    # (`v` is the first column compared, so its check would be named `__pb_w0`)
+    query = "SELECT unnest([1, 2, 2]) AS id, '2024-01-01 00:00:0{}'::TIMESTAMP AS v, true AS {}"
+    s, t = _duckdb_pair(kind, query.format(0, name), query.format(2, name))
+
+    for tol, n_changed in (("1s", 1), ("2s", 0)):
+        cmp = compare(s, t, keys="id", dup_keys="compare", tolerance=tol)
+        assert cmp.n_changed == n_changed
+        assert cmp.column_mismatches == {"v": n_changed, name: 0}
+        assert cmp._dup_pairs(limit=10).rows() == [(2, n_changed == 1, False)] * 4
+
+
 def test_invalid_tolerance():
     s = pl.DataFrame({"id": [1], "v": [1.0]})
     with pytest.raises(ValueError, match="duration"):
         compare(s, s, keys="id", tolerance={"v": "soon"})
+    with pytest.raises(ValueError, match="duration"):
+        compare(s, s, keys="id", tolerance="1d 12h")
     with pytest.raises(ValueError, match="Unknown tolerance"):
         compare(s, s, keys="id", tolerance={"v": {"abs": 1}})
     with pytest.raises(ValueError, match="isn't in the source"):
