@@ -1914,9 +1914,9 @@ def interrogate_isin(tbl: IntoFrame | Frame, column: str, set_values: Any) -> An
     can_be_null: bool = None in set_values
     # `is_in()` gives null for a missing value on Polars and nullable pandas dtypes, which is
     # neither passing nor failing in the sundered data and the extracts
-    base_expr: nw.Expr = _is_in(column, set_values, nw_tbl.collect_schema()[column]).fill_null(
-        False
-    )
+    base_expr: nw.Expr = _is_in(
+        column, set_values, nw_tbl.collect_schema()[column], nw_tbl
+    ).fill_null(False)
     if can_be_null:
         # `NaN` counts as missing too, as in the comparison methods
         base_expr = base_expr | _safe_is_nan_or_null_expr(nw_tbl, nw.col(column), column)
@@ -2227,7 +2227,7 @@ def interrogate_notin(
     set_values = _numbers_as_decimals(nw_tbl, column, set_values)
     # Missing values fail unless `na_pass=True`; `is_in()` gives null for them on most backends
     # (and False for NaN in pandas), so make the result a plain boolean
-    in_set = _is_in(column, set_values, nw_tbl.collect_schema()[column]).fill_null(False)
+    in_set = _is_in(column, set_values, nw_tbl.collect_schema()[column], nw_tbl).fill_null(False)
     is_null = _safe_is_nan_or_null_expr(nw_tbl, nw.col(column), column)
     result_tbl = nw_tbl.with_columns(pb_is_good_=(~in_set & ~is_null) | (is_null & na_pass))
     return result_tbl.to_native()
@@ -2922,7 +2922,7 @@ def _missing_spec_mask(tbl: IntoFrame | Frame, column: str, spec: Any) -> nw.Exp
     # filled with `False` for null rows.
     mask = None
     if sentinels:
-        mask = _is_in(column, sentinels, dtype).fill_null(False)
+        mask = _is_in(column, sentinels, dtype, nw_tbl).fill_null(False)
     if spec.null_is_missing:
         null_expr = _safe_is_nan_or_null_expr(tbl, nw.col(column), column)
         mask = null_expr if mask is None else (mask | null_expr)

@@ -399,7 +399,74 @@ def _is_float_value(value: Any) -> bool:
     return isinstance(value, numbers.Real) and not isinstance(value, numbers.Integral)
 
 
-def _is_in(column: str, values: Collection[Any], dtype: DType | None) -> nw.Expr:
+def _unscaled_decimal(value: int, precision: int, scale: int) -> int | None:
+    """
+    Get the digits that a decimal type stores for an integer (e.g., `500` for `5` with a scale of 2).
+
+    Returns `None` if the type can't hold the integer exactly. With a negative scale, only multiples
+    of a power of ten can be held (e.g., of 100 with a scale of -2).
+    """
+    if scale < 0:
+        unscaled, remainder = divmod(value, 10**-scale)
+        if remainder:
+            return None
+    else:
+        unscaled = value * 10**scale
+    return unscaled if abs(unscaled) < 10**precision else None
+
+
+def _arrow_decimal_values(tbl: Frame, column: str, values: list[Any]) -> Any:
+    """
+    Convert a set of integers (and `None`) to the exact type of a PyArrow decimal column.
+
+    PyArrow would otherwise cast the column to integers if the type of the column can't hold every
+    64-bit integer, and this fails if the column has any fractional values. The integers that the
+    type of the column can't hold are left out as they can't be in the column.
+
+    The type is taken from the native table since the Narwhals dtype doesn't always have it: older
+    versions give no precision or scale, and newer ones give `Unknown` for 256-bit decimals.
+
+    Returns `None` if the column isn't a PyArrow decimal column (of a PyArrow or a pandas table).
+    """
+    native: Any = tbl.to_native()
+    if tbl.implementation.is_pyarrow():
+        arrow_type = native.schema.field(column).type
+    elif tbl.implementation.is_pandas_like():
+        arrow_type = getattr(native[column].dtype, "pyarrow_dtype", None)
+    else:
+        return None
+    if arrow_type is None:
+        return None
+
+    import pyarrow as pa
+
+    # (PyArrow has no `is_in()` for its 32-bit and 64-bit decimals)
+    if pa.types.is_decimal128(arrow_type):
+        make_type = pa.decimal128
+    elif pa.types.is_decimal256(arrow_type):
+        make_type = pa.decimal256
+    else:
+        return None
+
+    precision, scale = arrow_type.precision, arrow_type.scale
+    unscaled = [None if v is None else _unscaled_decimal(int(v), precision, scale) for v in values]
+    # The digits are put in the type of the column as they are, since PyArrow can't convert every
+    # value that fits (e.g., a 0 if the scale is above the precision)
+    array: Any = pa.array(
+        [u for v, u in zip(values, unscaled) if v is None or u is not None],
+        type=make_type(precision, 0),
+    ).view(arrow_type)
+    if tbl.implementation.is_pyarrow():
+        return array
+
+    import pandas as pd
+
+    return pd.array(array, dtype=pd.ArrowDtype(arrow_type))
+
+
+def _is_in(
+    column: str, values: Collection[Any], dtype: DType | None, tbl: Frame | None = None
+) -> nw.Expr:
     """
     Build `nw.col(column).is_in(values)`, aligning numeric values with the column's dtype.
 
@@ -418,6 +485,9 @@ def _is_in(column: str, values: Collection[Any], dtype: DType | None) -> nw.Expr
         The values to check membership against. A `None` value is passed through as is.
     dtype
         The Narwhals dtype of `column`. If `None` (dtype unknown), no alignment is performed.
+    tbl
+        The Narwhals table that has the column. This is needed to check a PyArrow decimal column
+        against integers, which have to be converted to the native type of the column.
 
     Returns
     -------
@@ -431,6 +501,13 @@ def _is_in(column: str, values: Collection[Any], dtype: DType | None) -> nw.Expr
         # Nothing can match. PyArrow gives an empty (or all-`None`) set of values the `null` type,
         # which it refuses to compare with a string column.
         return nw.col(column).is_null() & nw.lit(False)
+
+    if tbl is not None and all(
+        isinstance(v, numbers.Integral) and not isinstance(v, bool) for v in non_null
+    ):
+        decimal_values = _arrow_decimal_values(tbl, column, values)
+        if decimal_values is not None:
+            return nw.col(column).is_in(decimal_values)
 
     if (
         dtype is None
