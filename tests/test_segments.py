@@ -285,9 +285,19 @@ def test_seg_group_pandas_decimal_column(nullable, segments, expected):
 
 
 @pytest.mark.parametrize("nullable", [False, True])
-def test_seg_group_pandas_mixed_float_and_decimal_column(nullable):
-    # The floats of the column are still found if it holds a `Decimal` too
-    tbl = pd.DataFrame({"x": [-1, 1, 2, 3], "net": [1.1, 2.0, Decimal("3"), None]})
+@pytest.mark.parametrize(
+    "net",
+    [
+        [1.1, 2.0, Decimal("3"), None],
+        [Decimal("1.1"), 2.0, 3, None],
+        [1.1, Decimal("2.0"), "3", None],
+    ],
+    ids=["floats", "integer", "string"],
+)
+def test_seg_group_pandas_mixed_float_and_decimal_column(nullable, net):
+    # A float of the group is found both as a float and as a `Decimal` in a column holding both
+    # (and other values)
+    tbl = pd.DataFrame({"x": [-1, 1, 2, 3], "net": net})
     if nullable:
         tbl = tbl.convert_dtypes()
 
