@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 import re
 import warnings
+from decimal import Decimal
 
 import ibis
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
@@ -380,3 +382,38 @@ def test_pandas_with_polars_comparison_table():
     )
     assert _step(v).n_passed == 3
     assert isinstance(v.get_data_extracts(i=1, frame=True), (pl.DataFrame, pd.DataFrame))
+
+
+@pytest.mark.parametrize("tbl_type", ["pyarrow", "pandas_arrow", "polars", "duckdb"])
+@pytest.mark.parametrize("agg", ["mean", {"price": ["sum", "mean", "count"]}], ids=str)
+def test_mean_of_decimals(tbl_type, agg):
+    def make(prices, name, dtype=pa.decimal128(10, 2)):
+        tbl = pa.table({"region": ["N", "N", "S", "E"], "price": pa.array(prices, dtype)})
+        if tbl_type == "pandas_arrow":
+            return tbl.to_pandas(types_mapper=pd.ArrowDtype)
+        if tbl_type == "duckdb":
+            return con.create_table(name, tbl)
+        return pl.from_arrow(tbl) if tbl_type == "polars" else tbl
+
+    con = ibis.duckdb.connect()
+    prices = [Decimal("1.10"), Decimal("2.25"), Decimal("7.00"), None]
+    orders = make(prices, "orders")
+    # The means of `N` are 1.675 and 1.670, which are 1.68 and 1.67 with two decimal places, and the
+    # overall means are 3.45 and 3.4467, which are both 3.45
+    lower = make([Decimal("1.10"), Decimal("2.24"), Decimal("7.00"), None], "lower")
+    floats = make([1.1, 2.25, 7.0, None], "floats", pa.float64())
+
+    for keys in (None, "region"):
+        for tbl_compare, n_failed in ((orders, 0), (lower, 1)):
+            v = pb.Validate(data=orders).tbl_reconcile(
+                tbl_compare, keys=keys, measures="price", agg=agg
+            )
+            assert _step(v.interrogate()).eval_error is None
+            assert _step(v).n_failed == n_failed
+
+        # (a float isn't rounded)
+        v = pb.Validate(data=orders).tbl_reconcile(
+            floats, keys=keys, measures="price", agg="mean", tolerance=1e-9
+        )
+        assert _step(v.interrogate()).eval_error is None
+        assert _step(v).n_failed == 0
