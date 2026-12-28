@@ -202,13 +202,76 @@ def _with_decimals_as_floats(nw_tbl: Any, column: str, other: str) -> Any:
     return nw_tbl
 
 
+def _arrow_floats(integers: nw.Series[Any]) -> nw.Series[Any]:
+    """Convert a PyArrow or pandas column of integers to Arrow floats, rounding to the nearest."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    native = integers.to_native()
+    if integers.implementation.is_pyarrow():
+        return nw.from_native(pc.cast(native, pa.float64(), safe=False), series_only=True)
+
+    import pandas as pd
+
+    values = pc.cast(pa.array(native), pa.float64(), safe=False)
+    floats = pd.Series(values, index=native.index, dtype=pd.ArrowDtype(pa.float64()))
+    return nw.from_native(floats, series_only=True)
+
+
+def _arrow_comparison_sides(
+    nw_tbl: Any, column: str, compare: Any, compare_val: Any
+) -> tuple[Any, Any]:
+    """
+    Get the two sides of a comparison, with Arrow integers as floats if the other side is a float.
+
+    PyArrow raises an `ArrowInvalid` error rather than round an integer that a float can't hold
+    exactly (e.g., `2**53 + 1`). So does pandas for two columns if either is backed by PyArrow, but
+    not for a column and a value. Any other pair is returned as is, which keeps comparisons between
+    integers exact.
+    """
+    sides = nw.col(column), compare_val
+    is_pyarrow = nw_tbl.implementation.is_pyarrow()
+    is_column = isinstance(compare, Column)
+    if not is_pyarrow and not (is_column and nw_tbl.implementation.is_pandas()):
+        return sides
+
+    schema = nw_tbl.collect_schema()
+    names = [column, cast(Any, compare).name] if is_column else [column]
+    if not all(name in schema for name in names):
+        return sides  # (the error for a missing column is clearer)
+    is_integer = [schema[name].is_integer() for name in names]
+    is_float = [schema[name].is_float() for name in names]
+
+    if not is_column:
+        if isinstance(compare_val, numbers.Integral):
+            return (sides[0], float(compare_val)) if is_float[0] else sides
+        if is_integer[0] and isinstance(compare_val, numbers.Real):
+            return _arrow_floats(nw_tbl[column]), compare_val
+        return sides
+
+    if not (any(is_integer) and any(is_float)):
+        return sides
+    if not is_pyarrow:
+        import pandas as pd
+
+        native = nw_tbl.to_native()
+        if not any(isinstance(native[name].dtype, pd.ArrowDtype) for name in names):
+            return sides
+    left, right = (
+        _arrow_floats(nw_tbl[name]) if integer else nw_tbl[name]
+        for name, integer in zip(names, is_integer)
+    )
+    return left, right
+
+
 def _comparison_sides(nw_tbl: Any, column: str, compare: Any, compare_val: Any) -> tuple[Any, Any]:
     """
     Get the two sides of a comparison with a bound, as floats for `Decimal` and float columns.
 
-    Each bound has its own pair, so a float column as one bound doesn't affect how the values are
-    compared with the other (see `_with_decimals_as_floats()`).
+    Each bound has its own pair, so a float as one bound doesn't affect how the values are compared
+    with the other (see `_with_decimals_as_floats()` and `_arrow_comparison_sides()`).
     """
+    eval_tbl = nw_tbl
     if isinstance(compare, Column):
         other = cast(Any, compare).name
         # (a pandas object column can hold floats too)
@@ -216,7 +279,7 @@ def _comparison_sides(nw_tbl: Any, column: str, compare: Any, compare_val: Any) 
         float_tbl = _with_decimals_as_floats(eval_tbl, column, other)
         if float_tbl is not eval_tbl:
             return float_tbl[column], float_tbl[other]
-    return nw.col(column), compare_val
+    return _arrow_comparison_sides(eval_tbl, column, compare, compare_val)
 
 
 def _ibis_compares_decimal_literal(ibis_table: Any, column: str) -> bool:
@@ -3305,7 +3368,7 @@ def _interrogate_comparison_base(
         eval_tbl = _with_decimals_as_floats(eval_tbl, *compared_columns)
 
     # Create the comparison expression based on the operator
-    column_expr = nw.col(column)
+    column_expr, compare_expr = _arrow_comparison_sides(eval_tbl, column, compare, compare_expr)
     if operator == "gt":
         comparison = column_expr > compare_expr
     elif operator == "ge":
@@ -3335,10 +3398,14 @@ def _interrogate_comparison_base(
     # A missing value on either side passes only with `na_pass=True`; the comparison itself is
     # only used where both values are present (with NumPy-backed pandas, `x != NaN` is True)
     try:
+        # (added first, as `&` can't combine a Series with an expression, and all at once, as the
+        # compared columns can have one of these names)
         result_tbl = eval_tbl.with_columns(
-            pb_is_good_1=column_missing & na_pass,
-            pb_is_good_2=compare_missing & na_pass,
-            pb_is_good_3=comparison & ~column_missing & ~compare_missing,
+            pb_is_good_1=column_missing, pb_is_good_2=compare_missing, pb_is_good_3=comparison
+        ).with_columns(
+            pb_is_good_1=nw.col("pb_is_good_1") & na_pass,
+            pb_is_good_2=nw.col("pb_is_good_2") & na_pass,
+            pb_is_good_3=nw.col("pb_is_good_3") & ~nw.col("pb_is_good_1") & ~nw.col("pb_is_good_2"),
         )
     except TypeError as e:
         # `_check_comparable()` classifies columns by their dtype, so a pandas object column of
