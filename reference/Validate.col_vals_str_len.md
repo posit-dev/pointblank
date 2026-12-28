@@ -4,7 +4,7 @@ Validate whether the length of string values falls within specified bounds.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14831-L15043)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14833-L15045)
 
 ```python
 Validate.col_vals_str_len(

@@ -4,7 +4,7 @@ Validate whether rows in the table are distinct.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16761-L17026)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16763-L17028)
 
 ```python
 Validate.rows_distinct(
