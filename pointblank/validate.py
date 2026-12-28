@@ -3923,7 +3923,9 @@ def _build_structured_missing_tbl(
         for i, r in enumerate(declared_reasons):
             reason_alias[r] = f"__r{i}__"
             select_exprs[reason_alias[r]] = (
-                _is_in(column, spec.values_for_reason(r), schema[column]).cast(nw.Int32).sum()
+                _is_in(column, spec.values_for_reason(r), schema[column], nw_frame)
+                .cast(nw.Int32)
+                .sum()
             )
         if spec.null_is_missing:
             # A NaN in a float column is a null too, as in the checks that take a `MissingSpec`
@@ -36956,7 +36958,7 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
             data_tbl_nw = data_tbl_nw.filter(nw.col(column).is_null())
         elif isinstance(segment, list):
             # Check if the segment is a segment group
-            data_tbl_nw = data_tbl_nw.filter(_is_in(column, segment, schema[column]))
+            data_tbl_nw = data_tbl_nw.filter(_is_in(column, segment, schema[column], data_tbl_nw))
         elif isinstance(segment, float) and math.isnan(segment):
             # (`NaN` isn't equal to itself on every backend)
             data_tbl_nw = data_tbl_nw.filter(nw.col(column).is_nan())
