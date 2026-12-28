@@ -4,6 +4,7 @@ Data cards: a Hugging Face dataset card or a datasheet, made from a validation (
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -40,8 +41,9 @@ def _size_category(n_rows: int) -> str:
 def _cell(value: Any) -> str:
     """A value as the text of a cell of a Markdown table."""
     text = " ".join(str(value).split())
-    # The backslash goes first, or it would escape the pipe that follows it.
-    return text.replace("\\", "\\\\").replace("|", "\\|")
+    # A pipe after an odd number of backslashes is escaped already (as in the Markdown of a brief),
+    # and other backslashes are kept as they are (so that they mean the same as in the report)
+    return re.sub(r"(?<!\\)((?:\\\\)*)\|", r"\1\\|", text)
 
 
 def _code(value: Any) -> str:
