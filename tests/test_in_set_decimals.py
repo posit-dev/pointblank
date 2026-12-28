@@ -5,7 +5,8 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from pointblank import MissingSpec, Validate
+import pointblank as pb
+from pointblank import MissingSpec, Validate, seg_group
 from pointblank._utils import _is_in
 
 duckdb = pytest.importorskip("duckdb")
@@ -18,7 +19,10 @@ VALUES = [Decimal("5.00"), Decimal("7.25"), Decimal("-5.00"), None]
 
 
 def _table(backend, values, dtype):
-    tbl = pa.table({"x": pa.array(values, dtype)})
+    return _from_arrow(backend, pa.table({"x": pa.array(values, dtype)}))
+
+
+def _from_arrow(backend, tbl):
     if backend == "pandas_arrow":
         return tbl.to_pandas(types_mapper=pd.ArrowDtype)
     if backend == "pandas_object":
@@ -143,3 +147,74 @@ def test_arrow_decimal_column_with_booleans_is_an_error(backend) -> None:
     validation = Validate(tbl).col_vals_in_set("x", set=[True, 5]).interrogate()
 
     assert validation.validation_info[0].eval_error is True
+
+
+# The other methods that check a column against integers (missing codes, the values of another
+# table and segments) fail the same way without the table of the column
+SPEC = MissingSpec(reasons={-5: "refused"})
+
+
+@pytest.mark.parametrize("backend", [*ARROW_BACKENDS, "polars"])
+@pytest.mark.parametrize("max_pct, n_passed", [(0.6, 1), (0.4, 0)])
+def test_decimal_column_pct_missing_with_integer_codes(backend, max_pct, n_passed) -> None:
+    # The code of -5 and the null are half of the rows
+    tbl = _table(backend, VALUES, pa.decimal128(4, 2))
+    validation = Validate(tbl).col_pct_missing("x", missing=SPEC, max_pct=max_pct).interrogate()
+
+    assert validation.validation_info[0].eval_error is None
+    assert validation.n_passed(i=1, scalar=True) == n_passed
+
+
+@pytest.mark.parametrize("backend", [*ARROW_BACKENDS, "polars"])
+def test_decimal_column_missing_only_coded_with_integers(backend) -> None:
+    tbl = _table(backend, VALUES, pa.decimal128(4, 2))
+    validation = Validate(tbl).col_missing_only_coded("x", missing=SPEC, allowed=[5]).interrogate()
+
+    assert validation.validation_info[0].eval_error is None
+    assert validation.n_failed(i=1, scalar=True) == 1
+
+
+@pytest.mark.parametrize("backend", [*ARROW_BACKENDS, "polars"])
+def test_decimal_columns_missing_consistent_with_integer_codes(backend) -> None:
+    # Only the second row has the code in one of the columns
+    y = [Decimal("1.00"), Decimal("-5.00"), Decimal("-5.00"), Decimal("3.00")]
+    dtype = pa.decimal128(4, 2)
+    tbl = _from_arrow(backend, pa.table({"x": pa.array(VALUES, dtype), "y": pa.array(y, dtype)}))
+    validation = (
+        Validate(tbl)
+        .col_missing_consistent(["x", "y"], missing=SPEC, when_reason="refused")
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].eval_error is None
+    assert validation.n_failed(i=1, scalar=True) == 1
+
+
+@pytest.mark.parametrize("backend", [*ARROW_BACKENDS, "polars"])
+def test_decimal_column_in_table_with_integer_column(backend) -> None:
+    tbl = _table(backend, VALUES, pa.decimal128(4, 2))
+    ref = _from_arrow(backend, pa.table({"x": [5, 6]}))
+    validation = Validate(tbl).col_vals_in_table("x", ref, "x").interrogate()
+
+    assert validation.validation_info[0].eval_error is None
+    assert validation.n_passed(i=1, scalar=True) == 1
+
+
+@pytest.mark.parametrize("backend", [*ARROW_BACKENDS, "polars"])
+def test_decimal_column_missing_vals_tbl_with_integer_codes(backend) -> None:
+    tbl = _table(backend, VALUES, pa.decimal128(4, 2))
+    report = pb.missing_vals_tbl(tbl, missing={"x": SPEC})
+
+    assert list(report._tbl_data["refused"]) == ["1 (25%)"]
+
+
+@pytest.mark.parametrize("backend", [*ARROW_BACKENDS, "polars"])
+@pytest.mark.parametrize("group, n", [([5], 1), ([5, -5], 2)], ids=str)
+def test_decimal_column_segments_with_integer_group(backend, group, n) -> None:
+    tbl = _table(backend, VALUES, pa.decimal128(4, 2))
+    validation = (
+        Validate(tbl).col_vals_not_null("x", segments=("x", seg_group(group))).interrogate()
+    )
+
+    assert validation.validation_info[0].eval_error is None
+    assert validation.validation_info[0].n == n
