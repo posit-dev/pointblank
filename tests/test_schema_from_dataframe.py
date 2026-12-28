@@ -23,7 +23,7 @@ from pointblank.generate.inference import (
     _validate_numeric_as_longitude,
     _detect_numeric_role,
 )
-from pointblank.schema import schema_from_tbl
+from pointblank.schema import generate_dataset, schema_from_tbl
 
 
 # ---------------------------------------------------------------------------
@@ -170,6 +170,72 @@ class TestFloatInference:
         validation = pb.Validate(df).col_vals_not_null(columns="val").interrogate()
         assert validation.n_failed(i=1, scalar=True) == 1
         assert field.nullable is True
+
+
+_INF = float("inf")
+_NAN = float("nan")
+
+
+def _float_table(table_type: str, name: str, values: list):
+    """Make a table with one float column (typed, so that a column of only nulls is a float too)."""
+    if table_type == "pandas":
+        return pd.DataFrame({name: pd.Series(values, dtype="float64")})
+    if table_type == "pyarrow":
+        pa = pytest.importorskip("pyarrow")
+        return pa.table({name: pa.array(values, type=pa.float64())})
+    return pl.DataFrame({name: pl.Series(values, dtype=pl.Float64)})
+
+
+@pytest.mark.parametrize("table_type", ["polars", "pandas", "pyarrow"])
+class TestFloatInferenceNonFinite:
+    @pytest.mark.parametrize(
+        "values, min_val, max_val, null_probability",
+        [
+            pytest.param([1.5, _INF, 3.5, 2.5], 1.5, 3.5, 0.0, id="pos_inf"),
+            pytest.param([1.5, -_INF, 3.5, 2.5], 1.5, 3.5, 0.0, id="neg_inf"),
+            pytest.param([_INF, 1.5, 3.5, -_INF], 1.5, 3.5, 0.0, id="both_inf"),
+            pytest.param([1.5, _NAN, 3.5, 2.5], 1.5, 3.5, 0.25, id="nan"),
+            pytest.param([1.5, _NAN, 3.5, _INF], 1.5, 3.5, 0.25, id="nan_and_inf"),
+            pytest.param([1.5, None, 3.5, _INF], 1.5, 3.5, 0.25, id="null_and_inf"),
+            pytest.param([_INF, 2.5], 2.5, 2.5, 0.0, id="single_finite"),
+            pytest.param([_INF, -_INF], None, None, 0.0, id="all_inf"),
+            pytest.param([None, None], None, None, 1.0, id="all_null"),
+        ],
+    )
+    def test_bounds_and_generated_values(
+        self, table_type, values, min_val, max_val, null_probability
+    ):
+        schema = schema_from_tbl(_float_table(table_type, "val", values))
+        field = _get_field(schema, "val")
+        assert isinstance(field, FloatField)
+        assert (field.min_val, field.max_val) == (min_val, max_val)
+        # An infinity is a value, so it isn't counted as missing
+        assert field.nullable is (null_probability > 0)
+        assert field.null_probability == null_probability
+
+        generated = generate_dataset(schema, n=50, seed=23)["val"].drop_nulls()
+        assert generated.is_empty() is (null_probability == 1.0)
+        low, high = (-1e10, 1e10) if min_val is None else (min_val, max_val)
+        assert all(low <= v <= high for v in generated)
+
+    @pytest.mark.parametrize(
+        "n_finite, preset, min_val, max_val",
+        [
+            # At least 90% of the values are latitudes
+            pytest.param(9, "latitude", None, None, id="preset_kept"),
+            # Fewer are, so the column gets the bounds of its finite values
+            pytest.param(3, None, 40.0, 42.0, id="below_threshold"),
+        ],
+    )
+    def test_latitude_with_infinity(self, table_type, n_finite, preset, min_val, max_val):
+        values = [40.0 + i for i in range(n_finite)] + [_INF]
+        schema = schema_from_tbl(_float_table(table_type, "latitude", values))
+        field = _get_field(schema, "latitude")
+        assert isinstance(field, FloatField)
+        assert (field.preset, field.min_val, field.max_val) == (preset, min_val, max_val)
+
+        generated = generate_dataset(schema, n=50, seed=23)["latitude"]
+        assert all(-90 <= v <= 90 for v in generated)
 
 
 # ---------------------------------------------------------------------------
