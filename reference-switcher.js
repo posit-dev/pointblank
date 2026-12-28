@@ -8,7 +8,8 @@
  * dropdown select instead so the UI stays compact.
  *
  * Sections are detected from a data attribute on <body> injected at build
- * time: data-gd-ref-sections="api,cli,mcp"
+ * time: data-gd-ref-sections="api,cli,mcp". An API reference of a language
+ * other than Python is labelled by data-gd-ref-api-label="Blood".
  */
 
 (function() {
@@ -82,6 +83,11 @@
     }
 
     function initReferenceSwitcher() {
+        var apiLabel = document.body.getAttribute('data-gd-ref-api-label');
+        if (apiLabel) {
+            SECTIONS.api = { label: apiLabel, icon: 'bi-braces', path: '' };
+        }
+
         var current = getCurrentSection();
         if (!current) return; // Not on a reference page
 
