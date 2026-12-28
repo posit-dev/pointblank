@@ -4963,7 +4963,10 @@ def _extract_enum_values(set_values: Any) -> list[Any]:
     This helper function handles:
     1. Enum classes: extracts all enum values
     2. Collections containing Enum instances: extracts their values
-    3. Regular collections: returns as-is
+    3. Regular collections: keeps the values
+
+    Integers that aren't `int` instances (e.g., the NumPy ones in `list(series.unique())`) are
+    converted to Python integers.
 
     Parameters
     ----------
@@ -4980,22 +4983,24 @@ def _extract_enum_values(set_values: Any) -> list[Any]:
     # Check if set_values is an Enum class (not an instance)
     if inspect.isclass(set_values) and issubclass(set_values, Enum):
         # Extract all values from the Enum class
-        return [enum_member.value for enum_member in set_values]
-
+        extracted_values = [enum_member.value for enum_member in set_values]
     # Check if set_values is a collection
-    if isinstance(set_values, Collection) and not isinstance(set_values, (str, bytes)):
-        extracted_values = []
-        for item in set_values:
-            if isinstance(item, Enum):
-                # If item is an Enum instance, extract its value
-                extracted_values.append(item.value)
-            else:
-                # If item is not an Enum instance, keep as-is
-                extracted_values.append(item)
-        return extracted_values
+    elif isinstance(set_values, Collection) and not isinstance(set_values, (str, bytes)):
+        # If an item is an Enum instance, extract its value
+        extracted_values = [item.value if isinstance(item, Enum) else item for item in set_values]
+    # If set_values is neither an Enum class nor a collection, use it as the only value
+    else:
+        extracted_values = [set_values]
 
-    # If set_values is neither an Enum class nor a collection, return as list
-    return [set_values]
+    for i, value in enumerate(extracted_values):
+        if isinstance(value, numbers.Integral) and not isinstance(value, int):
+            # Keep an `Integral` that isn't usable as an integer (e.g., a NumPy `timedelta64`)
+            try:
+                extracted_values[i] = operator.index(value)
+            except TypeError:
+                pass
+
+    return extracted_values
 
 
 def get_row_count(data: Any) -> int:
