@@ -2101,6 +2101,27 @@ def _value_kind(value: Any) -> str | None:
     return None
 
 
+def _only_one_has_time_zone(nw_tbl: Any, dtype: Any, other_dtype: Any) -> bool:
+    """
+    Check whether only one of two datetime columns has a time zone, in a table of a library that
+    can't compare such columns.
+
+    pandas treats every pair of their values as different for `==` and `!=`, and raises an error for
+    the others, as Polars and PyArrow do for all. Databases use the time zone of the session.
+    """
+    implementation = nw_tbl.implementation
+    return (
+        (
+            implementation.is_polars()
+            or implementation.is_pandas_like()
+            or implementation.is_pyarrow()
+        )
+        and isinstance(dtype, nw.Datetime)
+        and isinstance(other_dtype, nw.Datetime)
+        and (dtype.time_zone is None) != (other_dtype.time_zone is None)
+    )
+
+
 def _check_comparable(nw_tbl: Any, column: str, compare: Any) -> None:
     """
     Raise a `StepEvaluationError` if a column can't be compared with a value or another column.
@@ -2120,6 +2141,11 @@ def _check_comparable(nw_tbl: Any, column: str, compare: Any) -> None:
             return
         other_kind = _dtype_kind(schema[compare.exprs])
         other = f"column '{compare.exprs}' ({schema[compare.exprs]})"
+        if _only_one_has_time_zone(nw_tbl, schema[column], schema[compare.exprs]):
+            raise StepEvaluationError(
+                f"Column '{column}' ({schema[column]}) can't be compared with {other}, as only one "
+                "of them has a time zone."
+            )
     else:
         other_kind = _value_kind(compare)
         other = f"the value {compare!r}"
@@ -2213,15 +2239,20 @@ def _dtype_kind(dtype: Any) -> str | None:
 
 
 def _check_key_dtypes_compatible(
-    columns: list[str], ref_columns: list[str], tbl_schema: Any, ref_schema: Any
+    nw_tbl: Any, columns: list[str], ref_columns: list[str], tbl_schema: Any, ref_schema: Any
 ) -> None:
-    """Raise a `TypeError` if a key column can never match its reference column's values."""
+    """Raise an error if a key column can never match its reference column's values."""
     for c, rc in zip(columns, ref_columns):
         kind, ref_kind = _dtype_kind(tbl_schema[c]), _dtype_kind(ref_schema[rc])
         if kind is not None and ref_kind is not None and kind != ref_kind:
             raise TypeError(
                 f"Column '{c}' ({tbl_schema[c]}) and reference column '{rc}' "
                 f"({ref_schema[rc]}) have incompatible types."
+            )
+        if _only_one_has_time_zone(nw_tbl, tbl_schema[c], ref_schema[rc]):
+            raise StepEvaluationError(
+                f"Column '{c}' ({tbl_schema[c]}) can't be compared with reference column "
+                f"'{rc}' ({ref_schema[rc]}), as only one of them has a time zone."
             )
 
 
@@ -2294,7 +2325,7 @@ def interrogate_in_table(
 
     tbl_schema = nw_tbl.collect_schema()
     ref_schema = nw_ref.collect_schema()
-    _check_key_dtypes_compatible(columns, ref_columns, tbl_schema, ref_schema)
+    _check_key_dtypes_compatible(nw_tbl, columns, ref_columns, tbl_schema, ref_schema)
 
     if single_col:
         # Single-column path: extract distinct ref values, use is_in()
