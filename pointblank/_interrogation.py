@@ -156,6 +156,30 @@ def _numbers_as_decimals(nw_tbl: Any, column: str, values: Any) -> Any:
     ]
 
 
+def _with_numbers_as_decimals(nw_tbl: Any, column: str, other_tbl: Any) -> Any:
+    """
+    Convert a pandas column of numbers to `Decimal` values if the same column of another table has
+    those, so that the tables can be joined by the column (see `_number_as_decimal()`).
+
+    pandas can't join a column of numbers with one of `Decimal` values that has missing values, and
+    otherwise compares a float by its exact binary value.
+    """
+    if (
+        not nw_tbl.collect_schema()[column].is_numeric()
+        or not _has_decimal_objects(other_tbl, column)
+        or _has_decimal_objects(nw_tbl, column)
+    ):
+        return nw_tbl
+
+    import pandas as pd
+
+    native = nw_tbl.to_native()
+    values = [Decimal(str(v)) if _is_plain_number(v) else v for v in native[column]]
+    converted = native.copy(deep=False)
+    converted[column] = pd.Series(values, index=native.index, dtype=object)
+    return nw.from_native(converted)
+
+
 def _decimals_as_floats(series: Any) -> Any:
     """
     Convert a pandas Series of `Decimal` values to floats, with `NaN` for the missing values.
@@ -2319,6 +2343,9 @@ def interrogate_in_table(
                     datetime.datetime.combine(v, midnight) for v in ref_values_clean
                 ]
 
+        # A float is the same key as a `Decimal` that's written the same
+        ref_values_clean = _numbers_as_decimals(nw_tbl, col_name, ref_values_clean)
+
         # A missing key (null, or `NaN` as in the comparison methods) never counts as found, even
         # when the reference column has missing values too: pandas stores those as `NaN`, which
         # `is_in()` would match; so it passes only with `na_pass=True`, on every backend
@@ -2348,13 +2375,17 @@ def interrogate_in_table(
     # Joins require the key columns on both sides to have the same dtype, so mismatched keys (e.g.,
     # an integer key against a float reference key) are cast to a common dtype; this only applies
     # to the join keys, the returned table keeps its original dtypes
+    tbl_keys = nw_tbl.select(columns)
+    for c in columns:
+        tbl_keys = _with_numbers_as_decimals(tbl_keys, c, ref_keys)
+        ref_keys = _with_numbers_as_decimals(ref_keys, c, tbl_keys)
+    tbl_schema, ref_schema = tbl_keys.collect_schema(), ref_keys.collect_schema()
     is_pyarrow = nw_tbl.implementation.is_pyarrow()
     key_casts = {
         c: dtype
-        for c, rc in zip(columns, ref_columns)
-        if (dtype := _common_key_dtype(tbl_schema[c], ref_schema[rc], is_pyarrow)) is not None
+        for c in columns
+        if (dtype := _common_key_dtype(tbl_schema[c], ref_schema[c], is_pyarrow)) is not None
     }
-    tbl_keys = nw_tbl.select(columns)
     if key_casts:
         tbl_keys, ref_keys = (
             keys.with_columns(
