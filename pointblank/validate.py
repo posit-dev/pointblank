@@ -84,6 +84,7 @@ from pointblank._interrogation import (
     _first_line,
     _spec_blank_expr,
     _ibis_backend_supports_is_nan,
+    _arrow_comparison_sides,
     _number_as_decimal,
     _numbers_as_decimals,
     _safe_is_nan_or_null_expr,
@@ -36963,7 +36964,8 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
             # (`NaN` isn't equal to itself on every backend)
             data_tbl_nw = data_tbl_nw.filter(nw.col(column).is_nan())
         else:
-            data_tbl_nw = data_tbl_nw.filter(nw.col(column) == segment)
+            values, segment = _arrow_comparison_sides(data_tbl_nw, column, segment, segment)
+            data_tbl_nw = data_tbl_nw.filter(values == segment)
 
         # Transform back to the original table type
         data_tbl = data_tbl_nw.to_native()
