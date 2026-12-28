@@ -1,3 +1,6 @@
+from datetime import datetime
+from decimal import Decimal
+
 from hypothesis import given, strategies as st
 import pytest
 
@@ -244,6 +247,68 @@ def test_seg_group_float_column_int_values(lazy):
     assert validation.n_passed(i=1, scalar=True) == 1
     assert validation.n_failed(i=1, scalar=True) == 1
     assert validation.n_passed(i=2, scalar=True) == 2
+
+
+@pytest.mark.parametrize(
+    "nullable, segments, expected",
+    [
+        (False, ("net", seg_group([1.1, 2.2])), [1, 2]),
+        (True, ("net", seg_group([1.1, 2.2])), [1, 2]),
+        (False, ("net", 1.1), [1]),
+        (False, ("net", seg_group([3, 4])), [3]),
+        (False, ("rate", seg_group([1.1, 2.2])), [1, 2]),
+        (False, ("day", seg_group([datetime(2024, 1, 1), datetime(2024, 1, 2)])), [1, 2]),
+    ],
+    ids=["floats", "floats-nullable", "single", "integers", "float-column", "datetime-column"],
+)
+def test_seg_group_pandas_decimal_column(nullable, segments, expected):
+    # `Decimal("1.1")` isn't equal to the float 1.1, but the group is compared as written
+    tbl = pd.DataFrame(
+        {
+            "x": [1, 2, 3, 4],
+            "net": [Decimal("1.1"), Decimal("2.2"), Decimal("3"), pd.NA if nullable else None],
+            "rate": [1.1, 2.2, 3.0, None],
+            "day": pd.to_datetime(["2024-01-01", "2024-01-02", "2024-01-03", None]),
+        }
+    )
+    if nullable:
+        tbl = tbl.convert_dtypes()
+    assert tbl["net"].dtype == object
+
+    # Every selected row fails, so the extract holds the rows of the segment
+    validation = Validate(tbl).col_vals_lt("x", 0, segments=segments).interrogate()
+
+    step = validation.validation_info[0]
+    assert step.eval_error is None
+    assert (step.n, step.n_failed) == (len(expected), len(expected))
+    assert validation.get_data_extracts(i=1, frame=True)["x"].tolist() == expected
+
+
+@pytest.mark.parametrize("nullable", [False, True])
+@pytest.mark.parametrize(
+    "net",
+    [
+        [1.1, 2.0, Decimal("3"), None],
+        [Decimal("1.1"), 2.0, 3, None],
+        [1.1, Decimal("2.0"), "3", None],
+    ],
+    ids=["floats", "integer", "string"],
+)
+def test_seg_group_pandas_mixed_float_and_decimal_column(nullable, net):
+    # A float of the group is found both as a float and as a `Decimal` in a column holding both
+    # (and other values)
+    tbl = pd.DataFrame({"x": [-1, 1, 2, 3], "net": net})
+    if nullable:
+        tbl = tbl.convert_dtypes()
+
+    validation = (
+        Validate(tbl).col_vals_gt("x", 0, segments=("net", seg_group([1.1, 2.0]))).interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is None
+    assert (step.n, step.n_failed) == (2, 1)
+    assert validation.all_passed() is False
 
 
 @pytest.mark.parametrize("tbl_type", ["pandas", "polars", "duckdb"])

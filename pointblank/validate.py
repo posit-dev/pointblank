@@ -85,6 +85,7 @@ from pointblank._interrogation import (
     _spec_blank_expr,
     _ibis_backend_supports_is_nan,
     _number_as_decimal,
+    _numbers_as_decimals,
     _safe_is_nan_or_null_expr,
     _safe_modify_datetime_compare_val,
     _sql_on_one_line,
@@ -36939,6 +36940,13 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
             segment = [
                 _safe_modify_datetime_compare_val(data_tbl_nw, column, seg) for seg in segment
             ]
+            # A float is compared as written with a pandas column of `Decimal` values, and also as
+            # it is, as the column can hold floats too (which aren't equal to the `Decimal` values)
+            decimals = _numbers_as_decimals(data_tbl_nw, column, segment)
+            if decimals is not segment:
+                segment = segment + [
+                    value for value in decimals if isinstance(value, decimal.Decimal)
+                ]
         elif segment is not None:
             segment = _safe_modify_datetime_compare_val(data_tbl_nw, column, segment)
             segment = _number_as_decimal(data_tbl_nw, column, segment)
