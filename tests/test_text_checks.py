@@ -3,6 +3,7 @@ import os
 
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
@@ -95,6 +96,8 @@ def _tbl(tbl_type: str, tbl: pl.DataFrame):
     if tbl_type == "pandas":
         # (a non-default index, which the results must follow)
         return tbl.to_pandas().set_axis([10 * (i + 1) for i in range(tbl.height)])
+    if tbl_type == "pyarrow":
+        return tbl.to_arrow()
     if tbl_type == "duckdb":
         ibis = pytest.importorskip("ibis")
         return ibis.memtable(tbl)
@@ -111,6 +114,8 @@ def _as_polars(tbl) -> pl.DataFrame:
         return tbl.collect()
     if isinstance(tbl, pd.DataFrame):
         return pl.from_pandas(tbl)
+    if isinstance(tbl, pa.Table):
+        return pl.DataFrame(tbl)
     if hasattr(tbl, "toPandas"):
         return pl.from_pandas(tbl.toPandas())
     return tbl.to_polars()
@@ -1130,6 +1135,73 @@ def test_col_vals_no_pii_other_entities(tbl_type):
     assert _failing_by_step(validation)[4:] == [[1], [2], [3], [4]]
     assert _failing_by_step(validation)[:4] == [[], [], [], []]
     assert validation.validation_info[7].brief == "No values that look like `employee` in `note`."
+
+
+_IP_ADDRESSES = [
+    "10.0.0.1",
+    "10.0.0.1:8080",
+    "v1.2.3.4",
+    "The server is 10.0.0.1.",
+    "Blocked 10.0.0.1. Try again.",
+    "Blocked 10.0.0.1.\nTry again.",
+    "Blocked 10.0.0.1.\u00a0Try again.",
+    "It timed out (10.0.0.1).",
+    "It timed out (on 10.0.0.1.)",
+    'It says "10.0.0.1."',
+    "It says ‘10.0.0.1.’",
+    "<p>The server is 10.0.0.1.</p>",
+    "Waiting for 10.0.0.1...",
+]
+_NOT_IP_ADDRESSES = [
+    "1.2.3.4.5",
+    "1.2.3.4.5.",
+    "10.0.0.1.example.com",
+    "10.0.0.1.élan.example",
+    "10.0.0.1._tcp.example.com",
+    "10.0.0.256.",
+    "Version 1.2.3.",
+]
+_IBANS = [
+    "NO9386011117947",
+    "NO93 8601 1117 947",
+    "Pay NO93 8601 1117 947 by Friday.",
+    "Pay to NO9386011117947.",
+    "Pay by Friday (NO93 8601 1117 947).",
+    "BE68539007547034",
+    "Pay BE68 5390 0754 7034 by Friday.",
+    "GB82 WEST 1234 5698 7654 32",
+]
+_NOT_IBANS = [
+    "NO938601111794",
+    "NO93 8601 1117 94",
+    "NO93 8601 1117",
+    "NO9386011117947x",
+    "xNO9386011117947",
+    "NO93 8601 1117 94A",
+    "SE9386011117947",
+    "BE6853900754703",
+    "There is NO 93 8601 1117 947 here.",
+    "NO refunds after 14 days, see section 8601.",
+]
+
+
+@pytest.mark.parametrize("tbl_type", [*_TBL_TYPES, "pyarrow"])
+@pytest.mark.parametrize(
+    "entity, found, not_found",
+    [("ip_address", _IP_ADDRESSES, _NOT_IP_ADDRESSES), ("iban", _IBANS, _NOT_IBANS)],
+)
+def test_col_vals_no_pii_boundaries(tbl_type, entity, found, not_found):
+    texts = found + not_found
+    tbl = pl.DataFrame({"id": range(len(texts)), "text": texts})
+
+    validation = (
+        pb.Validate(data=_tbl(tbl_type, tbl))
+        .col_vals_no_pii(columns="text", entities=entity)
+        .interrogate()
+    )
+
+    assert _units(validation) == (len(texts), len(not_found), len(found))
+    assert [texts[i] for i in _failing(validation)] == found
 
 
 def test_col_vals_no_pii_missing_values_and_settings():
