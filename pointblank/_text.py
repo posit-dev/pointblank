@@ -241,22 +241,24 @@ def near_duplicate_groups(
             for members in buckets.values():
                 if len(members) < 2:
                     continue
-                # Compare each member with one member of each group found in the bucket so far
-                # (members of a bucket are usually alike, so there are few groups to compare with)
-                reps: list[int] = []
+                # Collect the members by group (the key is the root of the group), and compare each
+                # member with those of every other group until one is alike. A member can be like
+                # only some of a group, and it can join groups that were apart until then
+                found: dict[int, list[int]] = {}
                 for k in members:
-                    joined = False
-                    for rep in reps:
-                        if uf.find(rep) == uf.find(k):
-                            joined = True
-                            break
-                        n_compared += 1
-                        if jaccard(shingles[k], shingles[rep]) >= threshold:
-                            uf.union(k, rep)
-                            joined = True
-                            break
-                    if not joined:
-                        reps.append(k)
+                    group = found.pop(uf.find(k), [])
+                    group.append(k)
+                    for root in list(found):
+                        for other in found[root]:
+                            n_compared += 1
+                            if jaccard(shingles[k], shingles[other]) >= threshold:
+                                uf.union(k, other)
+                                joined = found.pop(root)
+                                if len(joined) > len(group):
+                                    group, joined = joined, group
+                                group.extend(joined)
+                                break
+                    found[uf.find(k)] = group
 
     # Number the groups in the order of their first text
     roots = [uf.find(k) for k in range(n_distinct)]
