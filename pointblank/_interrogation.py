@@ -1509,7 +1509,7 @@ def col_pct_missing_details(
     # Build a boolean expression that flags missing values
     missing_expr = None
     if sentinels:
-        missing_expr = _is_in(column, sentinels, nw_frame.collect_schema()[column])
+        missing_expr = _is_in(column, sentinels, nw_frame.collect_schema()[column], nw_frame)
     if count_null:
         null_expr = _safe_is_nan_or_null_expr(data_tbl, nw.col(column), column)
         missing_expr = null_expr if missing_expr is None else (missing_expr | null_expr)
@@ -2156,7 +2156,7 @@ def interrogate_in_table(
         # A missing key (null, or `NaN` as in the comparison methods) never counts as found, even
         # when the reference column has missing values too: pandas stores those as `NaN`, which
         # `is_in()` would match; so it passes only with `na_pass=True`, on every backend
-        in_ref = _is_in(col_name, ref_values_clean, tbl_schema[col_name]).fill_null(False)
+        in_ref = _is_in(col_name, ref_values_clean, tbl_schema[col_name], nw_tbl).fill_null(False)
         is_missing = _safe_is_nan_or_null_expr(nw_tbl, nw.col(col_name), col_name)
         expr: nw.Expr = (in_ref & ~is_missing) | (is_missing & na_pass)
 
@@ -2994,14 +2994,14 @@ def interrogate_missing_only_coded(
         good = expr if good is None else (good | expr)
 
     if sentinels:
-        _or(_is_in(column, sentinels, dtype).fill_null(False))
+        _or(_is_in(column, sentinels, dtype, nw_tbl).fill_null(False))
     if count_null:
         _or(_safe_is_nan_or_null_expr(tbl, nw.col(column), column))
     blank_expr = _spec_blank_expr(nw_tbl, column, blank_spec) if blank_spec else None
     if blank_expr is not None:
         _or(blank_expr)
     if allowed:
-        _or(_is_in(column, allowed, dtype).fill_null(False))
+        _or(_is_in(column, allowed, dtype, nw_tbl).fill_null(False))
     if min_val is not None or max_val is not None:
         # Exclude Null and NaN from range checks (`NaN >= min_val` is `True` on Polars and DuckDB)
         range_expr = ~_safe_is_nan_or_null_expr(tbl, nw.col(column), column)
@@ -3040,7 +3040,7 @@ def interrogate_missing_consistent(
     count_expr = None
     for c in columns:
         if sentinels:
-            col_expr = _is_in(c, sentinels, schema[c]).fill_null(False)
+            col_expr = _is_in(c, sentinels, schema[c], nw_tbl).fill_null(False)
         else:
             col_expr = nw.lit(False)  # noqa
         if count_null:
