@@ -36940,14 +36940,13 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
             segment = [
                 _safe_modify_datetime_compare_val(data_tbl_nw, column, seg) for seg in segment
             ]
-            # A float is compared as written with a pandas column of `Decimal` values, but not if the
-            # column holds anything else, as a float in the column isn't equal to the `Decimal`
-            if tbl_type == "pandas":
-                values = data_tbl_nw.to_native()[column]
-                if values.dtype == object and all(
-                    isinstance(value, decimal.Decimal) for value in values.dropna()
-                ):
-                    segment = _numbers_as_decimals(data_tbl_nw, column, segment)
+            # A float is compared as written with a pandas column of `Decimal` values, and also as
+            # it is, as the column can hold floats too (which aren't equal to the `Decimal` values)
+            decimals = _numbers_as_decimals(data_tbl_nw, column, segment)
+            if decimals is not segment:
+                segment = segment + [
+                    value for value in decimals if isinstance(value, decimal.Decimal)
+                ]
         elif segment is not None:
             segment = _safe_modify_datetime_compare_val(data_tbl_nw, column, segment)
             segment = _number_as_decimal(data_tbl_nw, column, segment)
