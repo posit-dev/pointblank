@@ -768,6 +768,36 @@ class TestAggregateNulls:
 
         assert [step.all_passed for step in v.validation_info] == [True, True, True]
 
+    @pytest.mark.parametrize(
+        ("values", "expected"),
+        [
+            ([True, False, True, True], [3, 0.75, 0.5]),
+            ([True, None, False, True], [2, 2 / 3, 3**-0.5]),
+            ([True], [1, 1, None]),
+            ([None, None], [0, None, None]),
+            ([], [0, None, None]),
+        ],
+        ids=["no-nulls", "nulls", "one-value", "all-null", "empty"],
+    )
+    def test_boolean_aggregates(self, spark, values, expected):
+        schema = StructType([StructField("b", BooleanType()), StructField("i", IntegerType())])
+        rows = [(value, None if value is None else int(value)) for value in values]
+        tbl = spark.createDataFrame(rows, schema)
+
+        # The aggregates are the same as for a column of 0 and 1 (`None` is for a missing one)
+        for column in ["i", "b"]:
+            v = (
+                Validate(tbl)
+                .col_sum_ge(columns=column, value=0)
+                .col_avg_ge(columns=column, value=0)
+                .col_sd_ge(columns=column, value=0)
+                .interrogate()
+            )
+            for step, value in zip(v.validation_info, expected):
+                assert step.eval_error is (True if value is None else None)
+                if value is not None:
+                    assert step.val_info["actual"] == pytest.approx(value)
+
     def test_missing_aggregates_are_eval_errors(self, spark):
         schema = StructType([StructField("x", DoubleType()), StructField("s", StringType())])
         tbl = spark.createDataFrame([(1.0, "a"), (None, "b")], schema)
