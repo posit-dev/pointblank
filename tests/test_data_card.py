@@ -469,6 +469,28 @@ def test_card_escapes_pipes_in_table_headers():
     assert "| `a|b` | Health" not in card
 
 
+def test_card_escapes_backslashes_before_pipes_in_cells():
+    """A backslash of its own must not escape the pipe that follows it in a cell."""
+    validation = (
+        pb.Validate(data=pl.DataFrame({"x": [1, 2], "c\\d": [3, 4]}))
+        # (in Markdown, as in the report, the first is "a|b", and the second "a\|b")
+        .col_vals_gt(columns="x", value=0, brief="a\\|b")
+        .col_vals_gt(columns="x", value=0, brief="a\\\\|b")
+        .col_vals_gt(columns="x", value=0, brief="C:\\data and \\*")
+        .interrogate()
+    )
+
+    card = validation.to_data_card()
+
+    # A pipe that a backslash escapes already is kept as it is (any number of backslashes before
+    # a pipe is odd in the card, so that every Markdown renderer keeps the cell in one piece)
+    assert "| 1 | a\\|b | x |" in card
+    assert "| 2 | a\\\\\\|b | x |" in card
+    # Other backslashes are kept, also in the code span of a column name
+    assert "| 3 | C:\\data and \\* | x |" in card
+    assert "| `c\\d` | Int64 | 0 |" in card
+
+
 def test_card_escapes_table_cells():
     validation = (
         pb.Validate(data=pl.DataFrame({"x": [1, 2]}))
