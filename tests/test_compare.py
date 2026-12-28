@@ -2,16 +2,20 @@ from __future__ import annotations
 
 import datetime
 import json
+import subprocess
+import sys
 from decimal import Decimal
 
 import ibis
 import narwhals as nw
+import numpy as np
 import pandas as pd
 import polars as pl
 import pyarrow as pa
 import pytest
 
 import pointblank as pb
+from pointblank import _compare, _interrogation
 from pointblank._compare import Comparison, SchemaDiff, compare
 
 
@@ -1493,6 +1497,216 @@ def test_numeric_summary_when_first_usable_column_is_after_100_null_columns():
     assert len(rows) == 101
     assert rows[0]["mean_delta"] is None
     assert rows[-1]["mean_delta"] == 5.0
+
+
+LARGE = 2**53  # a float can't hold every integer above this one
+
+
+def _from_arrow(backend: str, tbl: pa.Table, name: str):
+    if backend == "pyarrow":
+        return tbl
+    if backend == "pandas_pyarrow":
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype)
+    if backend == "pandas":
+        return tbl.to_pandas()
+    if backend == "duckdb":
+        return _make.con.create_table(name, tbl, overwrite=True)
+    return pl.from_arrow(tbl)
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize(
+    "dtype, old, new, delta",
+    [
+        (pa.int64(), LARGE + 1, LARGE + 5, 4),
+        (pa.int64(), -(LARGE + 1), -(LARGE + 5), -4),
+        (pa.uint64(), LARGE + 1, LARGE + 5, 4),
+        (pa.uint64(), 2**64 - 1, 2**63 + 1, -(2**63)),
+    ],
+    ids=["int64", "negative", "uint64", "uint64_max"],
+)
+def test_numeric_summary_with_large_arrow_integers(backend, dtype, old, new, delta):
+    # Row 3 has a null, and rows 4 and 5 are only in one table
+    source = pa.table({"id": [1, 2, 3, 4], "amount": pa.array([old, 5, old, old], dtype)})
+    target = pa.table({"id": [1, 2, 3, 5], "charge": pa.array([new, 5, None, new], dtype)})
+    cmp = compare(
+        _from_arrow(backend, source, "large_source"),
+        _from_arrow(backend, target, "large_target"),
+        keys="id",
+        column_map={"amount": "charge"},
+    )
+    [row] = _native_rows(cmp.numeric_summary())
+    assert (row["column"], row["target_column"]) == ("amount", "charge")
+    assert (row["n_pairs"], row["n_skipped"]) == (2, 1)
+    assert (row["source_min"], row["source_max"]) == (min(float(old), 5), max(float(old), 5))
+    assert (row["target_min"], row["target_max"]) == (min(float(new), 5), max(float(new), 5))
+    assert row["mean_delta"] == delta / 2
+    assert row["mean_abs_delta"] == abs(delta) / 2
+    assert row["max_abs_delta"] == abs(delta)
+
+
+@pytest.mark.parametrize("aligned", [True, False])
+@pytest.mark.parametrize("arrow_side", ["source", "target"])
+@pytest.mark.parametrize("dtype", ["int64", "uint64", "Int64", "UInt64"])
+def test_numeric_summary_with_large_arrow_integers_in_one_pandas_table(dtype, arrow_side, aligned):
+    # An unmatched row turns a NumPy integer column into floats, and adds nulls to the others
+    arrow = f"{dtype.lower()}[pyarrow]"
+    source = pd.DataFrame({"id": [1, 2, 3], "v": [LARGE + 1, 5, 7]})
+    target = pd.DataFrame({"id": [1, 2, 3 if aligned else 4], "v": [LARGE + 5, 5, 7]})
+    cmp = compare(
+        source.astype({"v": arrow if arrow_side == "source" else dtype}),
+        target.astype({"v": arrow if arrow_side == "target" else dtype}),
+        keys="id",
+    )
+    [row] = _native_rows(cmp.numeric_summary())
+    assert (row["n_pairs"], row["n_skipped"]) == (3 if aligned else 2, 0)
+    assert (row["source_max"], row["target_max"]) == (float(LARGE + 1), float(LARGE + 5))
+    assert row["max_abs_delta"] == 4
+
+
+def test_numeric_summary_with_large_arrow_integers_and_a_shared_target():
+    # `b` and the target aren't Arrow, but the target is also paired with `a`
+    source = pd.DataFrame({"id": [1, 2], "a": [LARGE + 1, 5], "b": [7, 8]})
+    target = pd.DataFrame({"id": [1, 3], "x": [LARGE + 5, 8]})
+    source = source.astype({"a": "int64[pyarrow]"})
+    cmp = compare(source, target, keys="id", column_map={"a": "x", "b": "x"})
+    a, b = _native_rows(cmp.numeric_summary())
+    assert (a["n_pairs"], a["max_abs_delta"]) == (1, 4)
+    assert (b["n_pairs"], b["max_abs_delta"]) == (1, float(LARGE + 5) - 7)
+
+
+@pytest.mark.skipif(
+    np.dtype(np.longdouble) != np.dtype("float64"),
+    reason="Narwhals only supports `np.longdouble` where it's the same size as a `float64`",
+)
+@pytest.mark.parametrize(
+    "target_ids, integer_target, b, a_counts, b_counts",
+    [
+        ([1, 2, 3], False, [2, 4, 9], (3, 0), (3, 0)),
+        ([1, 2, 3], False, [2, np.nan, 9], (3, 0), (2, 1)),
+        ([1, 2, 4], True, [2, np.nan, 9], (2, 0), (1, 1)),
+    ],
+    ids=["aligned", "aligned_nan", "unaligned_nan"],
+)
+def test_numeric_summary_with_a_long_double_and_a_shared_target(
+    target_ids, integer_target, b, a_counts, b_counts
+):
+    # pandas 3 can't compare a float target with these source columns, so it always gets integers
+    integer_target = integer_target or pd.__version__.startswith("3.")
+    x = [6, 4, 9] if integer_target else [6.0, 4.0, 9.0]
+
+    # pandas caches dtypes by equality, so a long double can later be used in place of a `float64`.
+    # A separate process keeps that away from the other tests.
+    code = """
+import json, sys
+import narwhals as nw, numpy as np, pandas as pd
+from pointblank import compare
+
+target_ids, x, b = json.loads(sys.argv[1])
+target = pd.DataFrame({"id": target_ids, "x": x})
+a = pd.array([3, 5, 7], dtype="int64[pyarrow]")
+source = pd.DataFrame({"id": [1, 2, 3], "a": a, "b": np.array(b, dtype=np.longdouble)})
+cmp = compare(source, target, keys="id", column_map={"a": "x", "b": "x"})
+print(json.dumps(nw.from_native(cmp.numeric_summary()).rows(named=True)))
+"""
+    args = [sys.executable, "-c", code, json.dumps([target_ids, x, b])]
+    result = subprocess.run(args, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    rows = json.loads(result.stdout)
+    assert [(row["n_pairs"], row["n_skipped"]) for row in rows] == [a_counts, b_counts]
+    assert [row["max_abs_delta"] for row in rows] == [3.0, 4.0]
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas_pyarrow"])
+def test_numeric_summary_skips_nan_and_infinity_next_to_large_arrow_integers(backend):
+    ids = [1, 2, 3, 4]
+    source = pa.table({"id": ids, "n": [LARGE + 1, None, 5, 6], "x": [1, 2, 3, 4]})
+    floats = [float("nan"), float("inf"), None, 4.5]
+    target = pa.table({"id": ids, "n": [LARGE + 5, 4, 5, 6], "x": floats})
+    cmp = compare(
+        _from_arrow(backend, source, "nan_source"),
+        _from_arrow(backend, target, "nan_target"),
+        keys="id",
+    )
+    n, x = _native_rows(cmp.numeric_summary())
+    assert (n["n_pairs"], n["n_skipped"], n["max_abs_delta"]) == (3, 1, 4)
+    assert (x["n_pairs"], x["n_skipped"], x["max_abs_delta"]) == (1, 3, 0.5)
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas_pyarrow"])
+@pytest.mark.parametrize("aligned", [False, True])
+def test_numeric_summary_with_large_arrow_integers_and_no_usable_pairs(backend, aligned):
+    source = pa.table({"id": [1], "v": [LARGE + 1]})
+    target = pa.table({"id": [1 if aligned else 2], "v": pa.array([None], pa.int64())})
+    cmp = compare(
+        _from_arrow(backend, source, "unusable_source"),
+        _from_arrow(backend, target, "unusable_target"),
+        keys="id",
+    )
+    [row] = _native_rows(cmp.numeric_summary())
+    assert (row["n_pairs"], row["n_skipped"]) == (0, int(aligned))
+    assert row["source_max"] is None
+    assert row["max_abs_delta"] is None
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas_pyarrow"])
+def test_numeric_summary_leaves_large_arrow_integers_exact_elsewhere(backend):
+    cmp = compare(
+        _from_arrow(backend, pa.table({"id": [1, 2], "v": [LARGE, 5]}), "exact_source"),
+        _from_arrow(backend, pa.table({"id": [1, 2], "v": [LARGE + 1, 5]}), "exact_target"),
+        keys="id",
+    )
+    [row] = _native_rows(cmp.numeric_summary())
+    # Both integers round to the same float, so the summary has no difference...
+    assert (row["n_pairs"], row["max_abs_delta"]) == (2, 0)
+
+    # ...but they still count as a change, and are shown as they are
+    changed = {"id": 1, "v_source": LARGE, "v_target": LARGE + 1}
+    assert cmp.n_changed == 1
+    assert cmp.column_mismatches == {"v": 1}
+    assert [r["n_mismatch"] for r in _native_rows(cmp.column_summary())] == [1]
+    assert _native_rows(cmp.rows("changed")) == [changed]
+    assert cmp.to_dict()["samples"]["changed"] == [changed]
+    assert str(LARGE + 1) in cmp.get_tabular_report().as_raw_html().replace(",", "")
+
+
+@pytest.mark.parametrize(
+    "source_backend, target_backend, partitions, lazy",
+    [
+        ("pandas", "pandas", None, False),
+        ("pyarrow", "polars", None, False),
+        ("duckdb", "duckdb", 2, True),
+        ("duckdb", "pyarrow", None, True),
+    ],
+)
+def test_numeric_summary_with_large_integers_in_other_tables(
+    monkeypatch, source_backend, target_backend, partitions, lazy
+):
+    # These already round, so nothing is converted and only the statistics are collected
+    def not_needed(integers):
+        raise AssertionError("only Arrow integers need to be converted")
+
+    collected = []
+
+    def record(frame):
+        collected.append((isinstance(frame, nw.LazyFrame), collect(frame)))
+        return collected[-1][1]
+
+    source = pa.table({"id": [1, 2, 3], "v": [LARGE + 1, 5, LARGE + 1]})
+    target = pa.table({"id": [1, 2, 4], "v": [LARGE + 5, 5, LARGE + 5]})
+    cmp = compare(
+        _from_arrow(source_backend, source, "other_source"),
+        _from_arrow(target_backend, target, "other_target"),
+        keys="id",
+        partitions=partitions,
+    )
+    collect = _compare._collect
+    monkeypatch.setattr(_compare, "_collect", record)
+    monkeypatch.setattr(_interrogation, "_arrow_floats", not_needed)
+    [row] = _native_rows(cmp.numeric_summary())
+    assert (row["n_pairs"], row["n_skipped"], row["max_abs_delta"]) == (2, 0, 4)
+    assert collected
+    assert all(was_lazy == lazy and len(result) == 1 for was_lazy, result in collected)
 
 
 def _nested_table(tbl_type: str, values: list):
