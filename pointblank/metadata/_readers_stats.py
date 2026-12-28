@@ -55,12 +55,13 @@ def _spss_type_to_dtype(readstat_type: str, original_format: str | None) -> str:
     # Numeric type - check original format for date/time types
     if original_format:
         fmt_upper = original_format.upper()
+        # Check `DATETIME` first because its name also contains `DATE` and `TIME`
+        if "DATETIME" in fmt_upper:
+            return "Datetime"
         if any(d in fmt_upper for d in ("DATE", "ADATE", "EDATE", "SDATE", "JDATE")):
             return "Date"
         if "TIME" in fmt_upper or "DTIME" in fmt_upper:
             return "Time"
-        if "DATETIME" in fmt_upper:
-            return "Datetime"
         # Check if integer format (no decimal places or .0)
         if "." in original_format:
             parts = original_format.split(".")
@@ -91,23 +92,27 @@ def _sas_type_to_dtype(var_type: str, format_str: str | None) -> str:
     # Numeric type - check format
     if format_str:
         fmt_upper = format_str.upper().rstrip(".")
+        # Check `DATETIME` first because its name also contains `DATE` and `TIME`
+        if "DATETIME" in fmt_upper:
+            return "Datetime"
         if any(d in fmt_upper for d in ("DATE", "DDMMYY", "MMDDYY", "YYMMDD", "JULIAN")):
             return "Date"
         if "TIME" in fmt_upper:
             return "Time"
-        if "DATETIME" in fmt_upper:
-            return "Datetime"
 
     return "Float64"
 
 
-def _stata_type_to_dtype(stata_type: str) -> str:
+def _stata_type_to_dtype(stata_type: str, format_str: str | None = None) -> str:
     """Map Stata variable type to Pointblank dtype string.
 
     Parameters
     ----------
     stata_type
-        Stata type string (e.g., `"byte"`, `"int"`, `"long"`, `"float"`, `"double"`, `"strXX"`).
+        Stata type string (e.g., `"byte"`, `"int"`, `"long"`, `"float"`, `"double"`, `"strXX"`) or
+        the pyreadstat name for it (e.g., `"int8"`, `"int16"`, `"int32"`, `"string"`).
+    format_str
+        Stata display format (e.g., `"%td"`, `"%tc"`, `"%9.0g"`).
 
     Returns
     -------
@@ -116,7 +121,12 @@ def _stata_type_to_dtype(stata_type: str) -> str:
     """
     if stata_type.startswith("str"):
         return "String"
-    if stata_type in ("byte", "int", "long"):
+    # Match these exactly: pyreadstat reads `"%tcHH:MM:SS"` as a time, not a datetime
+    if format_str == "%td":
+        return "Date"
+    if format_str == "%tc":
+        return "Datetime"
+    if stata_type in ("byte", "int", "long", "int8", "int16", "int32"):
         return "Int64"
     if stata_type in ("float", "double"):
         return "Float64"
@@ -364,14 +374,11 @@ def _read_stata_metadata(path: Path, **kwargs: Any) -> MetadataImport:
         # Basic info
         label = meta.column_names_to_labels.get(col_name)
 
-        # Type info - readstat gives "double" or "string"
+        # Type info - readstat gives "int8", "int16", "int32", "float", "double", or "string"
         readstat_type = meta.readstat_variable_types.get(col_name, "double")
         original_format = meta.original_variable_types.get(col_name)
 
-        if readstat_type == "string":
-            dtype = "String"
-        else:
-            dtype = "Float64"
+        dtype = _stata_type_to_dtype(readstat_type, original_format)
 
         # Value labels
         value_labels = None
