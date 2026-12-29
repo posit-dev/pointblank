@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 from pointblank.metadata._conformance.ct import ControlledTerminology
 from pointblank.metadata._conformance.evaluator import EvaluationError, evaluate_conditions
-from pointblank.metadata._conformance.operations import apply_operations
+from pointblank.metadata._conformance.operations import _values, apply_operations
 from pointblank.metadata._conformance.result import (
     STATUS_ERROR,
     STATUS_FAIL,
@@ -71,6 +71,36 @@ _CONTEXT_CANDIDATES = [
 ]
 
 
+def _blank_as_null(df: nw.DataFrame) -> nw.DataFrame:
+    """Replace empty strings with nulls, since missing text in SAS/XPT files is read as `""`.
+
+    Categorical text columns become string columns. Those with other kinds of categories (e.g.,
+    integers, which pandas and PyArrow allow) are left as they are.
+    """
+    columns: list[Any] = []
+    for name, dtype in df.schema.items():
+        if dtype not in (nw.String, nw.Categorical, nw.Enum, nw.Unknown):
+            continue
+        native = df[name].to_native()
+        native_type = native.type if df.implementation.is_pyarrow() else native.dtype
+        is_string_view = str(native_type).startswith("string_view")
+        # Older Narwhals versions don't know the type of string views in pandas.
+        if dtype == nw.Unknown and not is_string_view:
+            continue
+        if dtype == nw.String and not is_string_view:
+            columns.append(nw.when(nw.col(name) != "").then(nw.col(name)).alias(name))
+            continue
+        # PyArrow can't compare string views or non-text categories with a string, or cast every
+        # string view, so these columns are converted through their values.
+        values = _values(df, name)
+        present = [v for v in values if v is not None]
+        if is_string_view or (present and all(isinstance(v, str) for v in present)):
+            backend = nw.get_native_namespace(df)
+            text = [v or None for v in values]
+            columns.append(nw.new_series(name, text, dtype=nw.String, backend=backend))
+    return df.with_columns(columns)
+
+
 def _condition_columns(conditions: dict) -> list[str]:
     """Return all column names referenced in a conditions tree, depth-first."""
     cols: list[str] = []
@@ -81,6 +111,12 @@ def _condition_columns(conditions: dict) -> list[str]:
     if name:
         cols.append(name)
     return cols
+
+
+def _cell(row: nw.DataFrame, col: str) -> str | None:
+    """Return the value of `col` in a one-row table as a string, or `None` if it's missing."""
+    value = row[col][0]
+    return None if value is None or row[col].is_null()[0] else str(value)
 
 
 def _build_row_finding(
@@ -98,10 +134,10 @@ def _build_row_finding(
     identifying context columns (STUDYID, VISITNUM, test-code, etc.).
     """
     cols = set(df.columns)
+    row = df[row_idx : row_idx + 1]
 
     # USUBJID — the most important identifier for QC workflows
-    raw_id = df["USUBJID"][row_idx] if "USUBJID" in cols else None
-    usubjid = str(raw_id) if raw_id is not None else None
+    usubjid = _cell(row, "USUBJID") if "USUBJID" in cols else None
 
     # Primary checked column: first operation that names a column present in the dataset;
     # fall back to columns referenced directly in the conditions tree (e.g. rules with no ops).
@@ -119,18 +155,15 @@ def _build_row_finding(
 
     checked_val: str | None = None
     if checked_col:
-        raw = df[checked_col][row_idx]
-        checked_val = str(raw) if raw is not None else ""
+        checked_val = _cell(row, checked_col) or ""
 
     # Context: a small set of identifying columns (excluding USUBJID and checked_col)
     context: dict[str, str] = {}
     for c in _CONTEXT_CANDIDATES:
         if c in cols and c != "USUBJID" and c != checked_col:
-            raw = df[c][row_idx]
-            if raw is not None:
-                s = str(raw)
-                if s and s != "None":
-                    context[c] = s
+            s = _cell(row, c)
+            if s and s != "None":
+                context[c] = s
 
     return NativeRowFinding(
         rule_id=rule_id,
@@ -226,7 +259,8 @@ class NativeConformanceEngine:
         NativeConformanceResult
         """
         nw_datasets: dict[str, nw.DataFrame] = {
-            k.upper(): nw.from_native(v, eager_only=True) for k, v in datasets.items()
+            k.upper(): _blank_as_null(nw.from_native(v, eager_only=True))
+            for k, v in datasets.items()
         }
         self._define_pkg: MetadataPackage | None = self._load_define_xml(define_xml)
         results: list[NativeRuleResult] = []
