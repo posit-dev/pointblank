@@ -3169,7 +3169,8 @@ def _arrow_decimals(column: Any) -> Any:
 
     try:
         values = pa.array(column, from_pandas=True)
-    except (pa.ArrowInvalid, pa.ArrowTypeError, pa.ArrowNotImplementedError):
+    # (PyArrow raises a `TypeError` for an infinite `Decimal`)
+    except (pa.ArrowInvalid, pa.ArrowTypeError, pa.ArrowNotImplementedError, TypeError):
         return None
     if not pa.types.is_decimal(values.type):
         return None
