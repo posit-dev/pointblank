@@ -895,6 +895,15 @@ def _dtype_string_to_field(dtype_str: str) -> "Field":
     if decimal:
         return _decimal_field(decimal.group(1))
 
+    # The categories of an enum are part of its dtype's name, and can contain the name of another
+    # type (as "candidate" does)
+    if re.match(r"!?(?:enum|categorical)\(", dtype_lower):
+        return StringField()
+
+    # Ibis names a duration by its unit (e.g., "interval('s')"), and "interval" contains "int"
+    if re.fullmatch(r"!?interval(?:\([^()]*\))?", dtype_lower):
+        return DurationField(dtype="Duration")
+
     # Try to match partial strings (e.g., "datetime64[ns]" -> "Datetime"), longest names first
     # since some names contain others ("datetime" has "date", and "uint8" has "int8")
     for key, (field_type, dtype) in sorted(dtype_mapping.items(), key=lambda x: -len(x[0])):
