@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import numbers
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -2014,18 +2015,24 @@ class DurationField(Field):
         if isinstance(value, timedelta):
             return value
         if isinstance(value, str):
-            # Parse ISO 8601 duration format (simplified)
-            # e.g., "PT1H30M" for 1 hour 30 minutes
-            # For simplicity, we also accept formats like "1:30:00"
+            text = value.strip()
+            sign = -1 if text.startswith("-") else 1
+            if text.startswith(("+", "-")):
+                text = text[1:]
             try:
-                parts = value.split(":")
-                if len(parts) == 3:
-                    hours, minutes, seconds = map(float, parts)
-                    return timedelta(hours=hours, minutes=minutes, seconds=seconds)
-                elif len(parts) == 2:
-                    minutes, seconds = map(float, parts)
-                    return timedelta(minutes=minutes, seconds=seconds)
-            except ValueError:
+                parts = text.split(":")
+                if len(parts) in (2, 3):
+                    if any(part.strip().startswith(("+", "-")) for part in parts):
+                        raise ValueError
+                    nums = [float(part) for part in parts]
+                    if not all(math.isfinite(x) and x >= 0 for x in nums):
+                        raise ValueError
+                    if len(nums) == 3:
+                        hours, minutes, seconds = nums
+                        return sign * timedelta(hours=hours, minutes=minutes, seconds=seconds)
+                    minutes, seconds = nums
+                    return sign * timedelta(minutes=minutes, seconds=seconds)
+            except (ValueError, OverflowError):
                 pass
             raise ValueError(
                 f"Unable to parse duration string '{value}'. "
