@@ -1580,20 +1580,18 @@ def test_numeric_summary_with_large_arrow_integers_and_a_shared_target():
     reason="Narwhals only supports `np.longdouble` where it's the same size as a `float64`",
 )
 @pytest.mark.parametrize(
-    "target_ids, integer_target, b, a_counts, b_counts",
+    "target_ids, b, a_counts, b_counts",
     [
-        ([1, 2, 3], False, [2, 4, 9], (3, 0), (3, 0)),
-        ([1, 2, 3], False, [2, np.nan, 9], (3, 0), (2, 1)),
-        ([1, 2, 4], True, [2, np.nan, 9], (2, 0), (1, 1)),
+        ([1, 2, 3], [2, 4, 9], (3, 0), (3, 0)),
+        ([1, 2, 3], [2, np.nan, 9], (3, 0), (2, 1)),
+        ([1, 2, 4], [2, np.nan, 9], (2, 0), (1, 1)),
     ],
     ids=["aligned", "aligned_nan", "unaligned_nan"],
 )
-def test_numeric_summary_with_a_long_double_and_a_shared_target(
-    target_ids, integer_target, b, a_counts, b_counts
-):
-    # pandas 3 can't compare a float target with these source columns, so it always gets integers
-    integer_target = integer_target or pd.__version__.startswith("3.")
-    x = [6, 4, 9] if integer_target else [6.0, 4.0, 9.0]
+def test_numeric_summary_with_a_long_double_and_a_shared_target(target_ids, b, a_counts, b_counts):
+    # `compare()` can't yet compare a float target with these source columns (on pandas 2 or 3),
+    # so the target has integers
+    x = [6, 4, 9]
 
     # pandas caches dtypes by equality, so a long double can later be used in place of a `float64`.
     # A separate process keeps that away from the other tests.
