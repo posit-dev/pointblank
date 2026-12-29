@@ -1760,3 +1760,91 @@ def test_null_type_column_pyarrow():
 
     assert pb.compare(tbl, tbl, keys="id").identical
     assert pb.Validate(tbl).tbl_match(tbl).interrogate().all_passed()
+
+
+DECIMALS = [Decimal("0.35"), Decimal("2.50"), Decimal("10.00"), Decimal("7.25"), None]
+
+
+def _decimal_table(tbl_type):
+    tbl = pa.table({"id": range(5), "price": pa.array(DECIMALS, pa.decimal128(10, 2))})
+    if tbl_type == "pandas_object":
+        return tbl.to_pandas()
+    if tbl_type == "pandas_arrow":
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype)
+    return pl.from_arrow(tbl) if tbl_type == "polars" else tbl
+
+
+def _number_table(tbl_type, prices):
+    if tbl_type == "polars":
+        return pl.DataFrame({"id": range(5), "price": prices})
+    tbl = pa.table({"id": range(5), "price": prices})
+    if tbl_type == "pandas_arrow":
+        return tbl.to_pandas(types_mapper=pd.ArrowDtype)
+    return tbl if tbl_type == "pyarrow" else tbl.to_pandas()
+
+
+@pytest.mark.parametrize("tbl_type", ["pandas_object", "pandas_arrow", "pyarrow", "polars"])
+@pytest.mark.parametrize(
+    "prices, tolerance, changed",
+    [
+        # (PyArrow converts the decimal `0.35` to the float `0.35000000000000003`)
+        ([0.35, 2.5, 10.0, 7.25, None], None, []),
+        ([0.35, 2.5, 10.0, 7.5, 1.0], None, [3, 4]),
+        ([0.35, 2.5, 10.0, 7.5, 1.0], 0.3, [4]),
+        ([0.35, 2.5, 10.0, 7.5, 1.0], {"price": 0.2}, [3, 4]),
+        ([0, 2, 10, 7, None], None, [0, 1, 3]),
+        ([0, 2, 10, 7, None], 0.5, []),
+    ],
+)
+def test_decimals_with_other_numbers(tbl_type, prices, tolerance, changed):
+    decimals, numbers = _decimal_table(tbl_type), _number_table(tbl_type, prices)
+
+    for source, target in ((decimals, numbers), (numbers, decimals)):
+        comparison = compare(source, target, keys="id", schema="common", tolerance=tolerance)
+        assert comparison.n_match == 5 - len(changed)
+        assert comparison.n_changed == len(changed)
+        rows = nw.from_native(comparison.rows("changed"), eager_only=True)
+        assert sorted(rows["id"].to_list()) == changed
+
+
+def test_pandas_decimal_objects_with_tolerance():
+    def make(*prices):
+        return pd.DataFrame({"id": range(len(prices)), "price": [Decimal(p) for p in prices]})
+
+    source, target = make("1.00", "2.5", "100"), make("1.004", "2.75", "100.00")
+
+    # The number of digits of the values isn't a difference in the type of the column
+    assert compare(source, make("1", "2.50", "100.000"), keys="id").identical
+    assert compare(source, target, keys="id").n_changed == 2
+    assert compare(source, target, keys="id", tolerance=0.01).n_changed == 1
+    assert compare(source, target, keys="id", tolerance={"price": 0.25}).identical
+
+
+@pytest.mark.parametrize("tbl_type", ["pandas_object", "pandas_arrow", "pyarrow"])
+def test_decimals_with_32_bit_floats(tbl_type):
+    tbl = pa.table({"id": range(3), "price": pa.array([0.35, 2.5, 0.1], pa.float32())})
+    decimals = pa.table({"id": range(3), "price": [Decimal(p) for p in ("0.35", "2.50", "0.10")]})
+    if tbl_type != "pyarrow":
+        types_mapper = pd.ArrowDtype if tbl_type == "pandas_arrow" else None
+        tbl, decimals = (t.to_pandas(types_mapper=types_mapper) for t in (tbl, decimals))
+
+    assert compare(tbl, decimals, keys="id", schema="common").identical
+
+
+def test_pandas_decimal_objects_with_mixed_values():
+    # A column with other values than decimals is compared value by value
+    source = pd.DataFrame({"id": [1, 2], "price": [Decimal("2.50"), Decimal("7.25")]})
+    target = pd.DataFrame({"id": [1, 2], "price": pd.Series([2.5, Decimal("7.25")], dtype=object)})
+
+    assert compare(source, target, keys="id").identical
+
+
+def test_pandas_decimal_objects_with_infinity():
+    # PyArrow can't hold an infinite decimal, so the column is compared value by value
+    def make(*prices):
+        return pd.DataFrame({"id": range(len(prices)), "price": [Decimal(p) for p in prices]})
+
+    source = make("Infinity", "-Infinity", "1.5")
+
+    assert compare(source, make("Infinity", "-Infinity", "1.50"), keys="id").identical
+    assert compare(source, make("Infinity", "-Infinity", "2"), keys="id").n_changed == 1

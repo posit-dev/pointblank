@@ -1063,6 +1063,14 @@ class Comparison:
 
         # Determine the compared columns (source name -> target name)
         candidate = columns if columns is not None else [c for c in src_schema if c not in keys]
+        if self.mode != "multiset":
+            src, tgt = _with_arrow_decimals(
+                src,
+                tgt,
+                {c: tgt_name(c) for c in candidate if c not in keys and tgt_name(c) in tgt_schema},
+            )
+            src_schema = dict(src.collect_schema().items())
+            tgt_schema = dict(tgt.collect_schema().items())
         tol_by_col = _parse_tolerance(tolerance)
         norm_by_col = _parse_normalize(normalize)
         for col in [c for c in tol_by_col if c != "*"] + list(norm_by_col):
@@ -1220,7 +1228,7 @@ class Comparison:
             _flag_name(i): _differs_expr(
                 spec,
                 null_equal,
-                arrow=joined.implementation.is_pyarrow(),
+                implementation=joined.implementation,
                 time_check=time_checks.get(i),
             )
             for i, spec in enumerate(specs)
@@ -1920,7 +1928,7 @@ class Comparison:
             _flag_name(i): _differs_expr(
                 spec,
                 self.null_equal,
-                arrow=pairs.implementation.is_pyarrow(),
+                implementation=pairs.implementation,
                 time_check=time_checks.get(i),
             )
             for i, spec in enumerate(self._specs)
@@ -3153,6 +3161,69 @@ def _to_pandas(frame: Any) -> Any:  # pragma: no cover
     return nw.from_native(_collect(frame).to_pandas())
 
 
+def _with_arrow_decimals(src: Any, tgt: Any, columns: dict[str, str]) -> tuple[Any, Any]:
+    """
+    Make the pandas `object` columns of `Decimal` values Arrow decimals, for the pairs of columns
+    (source name -> target name) that both have numbers.
+
+    A database driver gives such columns, for example. Their type says nothing about the values, so
+    they'd be compared with other numbers as text (where `2.50` isn't `2.5`), and couldn't have a
+    tolerance.
+    """
+    if src.implementation != nw.Implementation.PANDAS:
+        return src, tgt
+    from pointblank._interrogation import _has_decimal_objects
+
+    frames = (src, tgt)
+    schemas = [frame.collect_schema() for frame in frames]
+    converted: tuple[dict[str, Any], dict[str, Any]] = ({}, {})
+    for pair in columns.items():
+        decimals = [
+            _arrow_decimals(frame.to_native()[name]) if _has_decimal_objects(frame, name) else None
+            for frame, name in zip(frames, pair)
+        ]
+        if all(
+            values is not None or _is_numeric(schema[name])
+            for values, schema, name in zip(decimals, schemas, pair)
+        ):
+            for new, name, values in zip(converted, pair, decimals):
+                if values is not None:
+                    new[name] = values
+
+    def with_columns(frame: Any, new: dict[str, Any]) -> Any:
+        if not new:
+            return frame
+        # (`assign()` can't take a column named `self`)
+        native = frame.to_native().copy(deep=False)
+        for name, values in new.items():
+            native[name] = values
+        return nw.from_native(native)
+
+    return with_columns(src, converted[0]), with_columns(tgt, converted[1])
+
+
+def _arrow_decimals(column: Any) -> Any:
+    """
+    A pandas `object` column of `Decimal` values as Arrow decimals, or `None` if it also has other
+    values (or if PyArrow isn't installed).
+    """
+    from pointblank._utils import _is_lib_present
+
+    if not _is_lib_present("pyarrow"):  # pragma: no cover
+        return None
+    import pandas as pd
+    import pyarrow as pa
+
+    try:
+        values = pa.array(column, from_pandas=True)
+    # (PyArrow raises a `TypeError` for an infinite `Decimal`)
+    except (pa.ArrowInvalid, pa.ArrowTypeError, pa.ArrowNotImplementedError, TypeError):
+        return None
+    if not pa.types.is_decimal(values.type):
+        return None
+    return pd.Series(values, index=column.index, dtype=pd.ArrowDtype(values.type))
+
+
 def _with_nullable_integers(frame: Any) -> Any:
     """
     Make the NumPy integer columns of a pandas frame nullable (e.g., `int64` becomes `Int64`).
@@ -3493,14 +3564,28 @@ def _with_duckdb_time_checks(frame: Any, specs: list[_ColumnSpec]) -> tuple[Any,
     return nw.from_native(native), names
 
 
+def _decimal_as_float(expr: Any, dtype: Any) -> Any:
+    """
+    An expression for an Arrow decimal as the nearest float (of the type `dtype`).
+
+    PyArrow converts a decimal to a float with a rounding error (e.g., `0.35` to
+    `0.35000000000000003`, as `35 * 0.01`), but not its text.
+    """
+    return expr.cast(nw.String).cast(dtype)
+
+
 def _differs_expr(
-    spec: _ColumnSpec, null_equal: bool, arrow: bool, time_check: str | None = None
+    spec: _ColumnSpec,
+    null_equal: bool,
+    implementation: nw.Implementation,
+    time_check: str | None = None,
 ) -> Any:
     """
-    A boolean expression: do this column's values differ (for rows present on both sides)? `arrow`
-    is whether the joined table is a PyArrow table, and `time_check` is the name of the column that
-    says if two times are within the tolerance (from `_with_duckdb_time_checks()`).
+    A boolean expression: do this column's values differ (for rows present on both sides)?
+    `implementation` is the backend of the joined table, and `time_check` is the name of the column
+    that says if two times are within the tolerance (from `_with_duckdb_time_checks()`).
     """
+    arrow = implementation.is_pyarrow()
     a = nw.col(spec.source)
     b = nw.col(spec.target + _TGT_SUFFIX)
 
@@ -3537,7 +3622,15 @@ def _differs_expr(
     a = _normalized(a, spec.normalize, a_dtype)
     b = _normalized(b, spec.normalize, b_dtype)
 
-    equal = (a == b).fill_null(False)
+    if (arrow or implementation.is_pandas()) and (
+        (a_dtype.is_decimal() and b_dtype.is_float())
+        or (a_dtype.is_float() and b_dtype.is_decimal())
+    ):
+        x = _decimal_as_float(a, b_dtype) if a_dtype.is_decimal() else a
+        y = _decimal_as_float(b, a_dtype) if b_dtype.is_decimal() else b
+        equal = (x == y).fill_null(False)
+    else:
+        equal = (a == b).fill_null(False)
     if spec.atol is not None or spec.rtol is not None:
         if s_num and t_num:
             x, y = a, b
