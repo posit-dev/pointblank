@@ -4,7 +4,7 @@ Differences between the schemas of the source and target tables.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L51-L305)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L52-L306)
 
 ```python
 SchemaDiff(
@@ -232,7 +232,7 @@ Convert the schema differences to a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L243-L305)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L244-L306)
 
 ```python
 to_dict()

@@ -4,7 +4,7 @@ Compare two tables row by row and report how they differ.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L323-L597)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L326-L600)
 
 ```python
 compare(
