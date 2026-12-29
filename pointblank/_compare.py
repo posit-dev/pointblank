@@ -3103,18 +3103,26 @@ def _align_backends(src: Any, tgt: Any) -> tuple[Any, Any]:
     the comparison is pushed down. A Polars DataFrame paired with a Polars LazyFrame is made lazy.
     Otherwise both frames are converted to Polars if available (DataFrames if both inputs are
     in-memory, else LazyFrames), or to Pandas. So are two PyArrow tables with a column that
-    PyArrow can't join (a nested one or one of the null type).
+    PyArrow can't join or compare (e.g., a nested column or one of the null type).
     """
     s_impl = src.implementation
     t_impl = tgt.implementation
     s_lazy = isinstance(src, nw.LazyFrame)
     t_lazy = isinstance(tgt, nw.LazyFrame)
 
-    unjoinable = s_impl.is_pyarrow() and any(
-        dtype.is_nested() or dtype == nw.Unknown
-        for frame in (src, tgt)
-        for dtype in frame.collect_schema().values()
-    )
+    unjoinable = False
+    if s_impl == t_impl and s_impl.is_pyarrow():
+        import pyarrow as pa
+
+        # Older Narwhals reports decimal256 as Decimal. Arrow itself can't compare
+        # decimals with a negative scale, so those need the same fallback as Unknown.
+        unjoinable = any(
+            dtype.is_nested()
+            or dtype == nw.Unknown
+            or (pa.types.is_decimal256(field.type) and field.type.scale < 0)
+            for frame in (src, tgt)
+            for dtype, field in zip(frame.collect_schema().values(), frame.to_native().schema)
+        )
 
     if s_impl == t_impl and not unjoinable and _same_connection(src, tgt):
         if s_lazy != t_lazy:
@@ -3147,14 +3155,17 @@ def _same_connection(src: Any, tgt: Any) -> bool:
 def _to_polars_lazy(frame: Any) -> Any:
     import polars as pl
 
+    from pointblank._utils import _arrow_without_extension_types
+
     if frame.implementation == nw.Implementation.POLARS:
         return frame.lazy()
     eager = _collect(frame)
     native = eager.to_native()
     if eager.implementation == nw.Implementation.PANDAS:
         return nw.from_native(pl.from_pandas(native)).lazy()
+    table = _arrow_without_extension_types(eager.to_arrow())
     # pyrefly: ignore[no-matching-overload]  # `pl.from_arrow` is typed as a DataFrame or a Series; a table gives a DataFrame
-    return nw.from_native(pl.from_arrow(eager.to_arrow())).lazy()
+    return nw.from_native(pl.from_arrow(table)).lazy()
 
 
 def _to_pandas(frame: Any) -> Any:  # pragma: no cover

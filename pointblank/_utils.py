@@ -939,8 +939,8 @@ def _nested_columns_as_text(
 
 def _arrow_without_extension_types(table: Any) -> Any:
     """
-    A PyArrow table with the columns of extension types as their storage (e.g., GeoParquet's
-    `geoarrow.wkb` as `binary`), for reading into Polars.
+    Prepare a PyArrow table for Polars, using storage types for extension columns (e.g.,
+    GeoParquet's `geoarrow.wkb` as `binary`) and supported types for 256-bit decimals.
 
     Polars before 2.0 can't take extension types, either as the type of a column or as the
     `ARROW:extension:` metadata of its field (as a table read from a GeoParquet file has when
@@ -960,7 +960,15 @@ def _arrow_without_extension_types(table: Any) -> Any:
             column = pa.chunked_array(
                 [chunk.storage for chunk in column.chunks], type=field.type.storage_type
             )
-        elif not any(is_extension_key(key) for key in metadata):
+        if pa.types.is_decimal256(column.type):
+            # Polars can't import Int256. Use the declared precision and scale so that two
+            # tables with the same schema get the same type, regardless of their values.
+            precision, scale = column.type.precision, column.type.scale
+            dtype = (
+                pa.decimal128(precision, scale) if 0 <= scale <= precision <= 38 else pa.string()
+            )
+            column = column.cast(dtype)
+        elif column.type == field.type and not any(is_extension_key(key) for key in metadata):
             columns.append(column)
             fields.append(field)
             continue
