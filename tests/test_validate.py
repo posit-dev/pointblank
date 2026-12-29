@@ -24550,6 +24550,21 @@ def test_column_selector_with_different_table_types() -> None:
         )
 
 
+@pytest.mark.parametrize("fraction", ["0.015", "0.025", "0.125", "0.999"])
+def test_threshold_notes_three_decimals(fraction) -> None:
+    """Test that the note on local thresholds has the decimals of the thresholds in the header."""
+    validation = (
+        Validate(data=pl.DataFrame({"a": [1, 2]}))
+        .col_vals_gt(columns="a", value=0, thresholds=float(fraction))
+        .interrogate()
+    )
+
+    note = validation.validation_info[0].notes["local_thresholds"]
+    assert note["text"] == f"Step-specific thresholds set: W: {fraction}"
+    assert f"W</span>:{fraction}</span>" in note["markdown"]
+    assert f">{fraction}<" in _create_thresholds_html(Thresholds(warning=float(fraction)), "en")
+
+
 def test_threshold_notes_local_thresholds() -> None:
     """Test that local threshold notes appear when step-specific thresholds differ from global."""
 
