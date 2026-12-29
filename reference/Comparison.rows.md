@@ -4,7 +4,7 @@ Get a sample of rows with a given status.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L1713-L1830)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L1709-L1826)
 
 ```python
 Comparison.rows(
