@@ -1890,6 +1890,107 @@ def test_aggregates_on_empty_table(backend: str):
     assert "eval_error" in steps[2].notes
 
 
+# ──────────────────────────────────────────────────────────────────────
+# Boolean columns
+# ──────────────────────────────────────────────────────────────────────
+
+
+def _boolean_table(backend: str, values: list):
+    import pandas as pd
+    import pyarrow as pa
+
+    if backend.startswith("polars"):
+        df = pl.DataFrame({"b": pl.Series(values, dtype=pl.Boolean)})
+        return df.lazy() if backend == "polars-lazy" else df
+    if backend.startswith("pandas"):
+        # A NumPy Boolean column can't hold nulls, so pandas uses an `object` column for them
+        numpy_dtype = object if None in values else "bool"
+        dtype = {"pandas-nullable": "boolean", "pandas-arrow": "bool[pyarrow]"}.get(
+            backend, numpy_dtype
+        )
+        return pd.DataFrame({"b": pd.Series(values, dtype=dtype)})
+
+    tbl = pa.table({"b": pa.array(values, type=pa.bool_())})
+    if backend == "pyarrow":
+        return tbl
+    if backend == "duckdb":
+        import duckdb
+
+        return duckdb.from_arrow(tbl)
+
+    import ibis
+
+    con = ibis.duckdb.connect() if backend == "ibis-duckdb" else ibis.sqlite.connect()
+    return con.create_table("t", tbl)
+
+
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "polars",
+        "polars-lazy",
+        "pandas",
+        "pandas-nullable",
+        "pandas-arrow",
+        "pyarrow",
+        "duckdb",
+        "ibis-duckdb",
+        "ibis-sqlite",
+    ],
+)
+@pytest.mark.parametrize(
+    ("values", "total", "average", "sd"),
+    [
+        # (`None` is for an aggregate that's missing, as for a numeric column)
+        pytest.param([True, False, True, True], 3, 0.75, 0.5, id="no-nulls"),
+        pytest.param([True, None, False, True], 2, 2 / 3, 3**-0.5, id="nulls"),
+        pytest.param([True], 1, 1, None, id="one-value"),
+        pytest.param([None, None], 0, None, None, id="all-null"),
+        pytest.param([], 0, None, None, id="empty"),
+    ],
+)
+def test_aggregates_of_boolean_columns(backend: str, values: list, total, average, sd):
+    v = Validate(_boolean_table(backend, values)).col_sum_eq("b", total).col_avg_gt("b", 0)
+    expected = [total, average]
+    # Ibis raises an error for the standard deviation of a single value in SQLite
+    if not (backend == "ibis-sqlite" and len(values) == 1):
+        v = v.col_sd_le("b", 0.6)
+        expected.append(sd)
+    v = v.interrogate()
+
+    for step, value in zip(v.validation_info, expected):
+        if value is None:
+            assert step.eval_error is True
+            assert "is missing" in step.notes["eval_error"]["text"]
+        else:
+            assert step.eval_error is None
+            assert step.all_passed is True
+            assert step.val_info["actual"] == pytest.approx(value)
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas-arrow", "pyarrow", "duckdb"])
+@pytest.mark.parametrize(("n_true", "passed"), [(5, True), (10, False)])
+def test_anomaly_of_boolean_aggregates(backend: str, n_true: int, passed: bool):
+    from pointblank import MultiValidate, anomaly
+
+    def interrogate(backend: str, n_true: int, value, history=None):
+        tbl = _boolean_table(backend, [True] * n_true + [False] * (10 - n_true))
+        return (
+            Validate(tbl, tbl_name="t", history=history)
+            .col_sum_eq("b", value)
+            .col_avg_eq("b", value)
+            .col_sd_eq("b", value)
+            .interrogate()
+        )
+
+    history = MultiValidate(*[interrogate("polars", n, value=0) for n in [5, 6, 5, 4, 7]])
+    steps = interrogate(backend, n_true, value=anomaly(), history=history).validation_info
+
+    assert [step.eval_error for step in steps] == [None] * 3
+    assert [step.all_passed for step in steps] == [passed] * 3
+    assert steps[1].val_info["actual"] == pytest.approx(n_true / 10)
+
+
 @pytest.mark.parametrize("tol", [-1, -0.5, float("nan"), (0, -1), (float("nan"), 0)])
 def test_aggregate_negative_or_nan_tolerance_is_rejected(tol):
     with pytest.raises(ValueError, match="Tolerance must be non-negative"):

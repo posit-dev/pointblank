@@ -70,6 +70,11 @@ def _aggregate(
         else:
             result = native(column, dtype)
     elif dtype.is_numeric() or dtype in (nw.Boolean, nw.Object, nw.Unknown):
+        if dtype == nw.Boolean:
+            # Not every backend can aggregate Boolean values (e.g., DuckDB has no average of them,
+            # and PyArrow no standard deviation), so aggregate them as 0 and 1
+            dtype = nw.Int64()
+            column = column.select(nw.all().cast(dtype))
         result = native(column, dtype)
     else:
         raise StepEvaluationError(
