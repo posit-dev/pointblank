@@ -961,7 +961,7 @@ def classifier(
 
 
 def _lang_matches(lang: str, expected: list[str]) -> bool:
-    """Check a language code against the expected ones (`"en"` matches `"en"`, `"en_US"`, ...)."""
+    """Check a language code against the expected ones (`"en"` matches `"en"`, `"en-US"`, ...)."""
     lang = lang.lower().replace("-", "_")
     base = lang.split("_")[0]
     return any(lang == code or base == code for code in (c.replace("-", "_") for c in expected))
@@ -1107,7 +1107,8 @@ def langid(
     expected
         The expected language (an ISO 639 code like `"en"`), or a list of them. A code matches
         the model's languages with the same code or with a region or script after it (`"en"`
-        matches `"en_US"`). Give this or `expected_column=`.
+        matches `"en_US"`), and `-` and `_` are the same separator (`"pt-BR"` matches `"pt_BR"`).
+        Give this or `expected_column=`.
     backend
         The language identification model: `"langid"` (the default, which needs the `langid`
         package), `"fasttext"` (a fastText model, which needs the `fasttext` package and the path
