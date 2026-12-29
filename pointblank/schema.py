@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -860,6 +861,14 @@ def _dtype_string_to_field(dtype_str: str) -> "Field":
         field_type, dtype = dtype_mapping[dtype_lower]
         field_class = field_classes[field_type]
         return field_class(dtype=dtype)
+
+    # Match only whole decimal dtypes (e.g., "Decimal(precision=10, scale=2)"), since a nested dtype
+    # or another name can contain "decimal" or "numeric" (Ibis starts non-nullable dtypes with "!")
+    if re.fullmatch(
+        r"!?(?:decimal(?:32|64|128|256)?|numeric)(?:\([^()]*\))?(?:\[pyarrow\])?",
+        dtype_lower.strip(),
+    ):
+        return FloatField(dtype="Float64")
 
     # Try to match partial strings (e.g., "datetime64[ns]" -> "Datetime"), longest names first
     # since some names contain others ("datetime" has "date", and "uint8" has "int8")
