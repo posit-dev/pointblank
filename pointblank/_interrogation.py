@@ -204,6 +204,30 @@ def _with_decimals_as_floats(nw_tbl: Any, column: str, other: str) -> Any:
     return nw_tbl
 
 
+def _with_integers_as_decimals(nw_tbl: Any, column: str, other: str) -> Any:
+    """
+    Convert a pandas column of integers to `Decimal` values if it's compared with a column of those.
+
+    pandas can compare two `object` columns with missing values, but not integers with an `object`
+    column that has one. The table is returned as is for any other pair of columns.
+    """
+    schema = nw_tbl.collect_schema()
+    for decimals, integers in ((column, other), (other, column)):
+        dtype = schema.get(integers)
+        if dtype is None or not dtype.is_integer() or not _has_decimal_objects(nw_tbl, decimals):
+            continue
+
+        import pandas as pd
+
+        native = nw_tbl.to_native()
+        values = [None if pd.isna(value) else Decimal(int(value)) for value in native[integers]]
+        converted = native.copy(deep=False)
+        converted[integers] = pd.Series(values, index=native.index, dtype=object)
+        return nw.from_native(converted)
+
+    return nw_tbl
+
+
 def _with_dates_as_datetimes(nw_tbl: Any, column: str, other: str) -> Any:
     """
     Convert a pandas column of dates to datetimes (at midnight) if it's compared with a datetime
@@ -347,6 +371,9 @@ def _comparison_sides(nw_tbl: Any, column: str, compare: Any, compare_val: Any) 
         float_tbl = _with_decimals_as_floats(eval_tbl, column, other)
         if float_tbl is not eval_tbl:
             return float_tbl[column], float_tbl[other]
+        decimal_tbl = _with_integers_as_decimals(eval_tbl, column, other)
+        if decimal_tbl is not eval_tbl:
+            return decimal_tbl[column], decimal_tbl[other]
         datetime_tbl = _with_dates_as_datetimes(eval_tbl, column, other)
         if datetime_tbl is not eval_tbl:
             return datetime_tbl[column], datetime_tbl[other]
@@ -3455,6 +3482,7 @@ def _interrogate_comparison_base(
     eval_tbl = _with_pandas_object_columns_converted(nw_tbl, compared_columns)
     if isinstance(compare, Column):
         eval_tbl = _with_decimals_as_floats(eval_tbl, *compared_columns)
+        eval_tbl = _with_integers_as_decimals(eval_tbl, *compared_columns)
         eval_tbl = _with_dates_as_datetimes(eval_tbl, *compared_columns)
 
     # Create the comparison expression based on the operator
