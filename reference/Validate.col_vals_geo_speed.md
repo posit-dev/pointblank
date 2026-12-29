@@ -4,7 +4,7 @@ Validate whether the points of a track move faster than they can.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20662-L20919)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20668-L20925)
 
 ```python
 Validate.col_vals_geo_speed(
