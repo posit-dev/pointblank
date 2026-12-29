@@ -55,6 +55,61 @@ def test_compare_and_tbl_match_on_string_view():
     assert pb.Validate(source).tbl_match(source).interrogate().all_passed()
 
 
+@pytest.mark.parametrize("dictionary", [False, True])
+def test_segments_by_a_string_view_column(dictionary):
+    tbl = _arrow_table(dictionary).append_column("n", pa.array([1, 2, 3, 4]))
+
+    validation = pb.Validate(tbl).col_vals_gt("n", 1, segments="x").interrogate()
+
+    assert [step.segments for step in validation.validation_info] == [
+        ("x", "a"),
+        ("x", "ab"),
+        ("x", "cd"),
+        ("x", None),
+    ]
+    assert validation.n_passed() == {1: 1, 2: 0, 3: 1, 4: 1}
+    assert not any(step.eval_error for step in validation.validation_info)
+
+
+def test_preview_and_missing_values_of_a_dictionary_of_string_views():
+    # Polars (1.33) crashes on reading a dictionary of short string views cast from strings
+    values = pa.array(["ab", "cd"]).cast(pa.string_view())
+    array = pa.DictionaryArray.from_arrays(pa.array([0, 1, 0, None], pa.int32()), values)
+    tbl = pa.table({"x": array})
+
+    assert "cd" in pb.preview(tbl).as_raw_html()
+    assert "x" in pb.missing_vals_tbl(tbl).as_raw_html()
+
+
+def test_string_views_are_read_as_strings_with_their_metadata():
+    from pointblank._utils import _arrow_string_views_as_strings
+
+    ordered = pa.DictionaryArray.from_arrays(
+        pa.array([1, 0, None], pa.int8()), pa.array(["a", "b"], pa.string_view()), ordered=True
+    )
+    field = pa.field("x", pa.string_view(), metadata={"unit": "none"})
+    schema = pa.schema([field, pa.field("y", ordered.type)], metadata={"source": "test"})
+    tbl = pa.table([pa.array(["ab", None, "c"], pa.string_view()), ordered], schema=schema)
+
+    out = _arrow_string_views_as_strings(tbl)
+
+    assert out.schema.field("x").type == pa.string()
+    assert out.schema.field("x").metadata == {b"unit": b"none"}
+    assert out.schema.field("y").type == pa.dictionary(pa.int8(), pa.string(), ordered=True)
+    assert out.schema.metadata == {b"source": b"test"}
+    assert out.to_pylist() == tbl.to_pylist()
+
+    # The columns of a pandas table are replaced by position, since their names can repeat
+    frame = pd.DataFrame([["ab", 1, "c"], [None, 2, "d"]], columns=["x", "n", "x"]).astype(
+        {"x": pd.ArrowDtype(pa.string_view())}
+    )
+    out = _arrow_string_views_as_strings(frame)
+    assert list(out.columns) == ["x", "n", "x"]
+    assert [str(dtype) for dtype in out.dtypes] == ["string[pyarrow]", "int64", "string[pyarrow]"]
+    assert out.iloc[:, 2].tolist() == ["c", "d"]
+    assert out.iloc[:, 0].isna().tolist() == [False, True]
+
+
 def test_in_table_and_summary_on_string_view():
     tbl = _arrow_table()
 
