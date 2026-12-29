@@ -43,6 +43,7 @@ from pointblank._utils import (
     _is_lib_present,
     _arrow_without_extension_types,
     _arrow_string_views_as_strings,
+    _arrow_binary_views_as_binary,
     _nested_columns_as_text,
     _with_row_index,
 )
@@ -2243,8 +2244,8 @@ def interrogate_in_table(
         if set(ref_names) <= set(ref_frame.collect_schema().names()):
             ref_tbl = ref_frame.select(ref_names).to_native()
 
-    tbl = _arrow_string_views_as_strings(tbl)
-    ref_tbl = _arrow_string_views_as_strings(ref_tbl)
+    tbl = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(tbl))
+    ref_tbl = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(ref_tbl))
 
     # Coerce both tables to the same backend
     tbl, ref_tbl = _coerce_to_common_backend(tbl, ref_tbl)

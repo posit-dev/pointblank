@@ -384,7 +384,7 @@ def _with_text_column_names(data: Any) -> Any:
 # TODO: Should straight up remove this
 def _convert_to_narwhals(df: IntoFrame | Frame) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
     # Convert the DataFrame to a format that narwhals can work with
-    df = _arrow_string_views_as_strings(df)
+    df = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(df))
     result = nw.from_native(df)
     assert is_narwhals_dataframe(result) or is_narwhals_lazyframe(result)
     return result
@@ -1008,6 +1008,75 @@ def _arrow_string_views_as_strings(data: Any) -> Any:
         values = pa.array(raw, type=arrow_type).cast(_arrow_string_type_for_view(arrow_type))
         out = data.copy() if out is None else out
         # (by position, since the names of columns can repeat)
+        out.isetitem(i, values.to_pandas(types_mapper=pd.ArrowDtype).array)
+    return data if out is None else out
+
+
+def _arrow_type_needs_binary_cast(arrow_type: Any) -> bool:
+    """Whether a PyArrow type is `binary_view` or `fixed_size_binary`, including dictionaries."""
+    import pyarrow as pa
+
+    if pa.types.is_dictionary(arrow_type):
+        return _arrow_type_needs_binary_cast(arrow_type.value_type)
+    is_view = getattr(pa.types, "is_binary_view", None)
+    return bool((is_view and is_view(arrow_type)) or pa.types.is_fixed_size_binary(arrow_type))
+
+
+def _arrow_binary_type_for_view(arrow_type: Any) -> Any:
+    """The ordinary binary type for a `binary_view` or `fixed_size_binary` type."""
+    import pyarrow as pa
+
+    if pa.types.is_dictionary(arrow_type):
+        return pa.dictionary(arrow_type.index_type, pa.binary(), ordered=arrow_type.ordered)
+    return pa.binary()
+
+
+def _arrow_binary_views_as_binary(data: Any) -> Any:
+    """
+    Read PyArrow `binary_view` and `fixed_size_binary` columns as ordinary binary.
+
+    Regular `binary` columns can be checked with the string and set steps, but PyArrow has no
+    kernel for those checks on `binary_view` or `fixed_size_binary`, so the interrogation stops.
+    The values are the same after the cast.
+    """
+    try:
+        import pyarrow as pa
+    except ImportError:  # pragma: no cover
+        return data
+
+    if is_narwhals_dataframe(data) or is_narwhals_lazyframe(data):
+        native = data.to_native()
+        normalized = _arrow_binary_views_as_binary(native)
+        if normalized is native:
+            return data
+        converted = nw.from_native(normalized)
+        return converted.lazy() if is_narwhals_lazyframe(data) else converted
+
+    from narwhals.dependencies import is_pyarrow_table
+
+    if is_pyarrow_table(data):
+        schema = data.schema
+        for i, field in enumerate(schema):
+            if _arrow_type_needs_binary_cast(field.type):
+                schema = schema.set(i, field.with_type(_arrow_binary_type_for_view(field.type)))
+        return data if schema.equals(data.schema) else data.cast(schema)
+
+    try:
+        import pandas as pd
+    except ImportError:  # pragma: no cover
+        return data
+    if not isinstance(data, pd.DataFrame):
+        return data
+
+    out = None
+    for i, dtype in enumerate(data.dtypes):
+        arrow_type = getattr(dtype, "pyarrow_dtype", None)
+        if arrow_type is None or not _arrow_type_needs_binary_cast(arrow_type):
+            continue
+        column = data.iloc[:, i]
+        raw = [None if value is None or pd.isna(value) else value for value in column.tolist()]
+        values = pa.array(raw, type=arrow_type).cast(_arrow_binary_type_for_view(arrow_type))
+        out = data.copy() if out is None else out
         out.isetitem(i, values.to_pandas(types_mapper=pd.ArrowDtype).array)
     return data if out is None else out
 

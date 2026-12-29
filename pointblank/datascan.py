@@ -19,6 +19,7 @@ from narwhals.dataframe import LazyFrame
 
 from pointblank._utils import (
     _arrow_string_views_as_strings,
+    _arrow_binary_views_as_binary,
     _badge_tbl_type,
     _get_tbl_type,
     _with_text_column_names,
@@ -235,7 +236,7 @@ class DataScan:
         data = _process_data(data)
         _check_data_was_read(data)
         data = _with_text_column_names(data)
-        data = _arrow_string_views_as_strings(data)
+        data = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(data))
 
         # The type of the table, for the report's badge (an Ibis table is collected below, as an
         # Arrow or pandas table, and a GeoPandas or GeoPolars table is shown as one)

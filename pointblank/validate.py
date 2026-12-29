@@ -182,6 +182,7 @@ from pointblank._utils import (
     _is_value_a_df,
     _arrow_without_extension_types,
     _arrow_string_views_as_strings,
+    _arrow_binary_views_as_binary,
     _as_geodataframe,
     _ibis_geometry_as_wkb,
     _nested_columns_as_text,
@@ -25741,7 +25742,7 @@ class Validate:
                 "The `sample_n=` and `sample_frac=` arguments cannot both be provided."
             )
 
-        data_tbl = _arrow_string_views_as_strings(self.data)
+        data_tbl = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(self.data))
 
         # Determine if the table is a DataFrame or a DB table
         tbl_type = _get_tbl_type(data=data_tbl)
@@ -27317,7 +27318,9 @@ class Validate:
                         ref_column = value["ref_column"]
                         in_table_columns = value["columns"]
 
-                        ref_table = _arrow_string_views_as_strings(_load_table(ref_table))
+                        ref_table = _arrow_binary_views_as_binary(
+                            _arrow_string_views_as_strings(_load_table(ref_table))
+                        )
 
                         results_tbl = interrogate_in_table(
                             tbl=data_tbl_step,
@@ -36711,7 +36714,7 @@ def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> list[tuple[str, 
     import narwhals as nw
 
     # (PyArrow can't find the unique values of a `string_view` column)
-    data_tbl = _arrow_string_views_as_strings(data_tbl)
+    data_tbl = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(data_tbl))
 
     # Determine if the table is a DataFrame or a DB table
     tbl_type = _get_tbl_type(data=data_tbl)
