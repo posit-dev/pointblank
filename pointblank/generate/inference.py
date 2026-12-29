@@ -279,8 +279,12 @@ def _infer_float_field(
 
     A column detected as latitude/longitude (from both its name and the bounds of its values)
     gets the float preset of that role, so its coordinates stay numbers.
+
+    The bounds come from the finite values only. A column without any has no `min_val` or
+    `max_val`, so it's generated in the default range of a FloatField (about -10 billion to
+    +10 billion).
     """
-    non_null = [v for v in values if v is not None]
+    finite = [v for v in values if v is not None and math.isfinite(v)]
 
     kwargs: dict[str, Any] = {"dtype": _numeric_field_dtype(dtype_str, FLOAT_DTYPES, "Float64")}
 
@@ -293,9 +297,9 @@ def _infer_float_field(
             kwargs["null_probability"] = round(null_count / total_count, 4)
         return FloatField(**kwargs)
 
-    if non_null:
-        kwargs["min_val"] = float(min(non_null))
-        kwargs["max_val"] = float(max(non_null))
+    if finite:
+        kwargs["min_val"] = float(min(finite))
+        kwargs["max_val"] = float(max(finite))
 
     # Nullability
     if null_count > 0:
