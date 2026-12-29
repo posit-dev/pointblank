@@ -4,7 +4,7 @@ Score text by how likely it is to be in the expected languages.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/scorers.py#L1087-L1192)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/scorers.py#L1087-L1193)
 
 ```python
 scorers.langid(
@@ -31,7 +31,8 @@ free text is in the languages it should be, with `min_val=` as the confidence ne
 * `expected: str | list[str] | None = None`
   - The expected language (an ISO 639 code like `"en"`), or a list of them. A code matches
     the model's languages with the same code or with a region or script after it (`"en"`
-    matches `"en_US"`). Give this or `expected_column=`.
+    matches `"en_US"`), and `-` and `_` are the same separator (`"pt-BR"` matches `"pt_BR"`).
+    Give this or `expected_column=`.
 * `backend: str | Callable[[str], Any] = "langid"`
   - The language identification model: `"langid"` (the default, which needs the [langid](scorers.langid.md#pointblank.scorers.langid)
     package), `"fasttext"` (a fastText model, which needs the `fasttext` package and the path

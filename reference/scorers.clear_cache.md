@@ -4,7 +4,7 @@ Clear the scores that [Validate.col\_vals\_scored()](Validate.col_vals_scored.md
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/scorers.py#L1637-L1672)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/scorers.py#L1638-L1673)
 
 ```python
 scorers.clear_cache()

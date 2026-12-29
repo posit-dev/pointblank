@@ -29777,7 +29777,8 @@ free text is in the languages it should be, with `min_val=` as the confidence ne
 
 :   The expected language (an ISO 639 code like `"en"`), or a list of them. A code matches
     the model's languages with the same code or with a region or script after it (`"en"`
-    matches `"en_US"`). Give this or `expected_column=`.
+    matches `"en_US"`), and `-` and `_` are the same separator (`"pt-BR"` matches `"pt_BR"`).
+    Give this or `expected_column=`.
 
 `<code>`{=html}[backend]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}\[\[[str](`str`){.gd-type-link}\], [Any](`typing.Any`){.gd-type-link}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;langid&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 

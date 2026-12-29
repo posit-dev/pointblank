@@ -149,7 +149,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/scorers.py#L1087-L1192" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/scorers.py#L1087-L1193" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">scorers</span><span class="hl-operator">.</span><span class="hl-function">langid</span>(</span>
@@ -177,7 +177,8 @@ free text is in the languages it should be, with <code>min_val=</code> as the co
 <dd>
 The expected language (an ISO 639 code like <code>&quot;en&quot;</code>), or a list of them. A code matches
 the model’s languages with the same code or with a region or script after it (<code>&quot;en&quot;</code>
-matches <code>&quot;en_US&quot;</code>). Give this or <code>expected_column=</code>.
+matches <code>&quot;en_US&quot;</code>), and <code>-</code> and <code>_</code> are the same separator (<code>&quot;pt-BR&quot;</code> matches <code>&quot;pt_BR&quot;</code>).
+Give this or <code>expected_column=</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">backend</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Callable[[str], Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;langid&quot;</span></span></code></dt>
 <dd>
