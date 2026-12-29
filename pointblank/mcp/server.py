@@ -72,6 +72,13 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[AppContext]:
     context.validator_paths.clear()
 
 
+def _is_interrogated(validator: pb.Validate) -> bool:
+    """Whether every step of a validator has results (a step can be added after the others ran)."""
+    return validator.time_end is not None and all(
+        step.time_processed is not None for step in validator.validation_info
+    )
+
+
 # --- FastMCP Instance ---
 
 
@@ -363,10 +370,8 @@ async def list_active_validators(ctx: Context) -> Dict[str, Any]:
         try:
             table_name = getattr(validator, "tbl_name", "Unknown")
             label = getattr(validator, "label", "No label")
-            is_interrogated = (
-                hasattr(validator, "time_processed") and validator.time_processed is not None
-            )
-            step_count = len(getattr(validator, "_validation_set", []))
+            is_interrogated = _is_interrogated(validator)
+            step_count = len(validator.validation_info)
 
             validators_info[validator_id] = {
                 "table_name": table_name,
@@ -644,7 +649,7 @@ async def get_validation_step_output(
             f"not {step_index}."
         )
 
-    if not getattr(validator, "time_processed", None):
+    if not _is_interrogated(validator):
         await ctx.warning(
             f"Validator '{validator_id}' has not been interrogated. Interrogating now."
         )

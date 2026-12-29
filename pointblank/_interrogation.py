@@ -42,6 +42,7 @@ from pointblank._utils import (
     _is_lazy_frame,
     _is_lib_present,
     _arrow_without_extension_types,
+    _arrow_string_views_as_strings,
     _nested_columns_as_text,
     _with_row_index,
 )
@@ -1767,7 +1768,9 @@ def _coerce_to_common_backend(data_tbl: Any, tbl_compare: Any) -> tuple[Any, Any
             if from_backend in ("pandas", "pyarrow") and to_backend == "polars":
                 import polars as pl
 
-                return pl.from_pandas(tbl) if from_backend == "pandas" else pl.from_arrow(tbl)
+                if from_backend == "pandas":
+                    return pl.from_pandas(tbl)
+                return pl.from_arrow(_arrow_without_extension_types(tbl))
             if from_backend == "pandas" and to_backend == "pyarrow":
                 import pyarrow as pa
 
@@ -2239,6 +2242,9 @@ def interrogate_in_table(
         ref_frame = nw.from_native(ref_tbl)
         if set(ref_names) <= set(ref_frame.collect_schema().names()):
             ref_tbl = ref_frame.select(ref_names).to_native()
+
+    tbl = _arrow_string_views_as_strings(tbl)
+    ref_tbl = _arrow_string_views_as_strings(ref_tbl)
 
     # Coerce both tables to the same backend
     tbl, ref_tbl = _coerce_to_common_backend(tbl, ref_tbl)

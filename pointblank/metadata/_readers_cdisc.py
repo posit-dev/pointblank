@@ -157,12 +157,13 @@ def _read_define_xml_metadata(
 
     # Extract all CodeLists
     codelists = _parse_codelists(mdv, ns)
+    external_codelists = _parse_external_codelist_oids(mdv, ns)
 
     # Extract all ItemDefs (variable definitions)
     item_defs = _parse_item_defs(mdv, ns, codelists)
 
     # Extract ItemGroups (datasets)
-    item_groups = _parse_item_groups(mdv, ns, item_defs, codelists)
+    item_groups = _parse_item_groups(mdv, ns, item_defs, codelists, external_codelists)
 
     # If a specific dataset is requested, return just that one
     if dataset is not None:
@@ -282,6 +283,15 @@ def _parse_codelists(mdv, ns: dict[str, str]) -> dict[str, Codelist]:
     return codelists
 
 
+def _parse_external_codelist_oids(mdv, ns: dict[str, str]) -> set[str]:
+    """Get the OIDs of `CodeList` elements that point to an external dictionary (e.g., MedDRA)."""
+    return {
+        cl_el.get("OID", "")
+        for cl_el in mdv.findall("odm:CodeList", ns)
+        if cl_el.find("odm:ExternalCodeList", ns) is not None
+    }
+
+
 def _parse_item_defs(
     mdv, ns: dict[str, str], codelists: dict[str, Codelist]
 ) -> dict[str, dict[str, Any]]:
@@ -371,6 +381,7 @@ def _parse_item_groups(
     ns: dict[str, str],
     item_defs: dict[str, dict[str, Any]],
     codelists: dict[str, Codelist],
+    external_codelists: set[str] | None = None,
 ) -> dict[str, MetadataImport]:
     """Parse `ItemGroupDef` elements into `MetadataImport` objects.
 
@@ -384,6 +395,8 @@ def _parse_item_groups(
         Parsed `ItemDef` lookup.
     codelists
         Parsed `CodeList` lookup.
+    external_codelists
+        OIDs of `CodeList` elements that point to an external dictionary.
 
     Returns
     -------
@@ -454,7 +467,10 @@ def _parse_item_groups(
                 cl = codelists[cl_oid]
                 codelist_ref_name = cl.name
                 group_codelists[cl.name] = cl
-                allowed_values = cl.to_set()
+                # An external dictionary is named without listing its terms, so there's no set to
+                # check
+                if cl.codes or cl_oid not in (external_codelists or ()):
+                    allowed_values = cl.to_set()
 
             # Resolve computational method
             comp_method = item_info.get("computational_method")

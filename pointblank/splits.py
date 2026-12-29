@@ -373,6 +373,8 @@ class SplitCheck:
         names = list(self._values)
         kind = self._label_kind()
         if kind == "numeric":
+            # This is the kind of the first split's labels. A split with labels that aren't numbers
+            # is still compared as categories, so its row in `drift` has the kind "categorical".
             return {
                 "column": self.label,
                 "kind": "numeric",
@@ -982,8 +984,12 @@ def _distribution_change(base: list[Any], current: list[Any], numeric: bool) -> 
     current = [v for v in current if v is not None]
     ks = None
     if numeric:
-        base = [float(v) for v in base]
-        current = [float(v) for v in current]
+        try:
+            base, current = [float(v) for v in base], [float(v) for v in current]
+        except (TypeError, ValueError, OverflowError):
+            # Text, dates, or integers too large for a float: compare the values as categories
+            numeric = False
+    if numeric:
         psi = _compute_psi_numeric(base, current)
         ks = _compute_ks_statistic(base, current)
     else:

@@ -384,6 +384,7 @@ def _with_text_column_names(data: Any) -> Any:
 # TODO: Should straight up remove this
 def _convert_to_narwhals(df: IntoFrame | Frame) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
     # Convert the DataFrame to a format that narwhals can work with
+    df = _arrow_string_views_as_strings(df)
     result = nw.from_native(df)
     assert is_narwhals_dataframe(result) or is_narwhals_lazyframe(result)
     return result
@@ -937,6 +938,80 @@ def _nested_columns_as_text(
     return frame.with_columns(*text_columns) if text_columns else frame
 
 
+def _arrow_type_is_string_view(arrow_type: Any) -> bool:
+    """Whether a PyArrow type is `string_view`, or a dictionary of `string_view` values."""
+    import pyarrow as pa
+
+    if pa.types.is_dictionary(arrow_type):
+        return _arrow_type_is_string_view(arrow_type.value_type)
+    checker = getattr(pa.types, "is_string_view", None)
+    return bool(checker and checker(arrow_type))
+
+
+def _arrow_string_type_for_view(arrow_type: Any) -> Any:
+    """The PyArrow string type for a `string_view` type (a dictionary stays a dictionary)."""
+    import pyarrow as pa
+
+    if pa.types.is_dictionary(arrow_type):
+        return pa.dictionary(arrow_type.index_type, pa.string(), ordered=arrow_type.ordered)
+    return pa.string()
+
+
+def _arrow_string_views_as_strings(data: Any) -> Any:
+    """
+    Read PyArrow `string_view` columns as ordinary strings.
+
+    Narwhals reports these columns as strings, so the string steps run on them, but several
+    PyArrow kernels (`match_substring_regex`, `is_in`, `utf8_length`, and the joins) have no
+    `string_view` kernel. The values are the same after the cast. Other tables are left as they
+    are.
+    """
+    try:
+        import pyarrow as pa
+    except ImportError:  # pragma: no cover
+        return data
+
+    if is_narwhals_dataframe(data) or is_narwhals_lazyframe(data):
+        native = data.to_native()
+        normalized = _arrow_string_views_as_strings(native)
+        if normalized is native:
+            return data
+        converted = nw.from_native(normalized)
+        return converted.lazy() if is_narwhals_lazyframe(data) else converted
+
+    from narwhals.dependencies import is_pyarrow_table
+
+    if is_pyarrow_table(data):
+        # (the schema keeps the metadata of the table and of its fields)
+        schema = data.schema
+        for i, field in enumerate(schema):
+            if _arrow_type_is_string_view(field.type):
+                schema = schema.set(i, field.with_type(_arrow_string_type_for_view(field.type)))
+        return data if schema.equals(data.schema) else data.cast(schema)
+
+    # A pandas DataFrame with PyArrow-backed `string_view` columns. pandas itself can't cast
+    # that dtype (`astype` raises `NotImplementedError`), so the values go through PyArrow.
+    try:
+        import pandas as pd
+    except ImportError:  # pragma: no cover
+        return data
+    if not isinstance(data, pd.DataFrame):
+        return data
+
+    out = None
+    for i, dtype in enumerate(data.dtypes):
+        arrow_type = getattr(dtype, "pyarrow_dtype", None)
+        if arrow_type is None or not _arrow_type_is_string_view(arrow_type):
+            continue
+        column = data.iloc[:, i]
+        raw = [None if pd.isna(value) else value for value in column.tolist()]
+        values = pa.array(raw, type=arrow_type).cast(_arrow_string_type_for_view(arrow_type))
+        out = data.copy() if out is None else out
+        # (by position, since the names of columns can repeat)
+        out.isetitem(i, values.to_pandas(types_mapper=pd.ArrowDtype).array)
+    return data if out is None else out
+
+
 def _arrow_without_extension_types(table: Any) -> Any:
     """
     A PyArrow table with the columns of extension types as their storage (e.g., GeoParquet's
@@ -968,6 +1043,43 @@ def _arrow_without_extension_types(table: Any) -> Any:
         metadata = {key: value for key, value in metadata.items() if not is_extension_key(key)}
         columns.append(column)
         fields.append(pa.field(field.name, column.type, field.nullable, metadata or None))
+
+    if changed:
+        table = pa.Table.from_arrays(
+            columns, schema=pa.schema(fields, metadata=table.schema.metadata)
+        )
+    return _arrow_decimal256_as_decimal128(table)
+
+
+def _arrow_decimal256_as_decimal128(table: Any) -> Any:
+    """
+    Cast PyArrow `decimal256` columns to `decimal128`, which Polars can read.
+
+    Polars panics when a `decimal256` column is imported (`Int256` isn't supported). A
+    `decimal128` column holds the same values whenever they fit in 38 digits, which is the
+    usual case. If a value needs more digits, or the scale isn't one that Polars can take
+    (from 0 to 38 digits), the column is written as text instead.
+    """
+    import pyarrow as pa
+
+    columns, fields = [], []
+    changed = False
+    for column, field in zip(table.columns, table.schema):
+        if not pa.types.is_decimal256(field.type):
+            columns.append(column)
+            fields.append(field)
+            continue
+        changed = True
+        precision, scale = min(field.type.precision, 38), field.type.scale
+        as_decimal = None
+        if 0 <= scale <= precision:
+            try:
+                as_decimal = column.cast(pa.decimal128(precision, scale))
+            except (pa.ArrowInvalid, pa.ArrowNotImplementedError, OverflowError):
+                pass
+        column = column.cast(pa.string()) if as_decimal is None else as_decimal
+        columns.append(column)
+        fields.append(pa.field(field.name, column.type, field.nullable, field.metadata))
 
     if not changed:
         return table

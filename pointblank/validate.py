@@ -181,6 +181,7 @@ from pointblank._utils import (
     _is_narwhals_table,
     _is_value_a_df,
     _arrow_without_extension_types,
+    _arrow_string_views_as_strings,
     _as_geodataframe,
     _ibis_geometry_as_wkb,
     _nested_columns_as_text,
@@ -3330,12 +3331,13 @@ def _generate_display_table(
     _check_any_df_lib(method_used="preview_tbl")
 
     # Display a PyArrow table through Polars (or Pandas), but keep its type for the header (a
-    # GeoPandas or GeoPolars table is shown as one)
+    # GeoPandas or GeoPolars table is shown as one); string views are read as strings, since Polars
+    # can crash on reading a dictionary of string views
     input_tbl_type = _badge_tbl_type(data, tbl_type)
     if is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
         data = (
-            df_lib.from_arrow(_arrow_without_extension_types(data))
+            df_lib.from_arrow(_arrow_string_views_as_strings(_arrow_without_extension_types(data)))
             if df_lib.__name__ == "polars"
             else data.to_pandas()
         )
@@ -4215,15 +4217,15 @@ def missing_vals_tbl(
         return _build_structured_missing_tbl(data=data, missing=missing, as_heatmap=as_heatmap)
 
     # The sector heatmap slices the table by rows, so a Polars LazyFrame is collected and a
-    # PyArrow table is converted to a Polars (or pandas) DataFrame; the header still shows the
-    # type of the table that was passed in
+    # PyArrow table is converted to a Polars (or pandas) DataFrame (with any string views as
+    # strings, as in `preview()`); the header still shows the type of the table that was passed in
     input_tbl_type = _badge_tbl_type(data, tbl_type)
     if is_polars_lazyframe(data):
         data = data.collect()
     elif is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
         data = (
-            df_lib.from_arrow(_arrow_without_extension_types(data))
+            df_lib.from_arrow(_arrow_string_views_as_strings(_arrow_without_extension_types(data)))
             if df_lib.__name__ == "polars"
             else data.to_pandas()
         )
@@ -25739,7 +25741,7 @@ class Validate:
                 "The `sample_n=` and `sample_frac=` arguments cannot both be provided."
             )
 
-        data_tbl = self.data
+        data_tbl = _arrow_string_views_as_strings(self.data)
 
         # Determine if the table is a DataFrame or a DB table
         tbl_type = _get_tbl_type(data=data_tbl)
@@ -27315,7 +27317,7 @@ class Validate:
                         ref_column = value["ref_column"]
                         in_table_columns = value["columns"]
 
-                        ref_table = _load_table(ref_table)
+                        ref_table = _arrow_string_views_as_strings(_load_table(ref_table))
 
                         results_tbl = interrogate_in_table(
                             tbl=data_tbl_step,
@@ -36707,6 +36709,9 @@ def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> list[tuple[str, 
         A list of tuples representing pairings of a column name and a value in the column.
     """
     import narwhals as nw
+
+    # (PyArrow can't find the unique values of a `string_view` column)
+    data_tbl = _arrow_string_views_as_strings(data_tbl)
 
     # Determine if the table is a DataFrame or a DB table
     tbl_type = _get_tbl_type(data=data_tbl)

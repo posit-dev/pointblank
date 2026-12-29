@@ -284,6 +284,20 @@ def _python_not_allowed_error(code: str) -> YAMLValidationError:
     )
 
 
+def _normalize_namespaces(
+    namespaces: Optional[Union[Iterable[str], Mapping[str, str]]],
+) -> Optional[Union[tuple[str, ...], dict[str, str]]]:
+    """Copy `namespaces=` so that it can be read for each piece of Python code in a config.
+
+    An iterator would otherwise be used up by the first one.
+    """
+    if namespaces is None:
+        return None
+    if isinstance(namespaces, Mapping):
+        return dict(namespaces)
+    return tuple(namespaces)
+
+
 def _eval_python_code(
     code: str,
     namespaces: Optional[Union[Iterable[str], Mapping[str, str]]] = None,
@@ -355,7 +369,7 @@ def _eval_python_code(
 
     if namespaces:
         for alias, module_name in (
-            namespaces.items() if isinstance(namespaces, dict) else ((m, m) for m in namespaces)
+            namespaces.items() if isinstance(namespaces, Mapping) else ((m, m) for m in namespaces)
         ):
             try:
                 namespace[alias] = import_module(str(module_name))
@@ -460,6 +474,8 @@ def _process_python_expressions(
     ... )
     >>> assert isinstance(expr, pl.LazyFrame)
     """
+    namespaces = _normalize_namespaces(namespaces)
+
     if isinstance(value, dict):
         # Handle python: block syntax
         if "python" in value and len(value) == 1:
@@ -748,6 +764,7 @@ class YAMLValidator:
         tbl_spec: str,
         df_library: Literal["polars", "pandas", "duckdb", "geopandas"],
         python_mode: _PythonMode = "deny",
+        namespaces: Optional[Union[Iterable[str], Mapping[str, str]]] = None,
     ) -> Any:
         """Load data source based on table specification.
 
@@ -762,6 +779,8 @@ class YAMLValidator:
             "duckdb", and "geopandas" (for a geospatial dataset, but not a CSV file).
         python_mode
             How to handle Python code in the specification (see `_eval_python_code()`).
+        namespaces
+            Modules to make available to Python code in the specification.
 
         Returns
         -------
@@ -776,7 +795,9 @@ class YAMLValidator:
 
         try:
             # First, try to process as Python expression
-            processed_tbl_spec = _process_python_expressions(tbl_spec, python_mode=python_mode)
+            processed_tbl_spec = _process_python_expressions(
+                tbl_spec, namespaces=namespaces, python_mode=python_mode
+            )
 
             # If processing returned a different object (not a string), use it directly
             if processed_tbl_spec is not tbl_spec or not isinstance(processed_tbl_spec, str):
@@ -1285,7 +1306,9 @@ class YAMLValidator:
                 lambda_expressions = []
                 for expr in expressions:
                     if isinstance(expr, str):
-                        lambda_expressions.append(_eval_python_code(expr, python_mode=python_mode))
+                        lambda_expressions.append(
+                            _eval_python_code(expr, namespaces=namespaces, python_mode=python_mode)
+                        )
                     else:
                         lambda_expressions.append(expr)  # pragma: no cover
                 # Pass expressions as positional arguments (stored as special key)
@@ -1298,7 +1321,9 @@ class YAMLValidator:
             expr_value = parameters["expr"]
             if isinstance(expr_value, str):
                 # Treat string directly as Python code (shortcut syntax)
-                parameters["expr"] = _eval_python_code(expr_value, python_mode=python_mode)
+                parameters["expr"] = _eval_python_code(
+                    expr_value, namespaces=namespaces, python_mode=python_mode
+                )
 
         # A `col_vals_scored()` scorer can be written as `{<adapter>: {...}}`, which calls the
         # `pb.scorers` function of that name with the settings given (e.g.,
@@ -1362,6 +1387,7 @@ class YAMLValidator:
         Validate
             Validate object with configured validation steps.
         """
+        namespaces = _normalize_namespaces(namespaces)
         python_mode: _PythonMode = "allow" if allow_python else "deny"
 
         # Load data source with specified library
@@ -1369,7 +1395,9 @@ class YAMLValidator:
         data = (
             tbl
             if tbl is not None
-            else self._load_data_source(config["tbl"], df_library, python_mode=python_mode)
+            else self._load_data_source(
+                config["tbl"], df_library, python_mode=python_mode, namespaces=namespaces
+            )
         )
 
         # Create Validate object
@@ -1445,7 +1473,9 @@ class YAMLValidator:
         if "reference" in config:
             ref_spec = config["reference"]
             # Process as a data source (could be a dataset name, file path, or python expression)
-            ref_data = self._load_data_source(ref_spec, df_library, python_mode=python_mode)
+            ref_data = self._load_data_source(
+                ref_spec, df_library, python_mode=python_mode, namespaces=namespaces
+            )
             validate_kwargs["reference"] = ref_data
 
         try:
@@ -1516,6 +1546,8 @@ class YAMLValidator:
         Validate
             Interrogated Validate object with results.
         """
+        namespaces = _normalize_namespaces(namespaces)
+
         # Build the validation plan
         validation = self.build_validation(config, namespaces=namespaces, allow_python=allow_python)
 
@@ -1875,6 +1907,7 @@ def yaml_ablation(
     if evaluate is not None and not callable(evaluate):
         raise TypeError(f"`evaluate=` must be a function, got {type(evaluate).__name__}.")
 
+    namespaces = _normalize_namespaces(namespaces)
     validator = YAMLValidator()
     config = validator.load_config(yaml)
     if "ablation" not in config:
@@ -1903,6 +1936,7 @@ def _ablation_from_config(
     """The ablation of a loaded configuration that has an `ablation:` block."""
     from pointblank.ablation import Ablation
 
+    namespaces = _normalize_namespaces(namespaces)
     block = config["ablation"]
     python_mode: _PythonMode = "allow" if allow_python else "deny"
 
@@ -1924,7 +1958,10 @@ def _ablation_from_config(
         kwargs["holdout"] = holdout
     elif block.get("holdout") is not None:
         kwargs["holdout"] = validator._load_data_source(
-            block["holdout"], config.get("df_library", "polars"), python_mode=python_mode
+            block["holdout"],
+            config.get("df_library", "polars"),
+            python_mode=python_mode,
+            namespaces=namespaces,
         )
 
     ablation = Ablation(validation, **kwargs)
@@ -2379,6 +2416,7 @@ def yaml_interrogate(
     This feature makes YAML configurations more reusable and flexible, allowing you to define
     validation logic once and apply it to multiple similar tables.
     """
+    namespaces = _normalize_namespaces(namespaces)
     validator = YAMLValidator()
     config = validator.load_config(yaml)
 

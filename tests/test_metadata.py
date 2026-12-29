@@ -2157,6 +2157,91 @@ class TestDefineXMLReader:
         # For EnumeratedItem, value and label should be the same
         assert ny_cl.to_dict() == {"N": "N", "Y": "Y"}
 
+    @pytest.mark.parametrize("def_version", ["2.0", "2.1"])
+    def test_define_xml_external_codelist(self, tmp_path, def_version):
+        """Only an external dictionary without inline codes drops the allowed values check."""
+        pytest.importorskip("lxml")
+        pl = pytest.importorskip("polars")
+
+        path = tmp_path / "define.xml"
+        path.write_text(
+            f"""\
+<?xml version="1.0" encoding="UTF-8"?>
+<ODM xmlns="http://www.cdisc.org/ns/odm/v1.3"
+     xmlns:def="http://www.cdisc.org/ns/def/v{def_version}">
+  <Study OID="S">
+    <MetaDataVersion OID="MDV" Name="Study">
+      <ItemGroupDef OID="IG.AE" Name="AE" Domain="AE" Repeating="Yes">
+        <ItemRef ItemOID="IT.AEDECOD" Mandatory="No"/>
+        <ItemRef ItemOID="IT.AECAT" Mandatory="No"/>
+        <ItemRef ItemOID="IT.AESER" Mandatory="No"/>
+        <ItemRef ItemOID="IT.AESEV" Mandatory="No"/>
+      </ItemGroupDef>
+      <ItemDef OID="IT.AEDECOD" Name="AEDECOD" DataType="text">
+        <CodeListRef CodeListOID="CL.MEDDRA"/>
+      </ItemDef>
+      <ItemDef OID="IT.AECAT" Name="AECAT" DataType="text">
+        <CodeListRef CodeListOID="CL.EMPTY"/>
+      </ItemDef>
+      <ItemDef OID="IT.AESER" Name="AESER" DataType="text">
+        <CodeListRef CodeListOID="CL.NY"/>
+      </ItemDef>
+      <ItemDef OID="IT.AESEV" Name="AESEV" DataType="text">
+        <CodeListRef CodeListOID="CL.SEV"/>
+      </ItemDef>
+      <CodeList OID="CL.MEDDRA" Name="MedDRA" DataType="text">
+        <ExternalCodeList Dictionary="MedDRA" Version="26.0"/>
+      </CodeList>
+      <CodeList OID="CL.EMPTY" Name="EMPTY" DataType="text"/>
+      <CodeList OID="CL.NY" Name="NY" DataType="text">
+        <EnumeratedItem CodedValue="N"/>
+        <EnumeratedItem CodedValue="Y"/>
+      </CodeList>
+      <CodeList OID="CL.SEV" Name="SEV" DataType="text">
+        <CodeListItem CodedValue="1">
+          <Decode><TranslatedText>Mild</TranslatedText></Decode>
+        </CodeListItem>
+        <CodeListItem CodedValue="2">
+          <Decode><TranslatedText>Severe</TranslatedText></Decode>
+        </CodeListItem>
+      </CodeList>
+    </MetaDataVersion>
+  </Study>
+</ODM>""",
+            encoding="utf-8",
+        )
+        meta = import_metadata(str(path), format="cdisc_define")
+        assert meta.source_version == f"Define-XML {def_version}"
+
+        decod = meta.get_variable("AEDECOD")
+        assert decod.codelist_ref == "MedDRA"
+        assert "MedDRA" in meta.codelists
+        assert decod.allowed_values is None
+        assert meta.get_variable("AECAT").allowed_values == []
+        assert meta.get_variable("AESER").allowed_values == ["N", "Y"]
+        assert meta.get_variable("AESEV").allowed_values == ["1", "2"]
+
+        # The first row is valid for the populated codelists and the second isn't
+        tbl = pl.DataFrame(
+            {
+                "AEDECOD": ["Headache", "Nausea"],
+                "AECAT": ["A", "B"],
+                "AESER": ["Y", "X"],
+                "AESEV": ["1", "3"],
+            }
+        )
+        validation = meta.to_validate(tbl).interrogate()
+        failed = {
+            (step.assertion_type, step.column): step.n_failed
+            for step in validation.validation_info
+            if not step.all_passed
+        }
+        assert failed == {
+            ("col_vals_in_set", "AECAT"): 2,
+            ("col_vals_in_set", "AESER"): 1,
+            ("col_vals_in_set", "AESEV"): 1,
+        }
+
 
 class TestCDISCCTReader:
     """Tests for CDISC Controlled Terminology reader."""
