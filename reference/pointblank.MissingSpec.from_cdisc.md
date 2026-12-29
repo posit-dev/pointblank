@@ -4,7 +4,7 @@ Create a [MissingSpec](MissingSpec.md#pointblank.MissingSpec) for the standard H
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L572-L604)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L575-L607)
 
 ```python
 MissingSpec.from_cdisc(**kwargs)

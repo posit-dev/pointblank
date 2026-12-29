@@ -4,7 +4,7 @@ Get the distinct reason labels defined by this spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L456-L486)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L459-L489)
 
 ```python
 MissingSpec.reasons_list()
