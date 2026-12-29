@@ -29757,16 +29757,18 @@ class Validate:
             warnings_out.append(_HISTORY_PLACEHOLDER_NOTE)
 
         # Values such as `Decimal("2.2")` and `datetime.time(9, 30)` need their own imports, which
-        # go first (`import datetime`, then `from decimal ...`), as do the NumPy and pandas imports
-        # needed for the codes of a `MissingSpec`
+        # go first as standard-library imports (`import datetime`, then `from decimal ...`); the
+        # NumPy and pandas imports needed for the codes of a `MissingSpec` go with `pointblank`
+        imports = set().union(
+            *(_code_value_imports(v, k == "segments") for _, p in steps for k, v in p.items())
+        )
+        third_party = {"import numpy as np", "import pandas as pd"}
         std_imports = sorted(
-            set().union(
-                *(_code_value_imports(v, k == "segments") for _, p in steps for k, v in p.items())
-            ),
-            key=lambda line: (line.startswith("from "), line),
+            imports - third_party, key=lambda line: (line.startswith("from "), line)
         )
 
-        lines = [*std_imports, *([""] if std_imports else []), "import pointblank as pb", ""]
+        lines = [*std_imports, *([""] if std_imports else [])]
+        lines += [*sorted(imports & third_party), "import pointblank as pb", ""]
         lines += ["validation = (", "    pb.Validate("]
         for arg, comment in validate_args:
             lines.append(f"        {arg}," + (comment or ""))
