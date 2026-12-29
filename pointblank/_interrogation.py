@@ -4848,9 +4848,14 @@ def _run_values(
             f"{run_schema[column]}."
         )
 
-    # Each key can have one row in a run (a repeated key would count that run more than once)
+    run_native = nw_run.to_native()
+    missing_keys = [_safe_is_nan_or_null_expr(run_native, nw.col(c), c) for c in keys]
+
+    # Each key can have one row in a run (a repeated key would count that run more than once);
+    # rows with a missing key are discarded below, so they don't count as a repeated key
     repeated = _first_row_or_none(
-        nw_run.group_by(keys)
+        nw_run.filter(~nw.any_horizontal(*missing_keys, ignore_nulls=False))
+        .group_by(keys)
         .agg(nw.len().alias("pb_n_"))
         .filter(nw.col("pb_n_") > 1)
         .select(keys)
@@ -4865,9 +4870,11 @@ def _run_values(
 
     # A missing key or value isn't used, and neither is an infinite value (which would make the
     # band of its key, or a pooled spread, infinite or not a number)
-    run_native = nw_run.to_native()
-    is_missing = [_safe_is_nan_or_null_expr(run_native, nw.col(c), c) for c in [*keys, column]]
-    is_missing.append(_is_infinite(nw.col(column).cast(nw.Float64)))
+    is_missing = [
+        *missing_keys,
+        _safe_is_nan_or_null_expr(run_native, nw.col(column), column),
+        _is_infinite(nw.col(column).cast(nw.Float64)),
+    ]
     target_schema = nw_tbl.collect_schema()
     values = nw_run.filter(~nw.any_horizontal(*is_missing, ignore_nulls=False)).select(
         *[

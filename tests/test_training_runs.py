@@ -1074,3 +1074,34 @@ def test_reference_bands_agree_with_the_python_ranges():
     center, low, high = _range_from_stats("zscore", 3, _method_stats("zscore", values))
     assert math.isclose(center, 1.92)
     assert math.isclose(low, 1.86) and math.isclose(high, 1.98)
+
+
+@pytest.mark.parametrize("tbl_type", _TBL_TYPES)
+def test_within_runs_ignores_multiple_missing_keys_in_reference_runs(tbl_type):
+    run_with_null_keys = pl.concat(
+        [
+            _RUNS[0],
+            pl.DataFrame({"step": [None, None], "loss": [9.9, 8.8]}),
+        ]
+    )
+    runs = [_tbl(tbl_type, run_with_null_keys), *[_tbl(tbl_type, r) for r in _RUNS[1:]]]
+    validation = (
+        pb.Validate(data=_tbl(tbl_type, _CANDIDATE))
+        .col_vals_within_runs(columns="loss", runs=runs, keys="step")
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].eval_error is None
+    assert _failing(validation) == [5, 6]
+
+
+def test_within_runs_still_rejects_duplicate_complete_key_with_null_value():
+    run_with_dup = pl.concat([_RUNS[0], pl.DataFrame({"step": [100], "loss": [None]})])
+    runs = [run_with_dup, *_RUNS[1:]]
+    validation = (
+        pb.Validate(data=_CANDIDATE)
+        .col_vals_within_runs(columns="loss", runs=runs, keys="step")
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].eval_error is not None
