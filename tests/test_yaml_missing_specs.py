@@ -1,3 +1,5 @@
+from datetime import date
+
 import polars as pl
 import pytest
 
@@ -141,6 +143,34 @@ steps:
     assert "pb.MissingSpec(" in code
     assert "col_pct_missing" in code
     assert "reasons=" in code
+
+
+def test_yaml_to_python_runs_with_typed_codes(tmp_path):
+    path = tmp_path / "t.parquet"
+    pl.DataFrame(
+        {"x": [1.0, float("inf"), float("-inf")], "d": [date(1900, 1, 1), date(2024, 1, 1), None]}
+    ).write_parquet(path)
+    yaml_str = f"""
+tbl: {path}
+steps:
+  - col_missing_only_coded:
+      columns: x
+      allowed: []
+      missing:
+        reasons: {{.inf: too_high, -.inf: too_low}}
+  - col_missing_only_coded:
+      columns: d
+      allowed: []
+      missing:
+        reasons: {{1900-01-01: not_asked}}
+"""
+    code = pb.yaml_to_python(yaml_str).removeprefix("```python\n").removesuffix("\n```")
+    namespace = {}
+    exec(code.replace("\n(\n", "\nvalidation = (\n"), namespace)
+
+    expected = yaml_interrogate(yaml_str)
+    assert expected.n_passed() == {1: 2, 2: 2}
+    assert namespace["validation"].n_passed() == expected.n_passed()
 
 
 def test_resolve_missing_direct_spec():

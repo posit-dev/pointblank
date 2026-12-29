@@ -216,7 +216,7 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
     from pointblank._geo_region import Region
     from pointblank._nested import ListColumn
     from pointblank.column import Column, ReferenceColumn
-    from pointblank.missing import MissingSpec
+    from pointblank.missing import MissingSpec, _missing_spec_to_code
     from pointblank.schema import Schema
     from pointblank.segments import Segment
     from pointblank.thresholds import Thresholds
@@ -236,6 +236,8 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
         # matters, so they're sorted by key
         items = sorted(f"{_key_text(k)}: {_key_text(v)}" for k, v in value.items())
         return "{" + ", ".join(items) + "}"
+    if isinstance(value, MissingSpec):
+        return _missing_spec_to_code(value, for_step_key=True)
     if value is None or isinstance(
         value,
         (
@@ -253,7 +255,6 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
             Anomaly,
             Thresholds,
             Schema,
-            MissingSpec,
             Segment,
             ListColumn,
         ),
