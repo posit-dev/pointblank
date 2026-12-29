@@ -374,7 +374,9 @@ class TestGenerateColumnDuration:
         )
 
     def test_generate_duration_rejects_invalid_single_bound(self):
-        field = duration_field(min_duration="invalid")
+        # `duration_field()` rejects the string itself, so set it on the field afterward
+        field = duration_field()
+        field.min_duration = "invalid"
         with pytest.raises(ValueError, match="Unable to parse duration string"):
             generate_column(field, GeneratorConfig(n=1, seed=1))
 
