@@ -1,7 +1,15 @@
+import datetime
+import sys
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+import polars as pl
 import pytest
 
 import pointblank as pb
-from pointblank.missing import MissingSpec, _slugify
+from pointblank.missing import MissingSpec, _missing_spec_to_code, _slugify
 
 
 class TestMissingSpecConstruction:
@@ -361,3 +369,185 @@ class TestMissingSpecValidationEmptyReasons:
     def test_empty_reasons_with_null_false_raises(self):
         with pytest.raises(ValueError, match="at least one sentinel value"):
             MissingSpec(reasons={}, null_is_missing=False)
+
+
+# ---------------------------------------------------------------------------
+# Python code export
+# ---------------------------------------------------------------------------
+
+_NS_1 = "2024-01-01 00:00:00.000000001"
+_NS_2 = "2024-01-01 00:00:00.000000002"
+_NEW_YORK = ZoneInfo("America/New_York")
+
+
+def _run_code(code, tbl):
+    """Run generated code with nothing defined but its table, and interrogate the validation."""
+    namespace = {"your_data": tbl}
+    exec(code, namespace)
+    return namespace["validation"].interrogate()
+
+
+@pytest.mark.parametrize(
+    "tbl_type, codes, other",
+    [
+        (pl, [True], False),
+        (pl, [-99, -98], 1),
+        (pl, ["NA", ""], "x"),
+        (pl, [datetime.date(1900, 1, 1)], datetime.date(2024, 1, 1)),
+        (pl, [datetime.datetime(1900, 1, 1, 9, 30)], datetime.datetime(1900, 1, 1)),
+        (pl, [datetime.time(23, 59)], datetime.time(9, 30)),
+        (pl, [Decimal("-99.10")], Decimal("-99.11")),
+        (pl, [np.int64(-99), np.int64(-98)], 1),
+        (pl, [np.float64(-99.5), float("inf"), float("-inf")], 1.5),
+        (pd, [np.float64("inf"), float("nan")], 1.5),
+        # Values that differ by a nanosecond, which `datetime` can't tell apart
+        (pd, [pd.Timestamp(_NS_1), pd.Timestamp(_NS_2)], pd.Timestamp("2024-01-01")),
+        (pd, [np.datetime64(_NS_1), np.datetime64(_NS_2)], pd.Timestamp("2024-01-01")),
+        (
+            pd,
+            [pd.Timestamp(_NS_1, tz="America/New_York")],
+            pd.Timestamp("2024-01-01", tz=_NEW_YORK),
+        ),
+        (pd, [pd.Timedelta(1, "ns"), pd.Timedelta(2, "ns")], pd.Timedelta(0)),
+        (
+            pd,
+            [pd.Timedelta.min, pd.Timedelta.min + pd.Timedelta(hours=1), pd.Timedelta.max],
+            pd.Timedelta(0),
+        ),
+        # Values that only a pandas column of objects can hold
+        (pd, [(float("inf"),), (datetime.date(2020, 1, 1),), (pd.Timestamp(_NS_1), 1)], (1,)),
+        (pd, [datetime.time(11, 22, tzinfo=_NEW_YORK)], datetime.time(11, 23)),
+        (pd, [datetime.time(11, 22, tzinfo=datetime.timezone.utc)], datetime.time(11, 22)),
+        (pd, [np.bytes_(b"NA"), np.complex128(complex("inf"))], b"x"),
+        (pd, [frozenset(), frozenset({1, 2}), frozenset({float("inf")})], "x"),
+        (pd, [frozenset({datetime.date(2020, 1, 1)}), (frozenset({1, 2}),)], "x"),
+        (pd, [range(3), range(1, 10, 2), Ellipsis], "x"),
+        pytest.param(
+            pd,
+            [slice(1, 3), slice(datetime.date(2020, 1, 1), None)],
+            "x",
+            marks=pytest.mark.skipif(sys.version_info < (3, 12), reason="Slices aren't hashable"),
+        ),
+    ],
+)
+def test_to_code_runs_with_typed_codes(tbl_type, codes, other):
+    values = [other, other, other, *codes]
+    tbl = tbl_type.DataFrame({"x": pd.Series(values) if tbl_type is pd else values})
+    spec = MissingSpec({value: f"reason_{i}" for i, value in enumerate(codes)})
+    # No other values are allowed, so only the rows with a code pass
+    validation = pb.Validate(tbl).col_missing_only_coded(columns="x", missing=spec, allowed=[])
+
+    reloaded = _run_code(validation.to_code(), tbl)
+    validation = validation.interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == len(codes)
+    assert reloaded.n_passed(i=1, scalar=True) == len(codes)
+    assert reloaded.n_failed(i=1, scalar=True) == 3
+
+    reasons = reloaded.validation_info[0].values["spec"].reasons
+    assert list(reasons.values()) == list(spec.reasons.values())
+    assert all(new == old or (new != new and old != old) for new, old in zip(reasons, codes))
+
+
+@pytest.mark.parametrize("zone_type", ["zoneinfo", "pytz"])
+@pytest.mark.parametrize(
+    "utc",
+    [
+        # Dates for which pytz and zoneinfo can have different offsets
+        "1880-01-01 04:56:02",
+        "2040-07-01 04:00:00",
+        # Both of the times that a clock shows when it goes back
+        "2024-11-03 05:30:00.000000001",
+        "2024-11-03 06:30:00.000000001",
+    ],
+)
+def test_to_code_keeps_the_instant_of_zoned_timestamps(utc, zone_type):
+    if zone_type == "pytz":
+        zone = pytest.importorskip("pytz").timezone("America/New_York")
+    else:
+        zone = _NEW_YORK
+    code = pd.Timestamp(utc, tz="UTC").tz_convert(zone)
+    ns = pd.Timedelta(1, "ns")
+    tbl = pd.DataFrame({"x": pd.Series([code - ns, code, code + ns, code + ns])})
+    spec = MissingSpec({code: "r"})
+    validation = pb.Validate(tbl).col_missing_only_coded(columns="x", missing=spec, allowed=[])
+
+    reloaded = _run_code(validation.to_code(), tbl)
+    validation = validation.interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == 1
+    assert reloaded.n_passed(i=1, scalar=True) == 1
+    assert reloaded.n_failed(i=1, scalar=True) == 3
+    assert list(reloaded.validation_info[0].values["spec"].reasons) == [code]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pd.Timestamp("2024-01-01", tz=datetime.timezone(datetime.timedelta(hours=1), "X")),
+        datetime.datetime(2024, 11, 3, 1, 30, fold=1, tzinfo=_NEW_YORK),
+        datetime.time(1, 30, fold=1, tzinfo=_NEW_YORK),
+    ],
+)
+def test_to_code_keeps_offset_and_fold_of_codes(value):
+    tbl = pd.DataFrame({"x": [1]})
+    spec = MissingSpec({value: "r"})
+    code = pb.Validate(tbl).col_vals_gt(columns="x", value=0, missing=spec).to_code()
+
+    namespace = {"your_data": tbl}
+    exec(code, namespace)
+    [reloaded] = namespace["validation"].validation_info[0].missing.reasons
+    assert repr(reloaded) == repr(value)
+
+
+def test_to_code_groups_the_imports_of_codes():
+    reasons = {
+        pd.Timestamp("2024-01-01", tz="UTC"): "a",
+        np.datetime64("2024-01-01"): "b",
+        Decimal("1.5"): "c",
+        datetime.date(2024, 1, 1): "d",
+    }
+    tbl = pd.DataFrame({"x": [1]})
+    code = (
+        pb.Validate(tbl).col_vals_gt(columns="x", value=0, missing=MissingSpec(reasons)).to_code()
+    )
+
+    # The standard-library imports come first, then NumPy and pandas with `pointblank`
+    assert code.startswith(
+        "import datetime\nfrom decimal import Decimal\n\n"
+        "import numpy as np\nimport pandas as pd\nimport pointblank as pb\n"
+    )
+    assert 'pd.Timestamp("2024-01-01 00:00:00", tz="UTC"): ' in code
+
+
+def test_code_of_plain_codes_is_unchanged():
+    # `True` and `1` (or `1.0`) are equal but match different columns, so they keep their types
+    for reasons in ({True: "r", False: "s"}, {1: "r", 0: "s"}, {1.0: "r"}, {"it's": "r", '"': "s"}):
+        assert _missing_spec_to_code(MissingSpec(reasons)) == f"pb.MissingSpec(reasons={reasons!r})"
+
+    spec = MissingSpec({np.str_("NA"): np.str_("r"), np.bool_(True): "s"})
+    assert _missing_spec_to_code(spec) == "pb.MissingSpec(reasons={'NA': 'r', True: 's'})"
+
+
+def test_code_that_would_change_a_code_raises():
+    class CustomDatetime(datetime.datetime):
+        pass
+
+    class CustomZone(datetime.tzinfo):
+        def utcoffset(self, dt):
+            return datetime.timedelta(hours=1)
+
+    interval = pd.Interval(pd.Timestamp("2024-01-01"), pd.Timestamp("2024-01-02"), closed="both")
+    for value in (
+        CustomDatetime(2024, 1, 1),
+        datetime.time(9, 30, tzinfo=CustomZone()),
+        interval,
+        (1, interval),
+        frozenset({interval}),
+        pd.Period("2024-01", "M"),
+        # pandas can't read these from a string
+        pd.Timestamp(np.datetime64("12000-01-01", "s")),
+        pd.Timedelta(np.timedelta64(10**13, "s")),
+    ):
+        with pytest.raises(ValueError, match="can't be written as code"):
+            _missing_spec_to_code(MissingSpec({value: "r"}))

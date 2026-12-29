@@ -233,6 +233,7 @@ from pointblank.geo import GeoMeasure, GeoPoint
 from pointblank.missing import (
     MissingSpec,
     _blank_spec_for,
+    _missing_spec_imports,
     _missing_spec_to_code,
     _missing_spec_to_yaml,
 )
@@ -6586,6 +6587,8 @@ def _code_value_imports(value: Any, in_segments: bool = False) -> set[str]:
         return {"import datetime"}
     if in_segments and _as_segment_date(value) is not None:
         return {"import datetime"}
+    if isinstance(value, MissingSpec):
+        return _missing_spec_imports(value)
     if isinstance(value, Segment):
         value = value.segments
     if isinstance(value, dict):
@@ -29754,15 +29757,18 @@ class Validate:
             warnings_out.append(_HISTORY_PLACEHOLDER_NOTE)
 
         # Values such as `Decimal("2.2")` and `datetime.time(9, 30)` need their own imports, which
-        # go first as standard-library imports (`import datetime`, then `from decimal ...`)
+        # go first as standard-library imports (`import datetime`, then `from decimal ...`); the
+        # NumPy and pandas imports needed for the codes of a `MissingSpec` go with `pointblank`
+        imports = set().union(
+            *(_code_value_imports(v, k == "segments") for _, p in steps for k, v in p.items())
+        )
+        third_party = {"import numpy as np", "import pandas as pd"}
         std_imports = sorted(
-            set().union(
-                *(_code_value_imports(v, k == "segments") for _, p in steps for k, v in p.items())
-            ),
-            key=lambda line: (line.startswith("from "), line),
+            imports - third_party, key=lambda line: (line.startswith("from "), line)
         )
 
-        lines = [*std_imports, *([""] if std_imports else []), "import pointblank as pb", ""]
+        lines = [*std_imports, *([""] if std_imports else [])]
+        lines += [*sorted(imports & third_party), "import pointblank as pb", ""]
         lines += ["validation = (", "    pb.Validate("]
         for arg, comment in validate_args:
             lines.append(f"        {arg}," + (comment or ""))
