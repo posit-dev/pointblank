@@ -655,15 +655,11 @@ def _compare(
     source = _process_data(source, lazy=True)
     target = _process_data(target, lazy=True)
 
-    from narwhals.dependencies import is_pyarrow_table
-    from pointblank._utils import _arrow_decimal256_as_decimal128, _arrow_string_views_as_strings
+    from pointblank._utils import _arrow_string_views_as_strings
 
     source = _arrow_string_views_as_strings(source)
     target = _arrow_string_views_as_strings(target)
-    if is_pyarrow_table(source):
-        source = _arrow_decimal256_as_decimal128(source)
-    if is_pyarrow_table(target):
-        target = _arrow_decimal256_as_decimal128(target)
+    source, target = _arrow_decimal256_tables(source, target, column_map)
 
     src, tgt = _align_backends(nw.from_native(source), nw.from_native(target))
 
@@ -3123,6 +3119,48 @@ def _jsonable(value: Any) -> Any:
     if isinstance(value, datetime.timedelta):
         return value.total_seconds()
     return str(value)
+
+
+def _arrow_decimal256_tables(source: Any, target: Any, column_map: dict[str, str]) -> list[Any]:
+    """
+    The source and target with the `decimal256` columns of PyArrow tables as `decimal128`, or as
+    text if a value needs more than 38 digits (see `_arrow_decimal256_as_decimal128()`).
+
+    If a column is text in one of two PyArrow tables, the matching decimal column of the other
+    one is text as well, so that a large value in just one table isn't a change of type.
+    """
+    from narwhals.dependencies import is_pyarrow_table
+
+    from pointblank._utils import _arrow_decimal256_as_decimal128
+
+    tables = [source, target]
+    if not any(is_pyarrow_table(table) for table in tables):
+        return tables
+    import pyarrow as pa
+
+    def text_columns(before: Any, after: Any) -> set[str]:
+        return {
+            old.name
+            for old, new in zip(before.schema, after.schema)
+            if pa.types.is_decimal256(old.type) and pa.types.is_string(new.type)
+        }
+
+    def as_text(table: Any, names: set[str]) -> Any:
+        for i, decimal in enumerate(table.schema):
+            if decimal.name in names and pa.types.is_decimal(decimal.type):
+                text = table.column(i).cast(pa.string())
+                table = table.set_column(i, decimal.with_type(pa.string()), text)
+        return table
+
+    cast = [_arrow_decimal256_as_decimal128(t) if is_pyarrow_table(t) else t for t in tables]
+    if not all(is_pyarrow_table(table) for table in tables):
+        return cast
+    source_text, target_text = text_columns(source, cast[0]), text_columns(target, cast[1])
+    to_target = {name: column_map.get(name, name) for name in source.column_names}
+    return [
+        as_text(cast[0], {name for name, other in to_target.items() if other in target_text}),
+        as_text(cast[1], {to_target[name] for name in source_text}),
+    ]
 
 
 def _align_backends(src: Any, tgt: Any) -> tuple[Any, Any]:
