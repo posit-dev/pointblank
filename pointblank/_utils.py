@@ -982,7 +982,8 @@ def _arrow_decimal256_as_decimal128(table: Any) -> Any:
 
     Polars panics when a `decimal256` column is imported (`Int256` isn't supported). A
     `decimal128` column holds the same values whenever they fit in 38 digits, which is the
-    usual case. If a value needs more digits, the column is written as text instead.
+    usual case. If a value needs more digits, or the scale isn't one that Polars can take
+    (from 0 to 38 digits), the column is written as text instead.
     """
     import pyarrow as pa
 
@@ -994,12 +995,14 @@ def _arrow_decimal256_as_decimal128(table: Any) -> Any:
             fields.append(field)
             continue
         changed = True
-        precision = min(field.type.precision, 38)
-        target = pa.decimal128(precision, field.type.scale)
-        try:
-            column = column.cast(target)
-        except (pa.ArrowInvalid, pa.ArrowNotImplementedError, OverflowError):
-            column = column.cast(pa.string())
+        precision, scale = min(field.type.precision, 38), field.type.scale
+        as_decimal = None
+        if 0 <= scale <= precision:
+            try:
+                as_decimal = column.cast(pa.decimal128(precision, scale))
+            except (pa.ArrowInvalid, pa.ArrowNotImplementedError, OverflowError):
+                pass
+        column = column.cast(pa.string()) if as_decimal is None else as_decimal
         columns.append(column)
         fields.append(pa.field(field.name, column.type, field.nullable, field.metadata))
 
