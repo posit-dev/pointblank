@@ -1289,10 +1289,11 @@ class DataScan:
         For that, drift scores are computed for columns whose type hasn't changed:
 
         - numeric columns get the population stability index (`psi`), with the values divided into
-        ten bins at the baseline's deciles (at least ten values are needed on each side), and the
-        Kolmogorov–Smirnov statistic (`ks_statistic`, the largest gap between the two cumulative
-        distributions) with its p-value (`ks_p_value`). The p-value comes from SciPy if it's
-        installed and from an approximation otherwise
+        ten bins at the baseline's deciles (at least ten values are needed on each side, and
+        rarer values above one that takes up a whole bin, like the 1s of a flag that's mostly 0,
+        get a bin of their own), and the Kolmogorov–Smirnov statistic (`ks_statistic`, the largest
+        gap between the two cumulative distributions) with its p-value (`ks_p_value`). The p-value
+        comes from SciPy if it's installed and from an approximation otherwise
         - all other columns get a `psi` computed from how often each distinct value appears
 
         A common rule of thumb reads a PSI below 0.1 as little or no shift, from 0.1 to 0.25 as a
@@ -1572,19 +1573,28 @@ def _compute_psi_numeric(
 
     import math
     from bisect import bisect_right
+    from itertools import groupby
 
     sorted_base = sorted(baseline_vals)
     n = len(sorted_base)
-    edges = [sorted_base[0]]
-    for i in range(1, n_bins):
-        idx = int(i * n / n_bins)
-        edges.append(sorted_base[min(idx, n - 1)])
+    lowest = sorted_base[0]
+    if sorted_base[-1] == lowest and all(v == lowest for v in current_vals):
+        return None
+
+    quantiles = [sorted_base[int(i * n / n_bins)] for i in range(n_bins)]
+    edges = []
+    for value, group in groupby(quantiles):
+        edges.append(value)
+        n_up_to = bisect_right(sorted_base, value)
+        if len(list(group)) > 1 and n_up_to < n and sorted_base[n_up_to] not in quantiles:
+            # The value fills a bin, and rarer values above it would share that bin (e.g., the 1s
+            # of a flag that's mostly 0), so they get a bin of their own
+            edges.append(math.nextafter(value, math.inf))
+    if quantiles[-1] == lowest:
+        # The lowest value fills all of the bins, so any other value is a change
+        edges = [-math.inf, lowest, math.nextafter(lowest, math.inf)]
     # The last bin has no upper limit, as adding a small number to a large maximum doesn't change it
     edges.append(math.inf)
-
-    edges = list(dict.fromkeys(edges))
-    if len(edges) < 3:
-        return None
 
     def _bin_counts(vals: list[float], bin_edges: list[float]) -> list[int]:
         counts = [0] * (len(bin_edges) - 1)
