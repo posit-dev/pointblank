@@ -183,14 +183,20 @@ def test_object_dates_with_a_tolerance_in_nanoseconds(dtype):
 @pytest.mark.parametrize("arrow", [False, True])
 def test_object_dates_and_times_far_from_them(unit, arrow):
     # The last two are the limits of 64-bit integers, which are only within the largest tolerance
-    # (2.7 million years) in microseconds
+    # (2.7 million years) in microseconds. An ordinary first row keeps pandas 2's concat from
+    # calling `as_py()` on an out-of-range Arrow timestamp when checking `values[0]`.
     limit = 2**63 - 1
-    far = np.array(["40000-01-01", "-30000-01-01"], f"datetime64[{unit}]").astype("int64")
+    far = np.array(["2024-01-01", "40000-01-01", "-30000-01-01"], f"datetime64[{unit}]").astype(
+        "int64"
+    )
     times = pd.Series(np.array([*far, limit, -limit]).view(f"datetime64[{unit}]"))
     if arrow:
         times = times.astype(f"timestamp[{unit}][pyarrow]")
-    s = _table([1, 2, 3, 4], [date(9999, 12, 31), date(1, 1, 1)] * 2)
-    t = pd.DataFrame({"id": [1, 2, 3, 4], "d": times})
+    s = _table(
+        [1, 2, 3, 4, 5],
+        [date(2024, 1, 1), date(9999, 12, 31), date(1, 1, 1), date(9999, 12, 31), date(1, 1, 1)],
+    )
+    t = pd.DataFrame({"id": [1, 2, 3, 4, 5], "d": times})
 
     # (the changed rows aren't read, since Python has no dates for them)
     largest = datetime.timedelta.max
@@ -198,7 +204,7 @@ def test_object_dates_and_times_far_from_them(unit, arrow):
     assert compare(s, t, keys="id", tolerance=largest).n_changed == n_changed
     assert compare(t, s, keys="id", tolerance=largest).n_changed == n_changed
     assert compare(s, t, keys="id", tolerance="10000000d").n_changed == 4
-    assert _n_failed(s[:2], t[:2], largest) == 0
+    assert _n_failed(s[:3], t[:3], largest) == 0
 
 
 @pytest.mark.parametrize("dtype", ["datetime64[us, UTC]", "timestamp[us, tz=UTC][pyarrow]"])
