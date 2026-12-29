@@ -936,9 +936,10 @@ def _pandas_sentinel_to_code(value: Any) -> tuple[str, set[str]]:
         raise _no_code_error(value)  # pandas can't read these years from a string
     if tz is None:
         return f'pd.Timestamp("{naive}")', imports
-
     # A zone with a name is written as its name, and any other zone as its UTC offset
     name = getattr(tz, "key", None) or getattr(tz, "zone", None)
+    if name == "UTC" or tz is datetime.timezone.utc:
+        return f'pd.Timestamp("{naive}", tz="UTC")', imports
     if name:
         tz_code = f'"{name}"'
     else:
