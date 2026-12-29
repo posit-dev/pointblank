@@ -1210,6 +1210,12 @@ class TestSchemaGenerate:
         ("Struct({'numeric_id': String})", "String"),
         ("nonnumeric", "String"),
         ("decimal_id", "String"),
+        ("Enum(categories=['daily', 'candidate'])", "String"),
+        ("Enum(categories=['point', 'print'])", "String"),
+        ("Categorical(categories='candidate')", "String"),
+        ("interval('s')", "Duration"),
+        ("!interval('us')", "Duration"),
+        ("interval", "Duration"),
     ],
 )
 def test_schema_generate_keeps_dtype_of_table_dtype_names(dtype_str, expected):
@@ -1219,6 +1225,20 @@ def test_schema_generate_keeps_dtype_of_table_dtype_names(dtype_str, expected):
     out = Schema(columns=[("a", dtype_str)]).generate(n=3, seed=23)
 
     assert out["a"].dtype.base_type() == getattr(pl, expected)
+
+
+def test_schema_generate_enum_table_columns_as_strings():
+    pl = pytest.importorskip("polars")
+    from pointblank import Schema
+
+    dtypes = {"a": pl.Enum(["candidate", "daily"]), "b": pl.Enum(["point", "print"])}
+    # Named categories are only in newer versions of Polars
+    if hasattr(pl, "Categories"):
+        dtypes["c"] = pl.Categorical(pl.Categories("candidate"))
+
+    out = Schema(tbl=pl.DataFrame(schema=dtypes)).generate(n=2, seed=1)
+
+    assert out.schema == {name: pl.String for name in dtypes}
 
 
 @pytest.mark.parametrize("backend", ["polars", "pyarrow", "pandas", "duckdb"])
