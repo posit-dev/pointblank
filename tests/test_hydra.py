@@ -429,12 +429,12 @@ def test_misspelled_group_in_an_override(config_dir, override):
         hydra_compose(config_dir / "orders.yaml", overrides=[override])
 
 
-def test_misspelled_group_in_the_defaults_list(tmp_path):
+@pytest.mark.parametrize("options", ["\n      - ids", " ids"], ids=["list", "string"])
+def test_misspelled_group_in_the_defaults_list(tmp_path, options):
     config = tmp_path / "orders.yaml"
     config.write_text(
         "defaults:\n"
-        "  - override /pointblank/chekcs:\n"
-        "      - ids\n"
+        f"  - override /pointblank/chekcs:{options}\n"
         "  - _self_\n"
         "tbl: small_table\n"
         "steps:\n"
@@ -443,6 +443,20 @@ def test_misspelled_group_in_the_defaults_list(tmp_path):
 
     with pytest.raises(YAMLValidationError, match=r"Did you mean `pointblank/checks`\?"):
         hydra_compose(config)
+
+
+def test_composing_a_file_again_does_not_warn(tmp_path):
+    config = tmp_path / "orders.yaml"
+    config.write_text("tbl: small_table\nsteps:\n  - rows_distinct\n")
+    hydra_compose(config)
+    config.write_text("tbl: small_table\nsteps:\n  - col_exists:\n      columns: a\n")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        composed = hydra_compose(config)
+
+    # The file is read again, with what it has now
+    assert composed["steps"] == [{"col_exists": {"columns": "a"}}]
 
 
 def test_unknown_group_without_a_close_match(config_dir):
