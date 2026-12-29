@@ -655,6 +655,11 @@ def _compare(
     source = _process_data(source, lazy=True)
     target = _process_data(target, lazy=True)
 
+    from pointblank._utils import _arrow_string_views_as_strings
+
+    source = _arrow_string_views_as_strings(source)
+    target = _arrow_string_views_as_strings(target)
+
     src, tgt = _align_backends(nw.from_native(source), nw.from_native(target))
 
     settings = dict(

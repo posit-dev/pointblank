@@ -17,7 +17,12 @@ from great_tables import GT, google_font, html, loc, style
 from great_tables.vals import fmt_number, fmt_scientific
 from narwhals.dataframe import LazyFrame
 
-from pointblank._utils import _badge_tbl_type, _get_tbl_type, _with_text_column_names
+from pointblank._utils import (
+    _arrow_string_views_as_strings,
+    _badge_tbl_type,
+    _get_tbl_type,
+    _with_text_column_names,
+)
 from pointblank._utils_html import (
     _create_table_dims_html,
     _create_table_type_html,
@@ -230,6 +235,7 @@ class DataScan:
         data = _process_data(data)
         _check_data_was_read(data)
         data = _with_text_column_names(data)
+        data = _arrow_string_views_as_strings(data)
 
         # The type of the table, for the report's badge (an Ibis table is collected below, as an
         # Arrow or pandas table, and a GeoPandas or GeoPolars table is shown as one)
