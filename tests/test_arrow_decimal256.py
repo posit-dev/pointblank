@@ -61,3 +61,22 @@ def test_decimal256_reference_table_for_polars():
     data = pl.DataFrame({"amount": [Decimal("1.25"), Decimal("1.50")]})
     check = pb.Validate(data).col_vals_in_table("amount", ref_table=ref, ref_column="amount")
     assert check.interrogate().n_passed() == {1: 1}
+
+
+def test_decimal256_wide_values_in_one_table_with_renamed_columns():
+    large = "1234567890123456789012345678901234567890"
+    left = _table(pa.decimal256(50, 2), "1.00", large + ".01")
+    right = _table(pa.decimal128(38, 2), "1.00", "2.00").rename_columns(["id", "total"])
+
+    result = pb.compare(left, right, keys="id", column_map={"amount": "total"})
+    assert not result.schema_diff.dtype_changed
+    assert result.status_counts == {**result.status_counts, "match": 1, "changed": 1}
+
+    # (a column that fits stays a decimal, so a numeric tolerance still applies to it)
+    result = pb.compare(
+        _table(pa.decimal256(10, 2), "1.00", "2.00"),
+        _table(pa.decimal128(10, 2), "1.20", "2.00"),
+        keys="id",
+        tolerance=0.25,
+    )
+    assert result.n_changed == 0
