@@ -164,7 +164,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_import.py#L323-L583" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_import.py#L323-L584" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_metadata</span>(</span>
@@ -207,9 +207,10 @@ raise a <code>TypeError</code>.
 <dt><code><span class="doc-parameter-name">format</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 The format of the file. If <code>None</code> (the default), the format is detected from the file: by
-extension for <code>.sav</code>, <code>.zsav</code>, <code>.dta</code> and <code>.xpt</code> files, and by content for <code>.json</code> files
-(Frictionless or CSVW) and <code>.xml</code> files (Define-XML or Controlled Terminology). Other
-extensions need an explicit format. See the <em>Supported Formats</em> section for the values.
+extension for <code>.sav</code>, <code>.zsav</code>, <code>.dta</code>, <code>.xpt</code> and <code>.sas7bdat</code> files, and by content for
+<code>.json</code> files (Frictionless or CSVW) and <code>.xml</code> files (Define-XML or Controlled
+Terminology). Other extensions need an explicit format. See the <em>Supported Formats</em> section
+for the values.
 </dd>
 <dt><code><span class="doc-parameter-name">**kwargs</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
@@ -325,7 +326,7 @@ If the format needs an optional package that isn’t installed.
 <tr class="odd">
 <td><code>&quot;xpt&quot;</code> (or <code>&quot;sas&quot;</code>)
 </td>
-<td>SAS Transport file (<code>.xpt</code>)
+<td>SAS Transport file (<code>.xpt</code>) or SAS dataset (<code>.sas7bdat</code>)
 </td>
 <td><code>pyreadstat</code>
 </td>

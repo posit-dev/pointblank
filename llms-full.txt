@@ -53315,9 +53315,10 @@ dataset.
 `<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The format of the file. If `None` (the default), the format is detected from the file: by
-    extension for `.sav`, `.zsav`, `.dta` and `.xpt` files, and by content for `.json` files
-    (Frictionless or CSVW) and `.xml` files (Define-XML or Controlled Terminology). Other
-    extensions need an explicit format. See the *Supported Formats* section for the values.
+    extension for `.sav`, `.zsav`, `.dta`, `.xpt` and `.sas7bdat` files, and by content for
+    `.json` files (Frictionless or CSVW) and `.xml` files (Define-XML or Controlled
+    Terminology). Other extensions need an explicit format. See the *Supported Formats* section
+    for the values.
 
 `<code>`{=html}[\*\*kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Any](`typing.Any`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
@@ -53365,7 +53366,7 @@ dataset.
 | `"cdisc_ct"` | CDISC Controlled Terminology in ODM-XML (`.xml`) | `lxml` |
 | `"spss"` (or `"sav"`) | SPSS data file (`.sav`, `.zsav`) | `pyreadstat` |
 | `"stata"` (or `"dta"`) | Stata data file (`.dta`) | `pyreadstat` |
-| `"xpt"` (or `"sas"`) | SAS Transport file (`.xpt`) | `pyreadstat` |
+| `"xpt"` (or `"sas"`) | SAS Transport file (`.xpt`) or SAS dataset (`.sas7bdat`) | `pyreadstat` |
 | `"cdisc_sdtm"` | A built-in SDTM domain template | |
 | `"cdisc_adam"` | A built-in ADaM dataset template | |
 

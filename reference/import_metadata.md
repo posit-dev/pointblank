@@ -4,7 +4,7 @@ Import metadata from a statistical-package file or a metadata standard.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_import.py#L323-L583)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_import.py#L323-L584)
 
 ```python
 import_metadata(
@@ -46,9 +46,10 @@ dataset.
     raise a `TypeError`.
 * `format: str | None = None`
   - The format of the file. If `None` (the default), the format is detected from the file: by
-    extension for `.sav`, `.zsav`, `.dta` and `.xpt` files, and by content for `.json` files
-    (Frictionless or CSVW) and `.xml` files (Define-XML or Controlled Terminology). Other
-    extensions need an explicit format. See the *Supported Formats* section for the values.
+    extension for `.sav`, `.zsav`, `.dta`, `.xpt` and `.sas7bdat` files, and by content for
+    `.json` files (Frictionless or CSVW) and `.xml` files (Define-XML or Controlled
+    Terminology). Other extensions need an explicit format. See the *Supported Formats* section
+    for the values.
 * `**kwargs: Any`
   - Options for the reader of the chosen format. The Define-XML reader takes `dataset=` (such
     as `"DM"`) to return only that dataset as a [MetadataImport](MetadataImport.md#pointblank.MetadataImport). The Controlled Terminology
@@ -85,17 +86,17 @@ dataset.
 
 ## Supported Formats
 
-| `format=`                                               | Reads                                            | Needs        |
-| ------------------------------------------------------- | ------------------------------------------------ | ------------ |
-| `"frictionless"` (or `"datapackage"`, `"table_schema"`) | Frictionless schema (`.json`)                    |              |
-| `"csvw"`                                                | W3C CSV on the Web metadata (`.json`)            |              |
-| `"cdisc_define"` (or `"define_xml"`)                    | CDISC Define-XML 2.0 or 2.1 (`.xml`)             | `lxml`       |
-| `"cdisc_ct"`                                            | CDISC Controlled Terminology in ODM-XML (`.xml`) | `lxml`       |
-| `"spss"` (or `"sav"`)                                   | SPSS data file (`.sav`, `.zsav`)                 | `pyreadstat` |
-| `"stata"` (or `"dta"`)                                  | Stata data file (`.dta`)                         | `pyreadstat` |
-| `"xpt"` (or `"sas"`)                                    | SAS Transport file (`.xpt`)                      | `pyreadstat` |
-| `"cdisc_sdtm"`                                          | A built-in SDTM domain template                  |              |
-| `"cdisc_adam"`                                          | A built-in ADaM dataset template                 |              |
+| `format=`                                               | Reads                                                    | Needs        |
+| ------------------------------------------------------- | -------------------------------------------------------- | ------------ |
+| `"frictionless"` (or `"datapackage"`, `"table_schema"`) | Frictionless schema (`.json`)                            |              |
+| `"csvw"`                                                | W3C CSV on the Web metadata (`.json`)                    |              |
+| `"cdisc_define"` (or `"define_xml"`)                    | CDISC Define-XML 2.0 or 2.1 (`.xml`)                     | `lxml`       |
+| `"cdisc_ct"`                                            | CDISC Controlled Terminology in ODM-XML (`.xml`)         | `lxml`       |
+| `"spss"` (or `"sav"`)                                   | SPSS data file (`.sav`, `.zsav`)                         | `pyreadstat` |
+| `"stata"` (or `"dta"`)                                  | Stata data file (`.dta`)                                 | `pyreadstat` |
+| `"xpt"` (or `"sas"`)                                    | SAS Transport file (`.xpt`) or SAS dataset (`.sas7bdat`) | `pyreadstat` |
+| `"cdisc_sdtm"`                                          | A built-in SDTM domain template                          |              |
+| `"cdisc_adam"`                                          | A built-in ADaM dataset template                         |              |
 
 For SPSS, Stata and SAS files only the metadata is read, not the data. The last two formats
 don't read a file at all: `source=` isn't used (any string will do), and the template named
