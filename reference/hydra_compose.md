@@ -4,7 +4,7 @@ Compose a validation configuration with Hydra.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L490-L592)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L517-L619)
 
 ```python
 hydra_compose(

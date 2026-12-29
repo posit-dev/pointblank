@@ -4,7 +4,7 @@ Compose a validation configuration with Hydra and build it, without running it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L710-L809)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L737-L836)
 
 ```python
 hydra_validate(

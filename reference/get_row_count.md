@@ -4,7 +4,7 @@ Get the number of rows in a table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L5009-L5188)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L5010-L5189)
 
 ```python
 get_row_count(data)
