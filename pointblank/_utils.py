@@ -384,6 +384,7 @@ def _with_text_column_names(data: Any) -> Any:
 # TODO: Should straight up remove this
 def _convert_to_narwhals(df: IntoFrame | Frame) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
     # Convert the DataFrame to a format that narwhals can work with
+    df = _arrow_string_views_as_strings(df)
     result = nw.from_native(df)
     assert is_narwhals_dataframe(result) or is_narwhals_lazyframe(result)
     return result
@@ -935,6 +936,96 @@ def _nested_columns_as_text(
         text_columns.append(nw.new_series(name, text, nw.String(), backend=frame.implementation))
 
     return frame.with_columns(*text_columns) if text_columns else frame
+
+
+def _arrow_type_is_string_view(arrow_type: Any) -> bool:
+    """Whether a PyArrow type is `string_view`, or a dictionary of `string_view` values."""
+    import pyarrow as pa
+
+    if pa.types.is_dictionary(arrow_type):
+        return _arrow_type_is_string_view(arrow_type.value_type)
+    checker = getattr(pa.types, "is_string_view", None)
+    return bool(checker and checker(arrow_type))
+
+
+def _arrow_string_views_as_strings(data: Any) -> Any:
+    """
+    Read PyArrow `string_view` columns as ordinary strings.
+
+    Narwhals reports these columns as strings, so the string steps run on them, but several
+    PyArrow kernels (`match_substring_regex`, `is_in`, `utf8_length`, and the joins) have no
+    `string_view` kernel. The values are the same after the cast. Other tables are left as they
+    are.
+    """
+    try:
+        import pyarrow as pa
+    except ImportError:  # pragma: no cover
+        return data
+
+    if is_narwhals_dataframe(data) or is_narwhals_lazyframe(data):
+        native = data.to_native()
+        normalized = _arrow_string_views_as_strings(native)
+        if normalized is native:
+            return data
+        converted = nw.from_native(normalized)
+        return converted.lazy() if is_narwhals_lazyframe(data) else converted
+
+    from narwhals.dependencies import is_pyarrow_table
+
+    if is_pyarrow_table(data):
+        columns = []
+        fields = []
+        changed = False
+        for column, field in zip(data.columns, data.schema):
+            if not _arrow_type_is_string_view(field.type):
+                columns.append(column)
+                fields.append(field)
+                continue
+            changed = True
+            target = (
+                pa.dictionary(field.type.index_type, pa.string())
+                if pa.types.is_dictionary(field.type)
+                else pa.string()
+            )
+            column = column.cast(target)
+            columns.append(column)
+            fields.append(pa.field(field.name, column.type, field.nullable, field.metadata))
+        if not changed:
+            return data
+        return pa.Table.from_arrays(
+            columns, schema=pa.schema(fields, metadata=data.schema.metadata)
+        )
+
+    # A pandas DataFrame with PyArrow-backed `string_view` columns. pandas itself can't cast
+    # that dtype (`astype` raises `NotImplementedError`), so the values go through PyArrow.
+    try:
+        import pandas as pd
+    except ImportError:  # pragma: no cover
+        return data
+    if not isinstance(data, pd.DataFrame):
+        return data
+
+    replacements = {}
+    for name, dtype in data.dtypes.items():
+        arrow_type = getattr(dtype, "pyarrow_dtype", None)
+        if arrow_type is None or not _arrow_type_is_string_view(arrow_type):
+            continue
+        target = (
+            pa.dictionary(arrow_type.index_type, pa.string())
+            if pa.types.is_dictionary(arrow_type)
+            else pa.string()
+        )
+        raw = [None if pd.isna(value) else value for value in data[name].tolist()]
+        values = pa.array(raw, type=arrow_type).cast(target)
+        replacements[name] = pd.Series(
+            values.to_pandas(), index=data.index, dtype=pd.ArrowDtype(target)
+        )
+    if not replacements:
+        return data
+    out = data.copy()
+    for name, series in replacements.items():
+        out[name] = series
+    return out
 
 
 def _arrow_without_extension_types(table: Any) -> Any:
