@@ -1044,6 +1044,43 @@ def _arrow_without_extension_types(table: Any) -> Any:
         columns.append(column)
         fields.append(pa.field(field.name, column.type, field.nullable, metadata or None))
 
+    if changed:
+        table = pa.Table.from_arrays(
+            columns, schema=pa.schema(fields, metadata=table.schema.metadata)
+        )
+    return _arrow_decimal256_as_decimal128(table)
+
+
+def _arrow_decimal256_as_decimal128(table: Any) -> Any:
+    """
+    Cast PyArrow `decimal256` columns to `decimal128`, which Polars can read.
+
+    Polars panics when a `decimal256` column is imported (`Int256` isn't supported). A
+    `decimal128` column holds the same values whenever they fit in 38 digits, which is the
+    usual case. If a value needs more digits, or the scale isn't one that Polars can take
+    (from 0 to 38 digits), the column is written as text instead.
+    """
+    import pyarrow as pa
+
+    columns, fields = [], []
+    changed = False
+    for column, field in zip(table.columns, table.schema):
+        if not pa.types.is_decimal256(field.type):
+            columns.append(column)
+            fields.append(field)
+            continue
+        changed = True
+        precision, scale = min(field.type.precision, 38), field.type.scale
+        as_decimal = None
+        if 0 <= scale <= precision:
+            try:
+                as_decimal = column.cast(pa.decimal128(precision, scale))
+            except (pa.ArrowInvalid, pa.ArrowNotImplementedError, OverflowError):
+                pass
+        column = column.cast(pa.string()) if as_decimal is None else as_decimal
+        columns.append(column)
+        fields.append(pa.field(field.name, column.type, field.nullable, field.metadata))
+
     if not changed:
         return table
     return pa.Table.from_arrays(columns, schema=pa.schema(fields, metadata=table.schema.metadata))

@@ -1768,7 +1768,9 @@ def _coerce_to_common_backend(data_tbl: Any, tbl_compare: Any) -> tuple[Any, Any
             if from_backend in ("pandas", "pyarrow") and to_backend == "polars":
                 import polars as pl
 
-                return pl.from_pandas(tbl) if from_backend == "pandas" else pl.from_arrow(tbl)
+                if from_backend == "pandas":
+                    return pl.from_pandas(tbl)
+                return pl.from_arrow(_arrow_without_extension_types(tbl))
             if from_backend == "pandas" and to_backend == "pyarrow":
                 import pyarrow as pa
 
