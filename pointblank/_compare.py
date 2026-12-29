@@ -652,6 +652,14 @@ def _compare(
     source = _process_data(source, lazy=True)
     target = _process_data(target, lazy=True)
 
+    from narwhals.dependencies import is_pyarrow_table
+    from pointblank._utils import _arrow_decimal256_as_decimal128
+
+    if is_pyarrow_table(source):
+        source = _arrow_decimal256_as_decimal128(source)
+    if is_pyarrow_table(target):
+        target = _arrow_decimal256_as_decimal128(target)
+
     src, tgt = _align_backends(nw.from_native(source), nw.from_native(target))
 
     settings = dict(
@@ -3153,8 +3161,10 @@ def _to_polars_lazy(frame: Any) -> Any:
     native = eager.to_native()
     if eager.implementation == nw.Implementation.PANDAS:
         return nw.from_native(pl.from_pandas(native)).lazy()
+    from pointblank._utils import _arrow_without_extension_types
+
     # pyrefly: ignore[no-matching-overload]  # `pl.from_arrow` is typed as a DataFrame or a Series; a table gives a DataFrame
-    return nw.from_native(pl.from_arrow(eager.to_arrow())).lazy()
+    return nw.from_native(pl.from_arrow(_arrow_without_extension_types(eager.to_arrow()))).lazy()
 
 
 def _to_pandas(frame: Any) -> Any:  # pragma: no cover
