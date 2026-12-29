@@ -640,6 +640,11 @@ class TestDurationFieldParsing:
         with pytest.raises(ValueError, match="Unable to parse duration string"):
             DurationField._parse_duration("invalid")
 
+    @pytest.mark.parametrize("bound", ["min_duration", "max_duration"])
+    def test_duration_field_rejects_invalid_single_bound(self, bound):
+        with pytest.raises(ValueError, match="Unable to parse duration string"):
+            duration_field(**{bound: "1:2:3:4"})
+
     def test_duration_field_parse_duration_with_nonnumeric_parts(self):
         with pytest.raises(ValueError, match="Unable to parse duration string"):
             DurationField._parse_duration("abc:def:xyz")
