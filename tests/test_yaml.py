@@ -9,6 +9,8 @@ import io
 import contextlib
 import warnings
 import datetime
+import sys
+import types
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -4355,6 +4357,125 @@ def test_yaml_custom_actions_original_issue_use_case():
     output_text = captured_output.getvalue()
     # The metadata type appears to be the validation type, not the action level
     assert "Type: col_vals_gt, Step: 1" in output_text or "Custom action executed" in output_text
+
+
+# Each form that `namespaces=` can have for a `yaml_checks` module, with the name it has in the YAML
+_NAMESPACE_FORMS = {
+    "list": (lambda: ["yaml_checks"], "yaml_checks"),
+    "iterator": (lambda: iter(["yaml_checks"]), "yaml_checks"),
+    "dict": (lambda: {"checks": "yaml_checks"}, "checks"),
+    "mapping_proxy": (lambda: types.MappingProxyType({"checks": "yaml_checks"}), "checks"),
+}
+
+# The places in a config (other than in an `ablation:` block) that load a table or take a function
+_NAMESPACE_CONFIGS = {
+    "tbl": {"tbl": {"python": "CHECKS.load()"}, "steps": ["rows_distinct"]},
+    "reference": {
+        "tbl": "small_table",
+        "reference": {"python": "CHECKS.load()"},
+        "steps": ["rows_distinct"],
+    },
+    "conjointly": {
+        "tbl": "small_table",
+        "steps": [
+            {"conjointly": {"expressions": ["CHECKS.a_is_positive", "CHECKS.d_is_positive"]}}
+        ],
+    },
+    "specially": {"tbl": "small_table", "steps": [{"specially": {"expr": "CHECKS.has_rows"}}]},
+}
+
+
+@pytest.fixture
+def yaml_checks(monkeypatch):
+    module = types.ModuleType("yaml_checks")
+    module.load = lambda: pl.DataFrame({"a": [1, 2], "d": [3, 4]})
+    module.a_is_positive = lambda df: pl.col("a") > 0
+    module.d_is_positive = lambda df: pl.col("d") > 0
+    module.has_rows = lambda df: df.height > 0
+    module.evaluate = lambda train, *, seed: float(train.height)
+    monkeypatch.setitem(sys.modules, "yaml_checks", module)
+    return module
+
+
+@pytest.mark.parametrize("form", _NAMESPACE_FORMS)
+@pytest.mark.parametrize("site", _NAMESPACE_CONFIGS)
+def test_yaml_namespaces_reach_site(yaml_checks, site, form):
+    make_namespaces, name = _NAMESPACE_FORMS[form]
+    config = yaml.dump(_NAMESPACE_CONFIGS[site]).replace("CHECKS", name)
+
+    validation = yaml_interrogate(config, namespaces=make_namespaces(), allow_python=True)
+
+    if site == "tbl":
+        assert validation.data.equals(yaml_checks.load())
+    elif site == "reference":
+        assert validation.reference.equals(yaml_checks.load())
+    else:
+        assert validation.all_passed()
+
+
+@pytest.mark.parametrize("form", _NAMESPACE_FORMS)
+@pytest.mark.parametrize("set_tbl", [False, True])
+def test_yaml_namespaces_reach_every_site_of_one_config(yaml_checks, set_tbl, form):
+    # (an iterator can only be read once, but it's needed for each piece of code)
+    make_namespaces, name = _NAMESPACE_FORMS[form]
+    config = {
+        "tbl": {"python": "CHECKS.load()"},
+        "reference": {"python": "CHECKS.load()"},
+        "steps": [
+            *_NAMESPACE_CONFIGS["conjointly"]["steps"],
+            *_NAMESPACE_CONFIGS["specially"]["steps"],
+        ],
+    }
+
+    validation = yaml_interrogate(
+        yaml.dump(config).replace("CHECKS", name),
+        set_tbl=yaml_checks.load() if set_tbl else None,
+        namespaces=make_namespaces(),
+        allow_python=True,
+    )
+
+    assert validation.reference.equals(yaml_checks.load())
+    assert len(validation.validation_info) == 2
+    assert validation.all_passed()
+
+
+@pytest.mark.parametrize("form", _NAMESPACE_FORMS)
+def test_yaml_ablation_namespaces_reach_holdout(yaml_checks, form):
+    make_namespaces, name = _NAMESPACE_FORMS[form]
+    config = {
+        "tbl": {"python": "CHECKS.load()"},
+        "steps": [{"col_vals_gt": {"columns": "a", "value": 1}}],
+        "ablation": {
+            "evaluate": {"python": "CHECKS.evaluate"},
+            "holdout": {"python": "CHECKS.load()"},
+            "strategies": ["drop_each"],
+        },
+    }
+
+    ablation = pb.yaml_ablation(
+        yaml.dump(config).replace("CHECKS", name), namespaces=make_namespaces(), allow_python=True
+    )
+
+    assert ablation.evaluate is yaml_checks.evaluate
+    assert ablation._holdout_summary()["n_rows"] == 2
+
+
+@pytest.mark.parametrize("site", [*_NAMESPACE_CONFIGS, "holdout"])
+def test_yaml_namespaces_need_allow_python(site):
+    # The code is refused before the namespaces are imported (this module doesn't exist)
+    namespaces = {"CHECKS": "non.existent.module"}
+    with pytest.raises(YAMLValidationError, match="contains Python code, which isn't run unless"):
+        if site == "holdout":
+            config = {
+                "tbl": "small_table",
+                "steps": ["rows_distinct"],
+                "ablation": {"holdout": {"python": "CHECKS.load()"}, "strategies": ["drop_each"]},
+            }
+            pb.yaml_ablation(
+                yaml.dump(config), evaluate=lambda train, *, seed: 1.0, namespaces=namespaces
+            )
+        else:
+            yaml_interrogate(yaml.dump(_NAMESPACE_CONFIGS[site]), namespaces=namespaces)
 
 
 def test_yaml_validator_invalid_threshold_keys():
