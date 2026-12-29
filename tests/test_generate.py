@@ -1194,6 +1194,22 @@ class TestSchemaGenerate:
         ("uint8[pyarrow]", "UInt8"),
         ("date32[day][pyarrow]", "Date"),
         ("time64[us][pyarrow]", "Time"),
+        ("decimal", "Float64"),
+        ("DECIMAL(10, 2)", "Float64"),
+        ("Decimal(precision=10, scale=2)", "Float64"),
+        ("decimal128(10, 2)", "Float64"),
+        ("decimal128(5, -2)", "Float64"),
+        ("decimal256(38, 10)", "Float64"),
+        ("decimal128(10, 2)[pyarrow]", "Float64"),
+        ("!decimal(10, 2)", "Float64"),
+        ("numeric", "Float64"),
+        ("NUMERIC(10, 2)", "Float64"),
+        ("!numeric(10, 2)", "Float64"),
+        ("List(Decimal(precision=10, scale=2))", "String"),
+        ("Struct({'x': Int64, 'd': Decimal(precision=10, scale=2)})", "Int64"),
+        ("Struct({'numeric_id': String})", "String"),
+        ("nonnumeric", "String"),
+        ("decimal_id", "String"),
     ],
 )
 def test_schema_generate_keeps_dtype_of_table_dtype_names(dtype_str, expected):
@@ -1203,6 +1219,71 @@ def test_schema_generate_keeps_dtype_of_table_dtype_names(dtype_str, expected):
     out = Schema(columns=[("a", dtype_str)]).generate(n=3, seed=23)
 
     assert out["a"].dtype.base_type() == getattr(pl, expected)
+
+
+@pytest.mark.parametrize("backend", ["polars", "pyarrow", "pandas", "duckdb"])
+def test_schema_generate_decimal_table_columns_as_floats(backend):
+    pl = pytest.importorskip("polars")
+    from decimal import Decimal
+
+    from pointblank import Schema, generate_dataset
+
+    values = [Decimal("1.23"), Decimal("4.56")]
+
+    if backend == "polars":
+        tbl = pl.DataFrame({"a": values}, schema={"a": pl.Decimal(10, 2)})
+    elif backend == "duckdb":
+        ibis = pytest.importorskip("ibis")
+        pytest.importorskip("duckdb")
+        con = ibis.duckdb.connect()
+        con.raw_sql(
+            "CREATE TABLE t (a DECIMAL(10, 2) NOT NULL); INSERT INTO t VALUES (1.23), (4.56)"
+        )
+        tbl = con.table("t")
+        # Ibis marks a non-nullable dtype with a leading "!"
+        assert str(tbl.schema()["a"]).startswith("!decimal")
+    else:
+        pa = pytest.importorskip("pyarrow")
+        tbl = pa.table({"a": pa.array(values, type=pa.decimal128(10, 2))})
+        if backend == "pandas":
+            pd = pytest.importorskip("pandas")
+            tbl = tbl.to_pandas(types_mapper=pd.ArrowDtype)
+
+    out = generate_dataset(Schema(tbl=tbl), n=5, seed=23)
+
+    assert out.schema == {"a": pl.Float64}
+
+
+@pytest.mark.parametrize(
+    ("dtype_str", "bound", "scale"),
+    [
+        ("Decimal(precision=5, scale=2)", 999.99, 2),
+        ("decimal128(10, 2)[pyarrow]", 99999999.99, 2),
+        ("!decimal(4, 0)", 9999, 0),
+        ("NUMERIC(6)", 999999, 0),
+        ("decimal128(3, 5)", 0.00999, 5),
+        ("decimal128(3, -2)", 99900, 0),
+        ("decimal(38, 10)", 1e10, 10),
+    ],
+)
+def test_schema_generate_decimal_values_fit_the_precision_and_scale(dtype_str, bound, scale):
+    from pointblank import Schema, generate_dataset
+
+    values = generate_dataset(Schema(columns=[("a", dtype_str)]), n=200, seed=23)["a"].to_list()
+
+    assert all(-bound <= value <= bound for value in values)
+    assert all(round(value, scale) == value for value in values)
+    # (the values aren't all near zero)
+    assert max(abs(value) for value in values) > bound / 2
+
+
+@pytest.mark.parametrize("dtype_str", ["decimal", "Decimal(precision=None, scale=0)"])
+def test_schema_generate_decimal_without_a_precision_is_unbounded(dtype_str):
+    from pointblank import Schema, generate_dataset
+
+    values = generate_dataset(Schema(columns=[("a", dtype_str)]), n=200, seed=23)["a"].to_list()
+
+    assert max(abs(value) for value in values) > 1e6
 
 
 class TestGenerateDatasetFunction:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -787,6 +788,30 @@ class Schema:
         return generate_dataframe(fields, config)
 
 
+def _decimal_field(args: str | None) -> "Field":
+    """A float field for a decimal dtype, with values that fit its precision and scale.
+
+    The arguments are those in the parentheses of the dtype (e.g., `"10, 2"` or
+    `"precision=10, scale=2"`). Without a precision, the values aren't bounded.
+    """
+    from pointblank.field import FloatField
+
+    numbers = [None if n == "none" else int(n) for n in re.findall(r"-?\d+|none", args or "")]
+    precision, scale = (numbers + [None, None])[:2]
+    if precision is None:
+        return FloatField(dtype="Float64")
+
+    # (a decimal with no scale, such as SQL's `DECIMAL(10)`, holds whole numbers)
+    scale = scale or 0
+    bound = 10.0 ** (precision - scale) - 10.0**-scale
+    # A negative scale (in PyArrow) rounds to tens, hundreds, etc., which a float field can't do
+    places = max(scale, 0)
+    if bound >= 1e10:
+        # (the values of a float field without bounds are already within +/-1e10)
+        return FloatField(precision=places, dtype="Float64")
+    return FloatField(min_val=-bound, max_val=bound, precision=places, dtype="Float64")
+
+
 def _dtype_string_to_field(dtype_str: str) -> "Field":
     """
     Convert a dtype string to a basic Field object.
@@ -860,6 +885,15 @@ def _dtype_string_to_field(dtype_str: str) -> "Field":
         field_type, dtype = dtype_mapping[dtype_lower]
         field_class = field_classes[field_type]
         return field_class(dtype=dtype)
+
+    # Match only whole decimal dtypes (e.g., "Decimal(precision=10, scale=2)"), since a nested dtype
+    # or another name can contain "decimal" or "numeric" (Ibis starts non-nullable dtypes with "!")
+    decimal = re.fullmatch(
+        r"!?(?:decimal(?:32|64|128|256)?|numeric)(?:\(([^()]*)\))?(?:\[pyarrow\])?",
+        dtype_lower.strip(),
+    )
+    if decimal:
+        return _decimal_field(decimal.group(1))
 
     # Try to match partial strings (e.g., "datetime64[ns]" -> "Datetime"), longest names first
     # since some names contain others ("datetime" has "date", and "uint8" has "int8")
