@@ -1,5 +1,6 @@
 import datetime
 
+import narwhals as nw
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -609,6 +610,25 @@ def test_composite_key_cast_does_not_change_table():
 
     assert result.schema["fk"] == pl.Int64
     assert result["pb_is_good_"].to_list() == [True, True, False]
+
+
+@pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pyarrow", "duckdb"])
+def test_composite_key_results_are_on_their_rows(backend):
+    """The joins of PyArrow, which DuckDB tables are collected to, change the order of the rows."""
+    tbl = pl.DataFrame({"a": [1, 2, 3, None], "b": ["x", "y", "z", "z"]})
+    ref = pl.DataFrame({"a": [3], "b": ["z"]})
+
+    v = (
+        pb.Validate(data=_to_backend(tbl, backend))
+        .col_vals_in_table(
+            columns=["a", "b"], ref_table=_to_backend(ref, backend), ref_column=["a", "b"]
+        )
+        .interrogate()
+    )
+
+    assert v.n_passed(i=1, scalar=True) == 1
+    extract = v.get_data_extracts(i=1, frame=True)
+    assert nw.from_native(extract, eager_only=True)["_row_num_"].to_list() == [1, 2, 4]
 
 
 def test_composite_key_pandas_non_default_index():

@@ -2337,7 +2337,13 @@ def interrogate_in_table(
             for keys in (tbl_keys, ref_keys)
         )
 
-    joined = tbl_keys.join(ref_keys, on=columns, how="left")
+    # A join doesn't have to keep the order of the rows (PyArrow's often doesn't), so they're put
+    # back in the order of the table
+    joined = (
+        tbl_keys.with_row_index("__pb_row_index__")
+        .join(ref_keys, on=columns, how="left")
+        .sort("__pb_row_index__")
+    )
 
     # The marker is `True` or null after the left join; pandas stores that as an `object` column,
     # so it is cast to make it a proper boolean column
