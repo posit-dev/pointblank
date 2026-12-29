@@ -1048,7 +1048,59 @@ def _arrow_without_extension_types(table: Any) -> Any:
         table = pa.Table.from_arrays(
             columns, schema=pa.schema(fields, metadata=table.schema.metadata)
         )
-    return _arrow_decimal256_as_decimal128(table)
+    return _arrow_intervals_as_text(_arrow_decimal256_as_decimal128(table))
+
+
+def _month_day_nano_text(value: Any) -> str | None:
+    """Write a PyArrow `MonthDayNano` interval as text, such as `2 days` or `1 month 2 days`."""
+    if value is None:
+        return None
+    months = int(value.months)
+    days = int(value.days)
+    nanos = int(value.nanoseconds)
+    parts = []
+    if months:
+        parts.append(f"{months} month" if abs(months) == 1 else f"{months} months")
+    if days:
+        parts.append(f"{days} day" if abs(days) == 1 else f"{days} days")
+    if nanos or not parts:
+        sign = "-" if nanos < 0 else ""
+        nanos = abs(nanos)
+        seconds, rem = divmod(nanos, 1_000_000_000)
+        hours, rem = divmod(seconds, 3600)
+        minutes, secs = divmod(rem, 60)
+        clock = f"{sign}{hours:02d}:{minutes:02d}:{secs:02d}"
+        if rem:
+            clock += f".{rem:09d}".rstrip("0")
+        parts.append(clock)
+    return " ".join(parts)
+
+
+def _arrow_intervals_as_text(table: Any) -> Any:
+    """
+    Write PyArrow `month_day_nano_interval` columns as text, for reading into Polars.
+
+    Polars can't import that type. DuckDB interval columns are already cast to text before the
+    same conversion; a native PyArrow table needs the same treatment.
+    """
+    import pyarrow as pa
+
+    columns, fields = [], []
+    changed = False
+    for column, field in zip(table.columns, table.schema):
+        if field.type != pa.month_day_nano_interval():
+            columns.append(column)
+            fields.append(field)
+            continue
+        changed = True
+        text = [_month_day_nano_text(value) for value in column.to_pylist()]
+        column = pa.array(text, type=pa.string())
+        columns.append(column)
+        fields.append(pa.field(field.name, pa.string(), field.nullable, field.metadata))
+
+    if not changed:
+        return table
+    return pa.Table.from_arrays(columns, schema=pa.schema(fields, metadata=table.schema.metadata))
 
 
 def _arrow_decimal256_as_decimal128(table: Any) -> Any:
