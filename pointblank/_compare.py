@@ -2809,6 +2809,53 @@ def _numeric_pair_aggregates(
     # sum of two values near the Float64 limit would overflow even though their mean doesn't).
     both = ~nw.col(_IN_SOURCE).is_null() & ~nw.col(_IN_TARGET).is_null()
     finite = nw.lit(sys.float_info.max)
+
+    # PyArrow raises an error for an integer that a float can't hold exactly (e.g., `2**53 + 1`),
+    # so Arrow integers are converted (and rounded) before the cast. These tables are in memory.
+    is_pandas = frame.implementation.is_pandas()
+    if is_pandas or frame.implementation.is_pyarrow():
+        from pointblank._interrogation import _arrow_floats
+
+        schema = frame.collect_schema()
+        pairs = [(spec.source, spec.target + _TGT_SUFFIX) for spec in specs]
+        columns = []
+        if is_pandas:
+            import pandas as pd
+
+            # pandas can't reliably combine Arrow floats with other floats, so every column that's
+            # paired with an Arrow integer is converted too (`column_map=` can reuse a target)
+            native = frame.to_native()
+            targets = {
+                pair[1]
+                for pair in pairs
+                for name in pair
+                if schema[name].is_integer() and isinstance(native[name].dtype, pd.ArrowDtype)
+            }
+            names = dict.fromkeys(name for pair in pairs if pair[1] in targets for name in pair)
+            for name in names:
+                if isinstance(native[name].dtype, pd.ArrowDtype):
+                    column = frame[name]
+                else:
+                    # PyArrow can't read an `np.longdouble` column, and `astype("float64")` leaves
+                    # it as it is on platforms where the two types are the same size
+                    column = nw.from_native(
+                        pd.Series(
+                            native[name].to_numpy(dtype="float64", na_value=float("nan")),
+                            index=native.index,
+                        ),
+                        series_only=True,
+                    )
+                columns.append(_arrow_floats(column).alias(name))
+        else:
+            names = dict.fromkeys(name for pair in pairs for name in pair)
+            columns = [
+                _arrow_floats(frame[name]).alias(name)
+                for name in names
+                if schema[name].is_integer()
+            ]
+        if columns:
+            frame = frame.with_columns(*columns)
+
     aggs = []
     for i, spec in enumerate(specs):
         source = nw.col(spec.source).cast(nw.Float64)
