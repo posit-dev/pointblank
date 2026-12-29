@@ -2246,6 +2246,62 @@ def _common_key_dtype(dtype: Any, ref_dtype: Any, is_pyarrow: bool = False) -> A
     return nw.Float64
 
 
+def _key_dtype(nw_tbl: Any, column: str) -> Any:
+    """Get the dtype of a key column, which is a date for the `date` objects of pandas."""
+    native = nw_tbl.to_native()
+    if is_pandas_dataframe(native) and _is_pandas_date_column(native[column]):
+        return nw.Date()
+    return nw_tbl.collect_schema()[column]
+
+
+def _as_numpy_datetimes(series: Any) -> Any:
+    """Convert a pandas Series of dates or datetimes to `datetime64` (`None` if it has others)."""
+    import pandas as pd
+
+    dtype = series.dtype
+    if _is_pandas_date_column(series):
+        return series.astype("datetime64[us]")
+    if isinstance(dtype, pd.ArrowDtype):
+        import pyarrow as pa
+
+        arrow_type = dtype.pyarrow_dtype
+        if pa.types.is_timestamp(arrow_type) and arrow_type.tz is None:
+            return series.astype(f"datetime64[{arrow_type.unit}]")
+    return series if getattr(dtype, "kind", None) == "M" and not hasattr(dtype, "tz") else None
+
+
+def _with_joinable_datetimes(tbl_keys: Any, ref_keys: Any, columns: list[str]) -> tuple[Any, Any]:
+    """
+    Convert the date and datetime keys of two tables that are of different types, to join them.
+
+    pandas can't join its own datetimes with `date` objects or with those of PyArrow, and Polars
+    and PyArrow can't join datetimes with different time units.
+    """
+    if tbl_keys.implementation.is_pandas():
+        keys, refs = (t.to_native().copy(deep=False) for t in (tbl_keys, ref_keys))
+        for c in columns:
+            if keys[c].dtype == refs[c].dtype:
+                continue
+            key, ref = _as_numpy_datetimes(keys[c]), _as_numpy_datetimes(refs[c])
+            if key is not None and ref is not None:
+                keys[c], refs[c] = key, ref
+        return nw.from_native(keys), nw.from_native(refs)
+
+    schema, ref_schema = tbl_keys.collect_schema(), ref_keys.collect_schema()
+    casts = [
+        nw.col(c).cast(nw.Datetime("us", schema[c].time_zone))
+        for c in columns
+        if isinstance(schema[c], nw.Datetime)
+        and isinstance(ref_schema[c], nw.Datetime)
+        and schema[c].time_unit != ref_schema[c].time_unit
+        and schema[c].time_zone == ref_schema[c].time_zone
+    ]
+    if not casts:
+        return tbl_keys, ref_keys
+    # (keys that are only a few nanoseconds apart can be the same now)
+    return tbl_keys.with_columns(*casts), ref_keys.with_columns(*casts).unique()
+
+
 def interrogate_in_table(
     tbl: IntoFrame | Frame,
     columns: str | list[str],
@@ -2309,10 +2365,11 @@ def interrogate_in_table(
 
         # A date is the same key as a datetime at midnight (dates are often datetimes in pandas),
         # but `is_in()` fails or finds nothing for such a pair
-        key_dtype = _common_key_dtype(tbl_schema[col_name], ref_schema[ref_col_name])
+        tbl_dtype = _key_dtype(nw_tbl, col_name)
+        key_dtype = _common_key_dtype(tbl_dtype, _key_dtype(nw_ref, ref_col_name))
         if key_dtype == nw.Datetime:
             midnight = datetime.time()
-            if tbl_schema[col_name] == nw.Date:
+            if tbl_dtype == nw.Date:
                 ref_values_clean = [v.date() for v in ref_values_clean if v.time() == midnight]
             else:
                 ref_values_clean = [
@@ -2363,6 +2420,8 @@ def interrogate_in_table(
             )
             for keys in (tbl_keys, ref_keys)
         )
+
+    tbl_keys, ref_keys = _with_joinable_datetimes(tbl_keys, ref_keys, columns)
 
     # A join doesn't have to keep the order of the rows (PyArrow's often doesn't), so they're put
     # back in the order of the table

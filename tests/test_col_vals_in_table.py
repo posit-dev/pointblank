@@ -612,6 +612,51 @@ def test_composite_key_cast_does_not_change_table():
     assert result["pb_is_good_"].to_list() == [True, True, False]
 
 
+@pytest.mark.parametrize("composite", [False, True])
+@pytest.mark.parametrize("dates_in_ref", [False, True])
+@pytest.mark.parametrize(
+    "datetimes", ["datetime64[ns]", "datetime64[us]", "timestamp[us][pyarrow]"]
+)
+@pytest.mark.parametrize("dates", ["object", "date32[pyarrow]"])
+def test_pandas_dates_match_datetimes_at_midnight(dates, datetimes, dates_in_ref, composite):
+    """pandas doesn't find `date` objects among datetimes, and can't join the two."""
+    days = [datetime.date(2024, 1, day) for day in (1, 2, 3)]
+    times = pd.Series(["2024-01-01", "2024-01-02 12:00", None], dtype="datetime64[us]")
+    tbl = pd.DataFrame({"k": pd.Series(days, dtype=dates), "n": [1, 2, 3]})
+    ref = pd.DataFrame({"k": times.astype(datetimes), "n": [1, 2, 3]})
+    if dates_in_ref:
+        tbl, ref = ref, tbl
+    columns = ["k", "n"] if composite else "k"
+
+    v = (
+        pb.Validate(data=tbl)
+        .col_vals_in_table(columns=columns, ref_table=ref, ref_column=columns)
+        .interrogate()
+    )
+
+    assert v.validation_info[0].eval_error is None
+    passed = v.get_sundered_data("pass")
+    assert passed["n"].tolist() == [1]
+    assert passed["k"].dtype == tbl["k"].dtype
+
+
+@pytest.mark.parametrize("backend", ["polars", "pyarrow"])
+@pytest.mark.parametrize("unit, ref_unit", [("us", "ns"), ("ns", "us"), ("ms", "us")])
+def test_composite_key_time_units(backend, unit, ref_unit):
+    """Polars and PyArrow can't join datetimes with different time units."""
+    df = pl.DataFrame({"k": [datetime.datetime(2024, 1, day) for day in (1, 2)], "n": [1, 2]})
+    tbl = df.with_columns(pl.col("k").cast(pl.Datetime(unit)))
+    ref = df.with_columns(pl.col("k").cast(pl.Datetime(ref_unit)), n=1)
+
+    v = (
+        pb.Validate(data=_to_backend(tbl, backend))
+        .col_vals_in_table(["k", "n"], ref_table=_to_backend(ref, backend), ref_column=["k", "n"])
+        .interrogate()
+    )
+
+    assert v.n_passed(i=1, scalar=True) == 1
+
+
 @pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pyarrow", "duckdb"])
 def test_composite_key_results_are_on_their_rows(backend):
     """The joins of PyArrow, which DuckDB tables are collected to, change the order of the rows."""
