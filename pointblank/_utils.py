@@ -948,6 +948,15 @@ def _arrow_type_is_string_view(arrow_type: Any) -> bool:
     return bool(checker and checker(arrow_type))
 
 
+def _arrow_string_type_for_view(arrow_type: Any) -> Any:
+    """The PyArrow string type for a `string_view` type (a dictionary stays a dictionary)."""
+    import pyarrow as pa
+
+    if pa.types.is_dictionary(arrow_type):
+        return pa.dictionary(arrow_type.index_type, pa.string(), ordered=arrow_type.ordered)
+    return pa.string()
+
+
 def _arrow_string_views_as_strings(data: Any) -> Any:
     """
     Read PyArrow `string_view` columns as ordinary strings.
@@ -973,28 +982,12 @@ def _arrow_string_views_as_strings(data: Any) -> Any:
     from narwhals.dependencies import is_pyarrow_table
 
     if is_pyarrow_table(data):
-        columns = []
-        fields = []
-        changed = False
-        for column, field in zip(data.columns, data.schema):
-            if not _arrow_type_is_string_view(field.type):
-                columns.append(column)
-                fields.append(field)
-                continue
-            changed = True
-            target = (
-                pa.dictionary(field.type.index_type, pa.string())
-                if pa.types.is_dictionary(field.type)
-                else pa.string()
-            )
-            column = column.cast(target)
-            columns.append(column)
-            fields.append(pa.field(field.name, column.type, field.nullable, field.metadata))
-        if not changed:
-            return data
-        return pa.Table.from_arrays(
-            columns, schema=pa.schema(fields, metadata=data.schema.metadata)
-        )
+        # (the schema keeps the metadata of the table and of its fields)
+        schema = data.schema
+        for i, field in enumerate(schema):
+            if _arrow_type_is_string_view(field.type):
+                schema = schema.set(i, field.with_type(_arrow_string_type_for_view(field.type)))
+        return data if schema.equals(data.schema) else data.cast(schema)
 
     # A pandas DataFrame with PyArrow-backed `string_view` columns. pandas itself can't cast
     # that dtype (`astype` raises `NotImplementedError`), so the values go through PyArrow.
@@ -1005,27 +998,18 @@ def _arrow_string_views_as_strings(data: Any) -> Any:
     if not isinstance(data, pd.DataFrame):
         return data
 
-    replacements = {}
-    for name, dtype in data.dtypes.items():
+    out = None
+    for i, dtype in enumerate(data.dtypes):
         arrow_type = getattr(dtype, "pyarrow_dtype", None)
         if arrow_type is None or not _arrow_type_is_string_view(arrow_type):
             continue
-        target = (
-            pa.dictionary(arrow_type.index_type, pa.string())
-            if pa.types.is_dictionary(arrow_type)
-            else pa.string()
-        )
-        raw = [None if pd.isna(value) else value for value in data[name].tolist()]
-        values = pa.array(raw, type=arrow_type).cast(target)
-        replacements[name] = pd.Series(
-            values.to_pandas(), index=data.index, dtype=pd.ArrowDtype(target)
-        )
-    if not replacements:
-        return data
-    out = data.copy()
-    for name, series in replacements.items():
-        out[name] = series
-    return out
+        column = data.iloc[:, i]
+        raw = [None if pd.isna(value) else value for value in column.tolist()]
+        values = pa.array(raw, type=arrow_type).cast(_arrow_string_type_for_view(arrow_type))
+        out = data.copy() if out is None else out
+        # (by position, since the names of columns can repeat)
+        out.isetitem(i, values.to_pandas(types_mapper=pd.ArrowDtype).array)
+    return data if out is None else out
 
 
 def _arrow_without_extension_types(table: Any) -> Any:
