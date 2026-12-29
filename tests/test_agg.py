@@ -1816,24 +1816,88 @@ def test_aggregate_that_cant_be_computed_is_eval_error(
     assert "couldn't be evaluated" in v.get_step_report(1)
 
 
-@pytest.mark.parametrize("backend", ["polars", "duckdb"])
-@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def _float_table(backend: str, **columns: list):
+    df = pl.DataFrame(columns, schema=dict.fromkeys(columns, pl.Float64))
+    if backend == "duckdb":
+        import duckdb
+
+        return duckdb.from_arrow(df.to_arrow())
+    if backend == "ibis-duckdb":
+        import ibis
+
+        return ibis.memtable(df.to_arrow())
+    return df
+
+
+@pytest.mark.parametrize("backend", ["polars", "duckdb", "ibis-duckdb"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
 def test_sd_of_column_with_non_finite_value_is_eval_error(backend: str, bad: float):
     from pointblank import col
 
-    df = pl.DataFrame({"x": [1.0, 2.0, bad], "y": [1.0, 2.0, None]})
-    if backend == "duckdb":
-        import ibis
-
-        df = ibis.memtable(df.to_arrow())
-
-    v = Validate(df).col_sd_lt("x", 5).col_sd_eq("y", col("x")).col_sd_lt("y", 1).interrogate()
+    tbl = _float_table(backend, x=[1.0, 2.0, bad], y=[1.0, 2.0, None])
+    v = (
+        Validate(tbl)
+        .col_sd_lt("x", 5)
+        .col_sd_eq("y", col("x"))
+        .col_sd_lt("y", 1)
+        .col_exists("x")
+        .interrogate()
+    )
     steps = v.validation_info
 
-    assert [step.eval_error for step in steps] == [True, True, None]
+    assert [step.eval_error for step in steps] == [True, True, None, None]
     assert "The standard deviation of column 'x' is missing" in steps[0].notes["eval_error"]["text"]
     assert steps[2].all_passed is True
     assert steps[2].val_info["actual"] == pytest.approx(2**-0.5)
+    assert steps[3].all_passed is True
+
+
+@pytest.mark.parametrize("backend", ["duckdb", "ibis-duckdb"])
+@pytest.mark.parametrize(
+    ("values", "sd"),
+    [
+        # (`None` is for a standard deviation that's missing)
+        pytest.param([1.0, 2.0, 3.0], 1.0, id="finite"),
+        pytest.param([None, None], None, id="all-null"),
+        pytest.param([1.0], None, id="one-value"),
+        pytest.param([], None, id="empty"),
+    ],
+)
+def test_sd_of_duckdb_float_column(backend: str, values: list, sd):
+    v = Validate(_float_table(backend, x=values)).col_sd_eq("x", 1).interrogate()
+    step = v.validation_info[0]
+
+    if sd is None:
+        assert step.eval_error is True
+        assert "fewer than two non-missing values" in step.notes["eval_error"]["text"]
+    else:
+        assert step.eval_error is None
+        assert step.val_info["actual"] == pytest.approx(sd)
+
+
+@pytest.mark.parametrize("backend", ["polars", "duckdb", "ibis-duckdb"])
+@pytest.mark.parametrize(
+    ("last", "eval_error"),
+    [(3.0, None), (float("nan"), True), (float("inf"), True), (float("-inf"), True)],
+)
+def test_anomaly_of_sd_with_non_finite_value(backend: str, last: float, eval_error):
+    from pointblank import MultiValidate, anomaly
+
+    def interrogate(backend: str, last: float, value, history=None):
+        tbl = _float_table(backend, x=[1.0, 2.0, last])
+        return (
+            Validate(tbl, tbl_name="t", history=history)
+            .col_sd_eq("x", value)
+            .col_exists("x")
+            .interrogate()
+        )
+
+    history = MultiValidate(*[interrogate("polars", x, value=0) for x in [3, 3.1, 2.9, 3.2, 2.8]])
+    steps = interrogate(backend, last, value=anomaly(), history=history).validation_info
+
+    assert [step.eval_error for step in steps] == [eval_error, None]
+    assert steps[0].all_passed is (None if eval_error else True)
+    assert steps[1].all_passed is True
 
 
 @pytest.mark.parametrize("backend", ["polars", "pandas", "pandas-object", "duckdb"])
