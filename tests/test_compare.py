@@ -1625,3 +1625,14 @@ def test_pandas_decimal_objects_with_mixed_values():
     target = pd.DataFrame({"id": [1, 2], "price": pd.Series([2.5, Decimal("7.25")], dtype=object)})
 
     assert compare(source, target, keys="id").identical
+
+
+def test_pandas_decimal_objects_with_infinity():
+    # PyArrow can't hold an infinite decimal, so the column is compared value by value
+    def make(*prices):
+        return pd.DataFrame({"id": range(len(prices)), "price": [Decimal(p) for p in prices]})
+
+    source = make("Infinity", "-Infinity", "1.5")
+
+    assert compare(source, make("Infinity", "-Infinity", "1.50"), keys="id").identical
+    assert compare(source, make("Infinity", "-Infinity", "2"), keys="id").n_changed == 1
