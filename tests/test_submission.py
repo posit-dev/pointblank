@@ -2,11 +2,15 @@
 
 import json
 import shutil
+import sys
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
@@ -183,6 +187,141 @@ def test_supp_idvar_resolution_flags_dangling_link():
     supp = report["SUPPAE"]
     idvar_steps = [s for s in supp.validation_info if s.brief and "IDVAR" in s.brief]
     assert idvar_steps[0].n_failed == 1
+
+
+def _idvar_results(make, parent, idvarvals):
+    """Whether each `IDVARVAL` resolves to a parent record of the same subject."""
+    n = len(idvarvals)
+    ae = make({"USUBJID": ["S1-001"] * len(parent), "AESEQ": parent})
+    supp = make(
+        {
+            "RDOMAIN": ["AE"] * n,
+            "USUBJID": ["S1-001"] * n,
+            "IDVAR": ["AESEQ"] * n,
+            "IDVARVAL": idvarvals,
+        }
+    )
+    return SubmissionPackage(datasets={"AE": ae})._supp_idvar_expr()(supp)
+
+
+def _pandas_object(data):
+    return pd.DataFrame({k: pd.Series(v, dtype=object) for k, v in data.items()})
+
+
+_MAKERS = pytest.mark.parametrize(
+    "make", [pl.DataFrame, pd.DataFrame, pa.table], ids=["polars", "pandas", "pyarrow"]
+)
+
+
+@_MAKERS
+@pytest.mark.parametrize(
+    "parent, idvarvals, expected",
+    [
+        # An integral value matches its integer text and its own text
+        ([1.0, 2.0, 2.5], ["1", "1.0", "2", "2.5", "3", "3.0"], [True] * 4 + [False] * 2),
+        ([-0.0], ["0", "-0.0", "1"], [True, True, False]),
+        ([Decimal("1.0")], ["1", "1.0", "2"], [True, True, False]),
+        ([1, 2], [1.0, 2.0, 3.0], [True, True, False]),
+    ],
+)
+def test_supp_idvar_integral_values(make, parent, idvarvals, expected):
+    assert _idvar_results(make, parent, idvarvals) == expected
+
+
+@_MAKERS
+@pytest.mark.parametrize(
+    "parent, idvarvals, expected",
+    [
+        ([1, 2], ["1", "2", "1.0", "3"], [True, True, False, False]),
+        # Text isn't read as a number, on either side
+        ([1.0], ["01", " 1 ", "1.00"], [False] * 3),
+        (["01", " 1 "], ["01", " 1 ", "1", "1.0"], [True, True, False, False]),
+        (["nan", "inf"], ["nan", "inf"], [True, True]),
+    ],
+)
+def test_supp_idvar_text_is_exact(make, parent, idvarvals, expected):
+    assert _idvar_results(make, parent, idvarvals) == expected
+
+
+@_MAKERS
+def test_supp_idvar_missing_or_nonfinite_never_matches(make):
+    numbers = [float("nan"), float("inf"), float("-inf"), None]
+    texts = ["nan", "inf", "-inf", "None"]
+    assert _idvar_results(make, numbers, texts) == [False] * 4
+    assert _idvar_results(make, texts, numbers) == [False] * 4
+    assert _idvar_results(make, numbers, numbers) == [False] * 4
+
+
+@pytest.mark.parametrize(
+    "value, matches, others",
+    [
+        (np.float64(1.0), ["1", "1.0"], ["0"]),
+        (np.float32(1.0), ["1", "1.0"], ["0"]),
+        (np.int64(1), ["1"], ["0"]),
+        # A bool isn't a number
+        (True, ["True"], ["1", "1.0"]),
+        (sys.float_info.max, [str(int(sys.float_info.max)), str(sys.float_info.max)], ["0"]),
+        # Too large for an integer's text
+        (Decimal("1E+5000"), ["1E+5000"], ["0"]),
+    ],
+)
+def test_supp_idvar_object_values(value, matches, others):
+    results = _idvar_results(_pandas_object, [value], matches + others)
+    assert results == [True] * len(matches) + [False] * len(others)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pd.NA,
+        pd.NaT,
+        np.datetime64("NaT", "ns"),
+        np.timedelta64("NaT", "ns"),
+        Decimal("NaN"),
+        Decimal("sNaN"),
+        Decimal("inf"),
+    ],
+)
+def test_supp_idvar_object_missing_or_nonfinite(value):
+    assert _idvar_results(_pandas_object, [value], [str(value)]) == [False]
+    assert _idvar_results(_pandas_object, [str(value)], [value]) == [False]
+
+
+@pytest.mark.parametrize(
+    "missing, present",
+    [
+        (np.datetime64("NaT", "ns"), np.datetime64("2024-01-02")),
+        (np.timedelta64("NaT", "ns"), np.timedelta64(5, "ns")),
+    ],
+    ids=["datetime64", "timedelta64"],
+)
+@pytest.mark.parametrize("text_in_parent", [False, True])
+def test_supp_idvar_numpy_nat_conformance(missing, present, text_in_parent):
+    values, texts = [missing, present, present], ["NaT", str(present), str(present)]
+    parent, idvarvals = (texts, values) if text_in_parent else (values, texts)
+    ae = _ae(["S1-001"] * 3).assign(AESEQ=pd.Series(parent, dtype=object))
+    supp = _suppae([1, 2, 3]).assign(IDVARVAL=pd.Series(idvarvals, dtype=object))
+    study = SubmissionPackage(datasets={"DM": _dm(), "AE": ae, "SUPPAE": supp})
+
+    report = study.validate_conformance(engine="validate")["SUPPAE"]
+    (step,) = [s for s in report.validation_info if s.brief and "IDVAR" in s.brief]
+    # Only the two rows with the value that isn't missing match
+    assert (step.n_passed, step.n_failed) == (2, 1)
+
+
+def test_supp_idvar_from_xpt_folder(tmp_path):
+    pyreadstat = pytest.importorskip("pyreadstat")
+    datasets = {"DM": _dm(), "AE": _ae(["S1-001", "S1-001"]), "SUPPAE": _suppae([1, 2, 99])}
+    for name, df in datasets.items():
+        pyreadstat.write_xport(df, str(tmp_path / f"{name.lower()}.xpt"), table_name=name)
+
+    study = SubmissionPackage.from_folder(tmp_path)
+    assert study["AE"]["AESEQ"].tolist() == [1.0, 2.0]
+    assert study["AE"]["AESEQ"].dtype == "float64"
+
+    supp = study.validate_conformance(engine="validate")["SUPPAE"]
+    (step,) = [s for s in supp.validation_info if s.brief and "IDVAR" in s.brief]
+    assert (step.n_passed, step.n_failed) == (2, 1)
 
 
 def test_supp_rdomain_must_be_present():

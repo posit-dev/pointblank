@@ -13,8 +13,11 @@ datasets.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
+from decimal import Decimal
+from numbers import Integral, Real
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast, Sequence
 
@@ -1166,7 +1169,7 @@ class SubmissionPackage:
             idvarval = df["IDVARVAL"].to_list()
             usubjid = df["USUBJID"].to_list()
 
-            # Cache of (rdomain, idvar) -> set of (usubjid, str(value)) lookups.
+            # Cache of (rdomain, idvar) -> set of (usubjid, value text) lookups.
             lookups: dict[tuple[str, str], set] = {}
 
             def _lookup(rdom: str, var: str) -> set | None:
@@ -1182,9 +1185,9 @@ class SubmissionPackage:
                     lookups[keycache] = None  # type: ignore[assignment]
                     return None
                 pairs = {
-                    (u, str(v))
+                    (u, text)
                     for u, v in zip(pdf["USUBJID"].to_list(), pdf[var].to_list())
-                    if v is not None
+                    for text in _idvar_texts(v)
                 }
                 lookups[keycache] = pairs
                 return pairs
@@ -1200,7 +1203,7 @@ class SubmissionPackage:
                     # Parent domain / variable absent: cannot resolve, flag as failure.
                     results.append(False)
                     continue
-                results.append((usub, str(val)) in pairs)
+                results.append(any((usub, text) in pairs for text in _idvar_texts(val)))
             return results
 
         return check
@@ -1288,6 +1291,34 @@ def _adam_class_for(name: str) -> str | None:
     if "BDS" in templates:
         return "BDS"
     return None
+
+
+def _idvar_texts(value: Any) -> tuple[str, ...]:
+    """The texts that can stand for a value in `IDVARVAL` (none if it's missing or not finite).
+
+    SAS has only one numeric type, so a `--SEQ` read from an XPT file is a float: `1.0` can be
+    written as `"1"` as well as `"1.0"`. Text is never read as a number (`"01"` is only `"01"`).
+    """
+    if (
+        value is None
+        or type(value).__name__ in ("NAType", "NaTType")
+        # NumPy's own NaT, which a pandas object column can have
+        or (type(value).__name__ in ("datetime64", "timedelta64") and bool(value != value))
+    ):
+        return ()
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            return ()
+        # Python limits the digits of an integer's text, so a huge decimal only has its own text
+        whole = value.adjusted() < 309 and value == value.to_integral_value()
+    elif isinstance(value, Real) and not isinstance(value, Integral):
+        # NumPy floats are included (`np.float32` isn't a `float`)
+        if not math.isfinite(value):
+            return ()
+        whole = value == math.floor(value)
+    else:
+        whole = False
+    return (str(value), str(int(value))) if whole else (str(value),)
 
 
 # ── `specially()` expression factories ───────────────────────────────────────
