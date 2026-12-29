@@ -181,7 +181,7 @@ validation
 ```
 
 ```
-Data quality issue found (2026-12-29 18:16:07.598972).
+Data quality issue found (2026-12-29 18:17:30.568864).
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
