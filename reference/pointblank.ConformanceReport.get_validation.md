@@ -4,7 +4,7 @@ Get the validation of one dataset from a Validate-based report.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1655-L1721)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1686-L1752)
 
 ```python
 ConformanceReport.get_validation(name)

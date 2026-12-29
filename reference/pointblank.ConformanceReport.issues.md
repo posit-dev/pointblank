@@ -4,7 +4,7 @@ List the issues that the conformance check found.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1821-L1947)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1852-L1978)
 
 ```python
 ConformanceReport.issues(

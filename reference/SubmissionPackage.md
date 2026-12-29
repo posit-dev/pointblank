@@ -4,7 +4,7 @@ A study's datasets, gathered for CDISC conformance validation.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L141-L1264)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L144-L1267)
 
 ```python
 SubmissionPackage(

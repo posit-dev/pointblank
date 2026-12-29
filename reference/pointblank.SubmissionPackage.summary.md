@@ -4,7 +4,7 @@ Summarize the package's contents as text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1210-L1255)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1213-L1258)
 
 ```python
 SubmissionPackage.summary()

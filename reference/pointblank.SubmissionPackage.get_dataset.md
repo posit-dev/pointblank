@@ -4,7 +4,7 @@ Get one of the package's datasets by name.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L447-L501)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L450-L504)
 
 ```python
 SubmissionPackage.get_dataset(name)

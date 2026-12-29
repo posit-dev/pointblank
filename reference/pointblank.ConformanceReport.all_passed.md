@@ -4,7 +4,7 @@ Check whether the datasets conform, with nothing failing.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1609-L1650)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1640-L1681)
 
 ```python
 ConformanceReport.all_passed()

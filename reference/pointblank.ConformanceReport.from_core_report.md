@@ -4,7 +4,7 @@ Make a report from the JSON report of a CDISC CORE run.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1440-L1543)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1471-L1574)
 
 ```python
 ConformanceReport.from_core_report(

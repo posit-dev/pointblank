@@ -4,7 +4,7 @@ Check the whole package for conformance to its CDISC standard.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L685-L913)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L688-L916)
 
 ```python
 SubmissionPackage.validate_conformance(

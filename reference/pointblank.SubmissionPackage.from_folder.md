@@ -4,7 +4,7 @@ Build a [SubmissionPackage](SubmissionPackage.md#pointblank.SubmissionPackage) f
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L268-L404)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L271-L407)
 
 ```python
 SubmissionPackage.from_folder(

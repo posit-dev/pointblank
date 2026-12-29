@@ -4,7 +4,7 @@ Get the unique subject identifiers in a dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L564-L614)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L567-L617)
 
 ```python
 SubmissionPackage.subject_ids(dataset="DM")

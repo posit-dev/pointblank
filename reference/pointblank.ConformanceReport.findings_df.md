@@ -4,7 +4,7 @@ Get the failing records found by the built-in rules, as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2391-L2493)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2422-L2524)
 
 ```python
 ConformanceReport.findings_df()
