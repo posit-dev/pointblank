@@ -11,6 +11,7 @@ pytest.importorskip("mcp", reason="mcp package not installed", exc_type=ImportEr
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
+import pointblank as pb
 from pointblank.mcp.server import mcp
 
 
@@ -812,3 +813,53 @@ async def test_draft_validation_plan_default_model_is_not_retired(mcp_server):
     default_model = tool.inputSchema["properties"]["model"]["default"]
 
     assert default_model == "anthropic:claude-sonnet-5-5"
+
+
+@pytest.mark.asyncio
+async def test_validator_status_and_steps(mcp_server, temp_csv_file, tmp_path, monkeypatch):
+    """The step count and status of a validator are its own, and results are kept until needed."""
+    monkeypatch.setattr("pointblank.mcp.server.open_browser_conditionally", lambda *args: None)
+    monkeypatch.chdir(tmp_path)  # the HTML reports are saved in the working directory
+    async with Client(mcp_server) as client:
+
+        async def status(validator_id):
+            result = await client.call_tool("list_active_validators")
+            info = result.data["active_validators"][validator_id]
+            return info["validation_steps_count"], info["is_interrogated"]
+
+        async def add_step(validator_id):
+            params = {"columns": "age", "value": 30}
+            await client.call_tool(
+                "add_validation_step",
+                {
+                    "validator_id": validator_id,
+                    "validation_type": "col_vals_gt",
+                    "params": params,
+                },
+            )
+
+        loaded = await client.call_tool("load_dataframe", {"input_path": temp_csv_file})
+        created = await client.call_tool("create_validator", {"df_id": loaded.data.df_id})
+        validator_id = created.data.validator_id
+        assert await status(validator_id) == (0, False)
+        await client.call_tool("interrogate_validator", {"validator_id": validator_id})
+        assert await status(validator_id) == (0, True)
+
+        await add_step(validator_id)
+        assert await status(validator_id) == (1, False)
+
+        await client.call_tool("interrogate_validator", {"validator_id": validator_id})
+        assert await status(validator_id) == (1, True)
+
+        # The results are there, so getting the output of a step doesn't interrogate again
+        output = {"validator_id": validator_id, "output_path": str(tmp_path / "out.csv")}
+        with monkeypatch.context() as patched:
+            patched.delattr(pb.Validate, "interrogate")
+            await client.call_tool("get_validation_step_output", {**output, "step_index": 1})
+        assert len(pd.read_csv(tmp_path / "out.csv")) == 2
+
+        # A step that's added later doesn't have results yet
+        await add_step(validator_id)
+        assert await status(validator_id) == (2, False)
+        await client.call_tool("get_validation_step_output", {**output, "step_index": 2})
+        assert await status(validator_id) == (2, True)
