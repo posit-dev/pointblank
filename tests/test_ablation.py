@@ -3009,6 +3009,171 @@ def test_sklearn_evaluator_missing_values():
     assert "r2" in evaluate(categorical, seed=0)
 
 
+def _class_table(tbl_type, classes, dtype):
+    """A table with a feature `x` that determines the class `y`, and missing values at the end."""
+    x = [float(classes.index(v)) for v in classes] * 10 + [0.0]
+    y = classes * 10 + [None]
+    if tbl_type == "pandas":
+        # (pandas has no missing values in its `int64` and `uint64`)
+        n = len(x) - (dtype in ("int64", "uint64"))
+        return pd.DataFrame({"x": x[:n], "y": pd.Series(y[:n], dtype=dtype)})
+    tbl = pl.DataFrame({"x": x, "y": pl.Series(y, dtype=dtype, strict=False)})
+    return tbl.to_arrow() if tbl_type == "pyarrow" else tbl
+
+
+def _labels_seen(train, holdout, estimator, **kwargs):
+    """The classes a model is trained with, and the labels of the holdout rows it's scored with."""
+    seen = []
+
+    def score(model, X, y):
+        seen.append((getattr(model, "classes_", None), y))
+        return 0.0
+
+    evaluate = pb.ablation.sklearn_evaluator(
+        holdout, target="y", features=["x"], estimator=estimator, scoring=score, **kwargs
+    )
+    evaluate(train, seed=0)
+    return seen[0]
+
+
+@pytest.mark.parametrize("floats_in", ["train", "holdout"])
+@pytest.mark.parametrize(
+    "tbl_type, integer, floating",
+    [
+        ("pandas", "int64", "float64"),
+        ("pandas", "Int64", "float64"),
+        ("pandas", "UInt8", "float64"),
+        ("polars", pl.Int64, pl.Float64),
+        ("pyarrow", pl.Int64, pl.Float64),
+    ],
+)
+def test_sklearn_evaluator_integer_classes_held_as_floats(tbl_type, integer, floating, floats_in):
+    pytest.importorskip("sklearn")
+    from sklearn.tree import DecisionTreeClassifier
+
+    if tbl_type == "pyarrow":
+        pytest.importorskip("pyarrow")
+    integers = _class_table(tbl_type, [0, 1, 2], integer)
+    floats = _class_table(tbl_type, [0.0, 1.0, 2.0], floating)
+    train, holdout = (floats, integers) if floats_in == "train" else (integers, floats)
+
+    evaluate = pb.ablation.sklearn_evaluator(
+        holdout, target="y", task="classification", estimator=DecisionTreeClassifier()
+    )
+    assert evaluate(train, seed=0) == {"accuracy": 1.0}
+    classes, y = _labels_seen(train, holdout, DecisionTreeClassifier(), task="classification")
+    assert classes.tolist() == [0, 1, 2]
+    assert y.tolist() == [0, 1, 2] * 10
+
+
+@pytest.mark.parametrize("estimator", ["tree", "hist"])
+@pytest.mark.parametrize("floats_in", ["train", "holdout"])
+@pytest.mark.parametrize(
+    "integers, floats, accuracy",
+    [
+        ([0, 2**63], [0.0, 2.0**63], 1.0),
+        # (only one of the two classes is in both tables)
+        ([0, 1], [0.0, 2.0**63], 0.5),
+        ([0, 2**63], [0.0, 1.0], 0.5),
+    ],
+)
+def test_sklearn_evaluator_uint64_classes_held_as_floats(
+    integers, floats, accuracy, floats_in, estimator
+):
+    pytest.importorskip("sklearn")
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.tree import DecisionTreeClassifier
+
+    if estimator == "tree":
+        model = DecisionTreeClassifier()
+    else:
+        model = HistGradientBoostingClassifier(min_samples_leaf=1)
+    int_tbl = _class_table("pandas", integers, "uint64")
+    float_tbl = _class_table("pandas", floats, "float64")
+    train, holdout = (float_tbl, int_tbl) if floats_in == "train" else (int_tbl, float_tbl)
+
+    evaluate = pb.ablation.sklearn_evaluator(
+        holdout, target="y", task="classification", estimator=model
+    )
+    assert evaluate(train, seed=0) == {"accuracy": accuracy}
+    classes, y = _labels_seen(train, holdout, model, task="classification")
+    assert classes.dtype == y.dtype == "uint64"
+    assert classes.tolist() == (floats if floats_in == "train" else integers)
+
+
+@pytest.mark.parametrize(
+    "tbl_type, floats, dtype, integers",
+    [
+        # A fraction, infinity, and NaN
+        ("pandas", [0.0, 1.0, 1.5], "float64", [0, 1]),
+        ("pandas", [0.0, 1.0, float("inf")], "float64", [0, 1]),
+        ("polars", [0.0, 1.0, float("nan")], pl.Float64, [0, 1]),
+        ("pyarrow", [0.0, 1.0, float("nan")], pl.Float64, [0, 1]),
+        # Too large for an integer type, alone or with the integers of the other table
+        ("pandas", [0.0, 1.0, 2.0**64], "float64", [0, 1]),
+        ("pandas", [0.0, 1.0, 1e20], "float64", [0, 1]),
+        ("pandas", [0.0, 1.0, 2.0**63], "float64", [-1, 0]),
+    ],
+)
+def test_sklearn_evaluator_float_classes_are_not_partly_converted(
+    tbl_type, floats, dtype, integers
+):
+    pytest.importorskip("sklearn")
+    from sklearn.tree import DecisionTreeClassifier
+
+    if tbl_type == "pyarrow":
+        pytest.importorskip("pyarrow")
+    float_tbl = _class_table(tbl_type, floats, dtype)
+    int_tbl = _class_table(tbl_type, integers, "int64" if tbl_type == "pandas" else pl.Int64)
+    model = DecisionTreeClassifier()
+
+    classes, y = _labels_seen(float_tbl, int_tbl, model, task="classification")
+    assert classes.tolist() == sorted(str(v) for v in floats)
+    assert y.tolist() == integers * 10
+    classes, y = _labels_seen(int_tbl, float_tbl, model, task="classification")
+    assert classes.tolist() == integers
+    assert y.tolist() == [str(v) for v in floats] * 10
+
+
+def test_sklearn_evaluator_mixed_object_classes_stay_distinct():
+    pytest.importorskip("sklearn")
+    from sklearn.tree import DecisionTreeClassifier
+
+    # (as an integer, `1.0` would become the same class as the string "1")
+    train = pd.DataFrame({"x": [0, 1, 2] * 30, "y": pd.Series([0.0, 1.0, "1"] * 30, dtype=object)})
+    holdout = pd.DataFrame({"x": [0, 1] * 5, "y": [0, 1] * 5})
+    classes, y = _labels_seen(train, holdout, DecisionTreeClassifier(), task="classification")
+    assert len(classes) == 3
+    assert classes.tolist() == ["0.0", "1", "1.0"]
+    assert y.tolist() == [0, 1] * 5
+
+
+def test_sklearn_evaluator_integer_and_float_targets_task():
+    pytest.importorskip("sklearn")
+    from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+
+    integers = _class_table("pandas", [0, 1], "int64")
+    floats = _class_table("pandas", [0.0, 1.0], "float64")
+
+    # The type of the holdout target decides the task
+    make = pb.ablation.sklearn_evaluator
+    assert make(integers, target="y").task == "classification"
+    assert make(floats, target="y").task == "regression"
+    assert _labels_seen(floats, integers, DecisionTreeClassifier())[0].tolist() == [0, 1]
+
+    # The targets of a regression are floats
+    for train, holdout in [(floats, integers), (integers, floats)]:
+        evaluate = make(holdout, target="y", task="regression", estimator=DecisionTreeRegressor())
+        assert evaluate(train, seed=0) == {"r2": 1.0}
+        _, y = _labels_seen(train, holdout, DecisionTreeRegressor(), task="regression")
+        assert y.dtype == float
+
+    # A training table without any target fails when the model is trained, as for other types
+    empty = floats.assign(y=float("nan"))
+    with pytest.raises(ValueError, match="0 sample"):
+        make(integers, target="y")(empty, seed=0)
+
+
 def test_sklearn_evaluator_errors():
     pytest.importorskip("sklearn")
 
