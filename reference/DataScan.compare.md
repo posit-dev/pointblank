@@ -4,7 +4,7 @@ Compare this scan against a baseline and return the differences.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1256-L1378)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1256-L1379)
 
 ```python
 DataScan.compare(baseline)
@@ -42,10 +42,11 @@ Statistics show that something changed but not how much the distribution of valu
 For that, drift scores are computed for columns whose type hasn't changed:
 
 * numeric columns get the population stability index (`psi`), with the values divided into
-  ten bins at the baseline's deciles (at least ten values are needed on each side), and the
-  Kolmogorov--Smirnov statistic (`ks_statistic`, the largest gap between the two cumulative
-  distributions) with its p-value (`ks_p_value`). The p-value comes from SciPy if it's
-  installed and from an approximation otherwise
+  ten bins at the baseline's deciles (at least ten values are needed on each side, and
+  rarer values above one that takes up a whole bin, like the 1s of a flag that's mostly 0,
+  get a bin of their own), and the Kolmogorov--Smirnov statistic (`ks_statistic`, the largest
+  gap between the two cumulative distributions) with its p-value (`ks_p_value`). The p-value
+  comes from SciPy if it's installed and from an approximation otherwise
 * all other columns get a `psi` computed from how often each distinct value appears
 
 A common rule of thumb reads a PSI below 0.1 as little or no shift, from 0.1 to 0.25 as a

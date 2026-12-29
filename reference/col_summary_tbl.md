@@ -4,7 +4,7 @@ Generate a column-level summary table of a dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L2309-L2424)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L2319-L2434)
 
 ```python
 col_summary_tbl(
