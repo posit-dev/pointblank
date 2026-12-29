@@ -1,6 +1,9 @@
+import sys
+
 import polars as pl
 import pytest
 
+import pointblank as pb
 from pointblank.datascan import (
     DataScan,
     DataScanDiff,
@@ -36,18 +39,49 @@ def test_psi_numeric_major_shift():
     assert psi > 0.25
 
 
-def test_psi_numeric_values_outside_the_baseline_range():
-    base = [float(v) for v in range(100)]
+@pytest.mark.parametrize("scale", [1.0, 1e9])
+def test_psi_numeric_values_outside_the_baseline_range(scale):
+    base = [v * scale for v in range(100)]
     # The highest tenth of the values moves below the range, or the lowest tenth moves above it
-    below = _compute_psi_numeric(base, base[:90] + [-5.0] * 10)
-    above = _compute_psi_numeric(base, base[10:] + [200.0] * 10)
+    below = _compute_psi_numeric(base, base[:90] + [-5.0 * scale] * 10)
+    above = _compute_psi_numeric(base, base[10:] + [200.0 * scale] * 10)
     assert below is not None
     assert below > 0.25
     assert above == pytest.approx(below)
 
 
+@pytest.mark.parametrize(
+    "low, high",
+    [
+        (1.0, 2.0),
+        (1_000_000.0, 2_000_000.0),
+        (-20e9, -10e9),
+        (0.0, sys.float_info.max),
+    ],
+)
+def test_psi_numeric_two_values_at_any_scale(low, high):
+    # From 2**20, adding 1e-10 to a float doesn't change it, so the maximum needs its own bin
+    psi = _compute_psi_numeric([low] * 80 + [high] * 20, [low] * 20 + [high] * 80)
+    assert psi == pytest.approx(1.663553)
+
+
+@pytest.mark.parametrize("scale", [1.0, 1_000_000.0])
+def test_psi_numeric_three_values_at_any_scale(scale):
+    # Only the two highest values change, so the PSI is 0 if they share a bin
+    low, mid, high = scale, 2 * scale, 3 * scale
+    base = [low] * 34 + [mid] * 33 + [high] * 33
+    cur = [low] * 34 + [mid] * 3 + [high] * 63
+    assert _compute_psi_numeric(base, cur) == pytest.approx(0.913357)
+
+
+@pytest.mark.parametrize("value", [5.0, 5e9, -5e9])
+def test_psi_numeric_constant(value):
+    assert _compute_psi_numeric([value] * 20, [value] * 20) is None
+
+
 def test_psi_numeric_too_few_values():
     assert _compute_psi_numeric([1.0, 2.0], [3.0, 4.0]) is None
+    assert _compute_psi_numeric([1e9], [2e9]) is None
 
 
 def test_psi_numeric_empty():
@@ -122,6 +156,21 @@ def test_drift_scores_numeric_column():
     assert "ks_statistic" in x_diff.drift_scores
     assert "ks_p_value" in x_diff.drift_scores
     assert x_diff.drift_scores["psi"] > 0.0
+
+
+def test_drift_of_large_values():
+    base = pl.DataFrame({"x": [1_000_000] * 80 + [2_000_000] * 20})
+    cur = pl.DataFrame({"x": [1_000_000] * 20 + [2_000_000] * 80})
+
+    diff = DataScan(data=cur).compare(DataScan(data=base))
+    assert diff.column_diffs[0].drift_scores["psi"] == pytest.approx(1.663553)
+
+    splits = pb.check_splits(train=base, test=cur, drift_columns="x")
+    synthetic = pb.check_synthetic(cur, base, fidelity_columns="x")
+    for row in (splits.drift[0], synthetic.fidelity[0]):
+        assert row["kind"] == "numeric"
+        assert row["psi"] == pytest.approx(1.663553)
+        assert row["level"] == "major"
 
 
 def test_drift_scores_categorical_column():

@@ -464,6 +464,24 @@ def _arrow_decimal_values(tbl: Frame, column: str, values: list[Any]) -> Any:
     return pd.array(array, dtype=pd.ArrowDtype(arrow_type))
 
 
+def _as_float(column: str, tbl: Frame | None) -> nw.Expr:
+    """
+    Get a numeric column as `Float64`, with each decimal as the float that's written the same.
+
+    PyArrow multiplies the digits of a decimal by a power of 10, so it converts `0.35` to
+    `0.35000000000000003` (`35 * 0.01`), which isn't equal to the float `0.35`. Reading the
+    decimal's text gives the nearest float, as the other backends do.
+    """
+    expr = nw.col(column)
+    if (
+        tbl is not None
+        and (tbl.implementation.is_pyarrow() or tbl.implementation.is_pandas())
+        and tbl.collect_schema()[column].is_decimal()
+    ):
+        expr = expr.cast(nw.String)
+    return expr.cast(nw.Float64)
+
+
 def _is_in(
     column: str, values: Collection[Any], dtype: DType | None, tbl: Frame | None = None
 ) -> nw.Expr:
@@ -537,7 +555,7 @@ def _is_in(
     if dtype.is_decimal() and any(_is_float_value(v) for v in non_null):
         # A `Decimal` column checked against float values is compared as `Float64`
         float_values = [None if v is None else float(v) for v in values]
-        return nw.col(column).cast(nw.Float64).is_in(float_values)
+        return _as_float(column, tbl).is_in(float_values)
 
     # Integer values against integer data, and integer or `Decimal` values against `Decimal` data,
     # are accepted as is

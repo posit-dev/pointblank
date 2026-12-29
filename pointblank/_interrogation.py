@@ -34,6 +34,7 @@ from pointblank._spec_utils import (
 )
 from pointblank._typing import AbsoluteBounds
 from pointblank._utils import (
+    _as_float,
     _column_test_prep,
     _convert_to_narwhals,
     _get_tbl_type,
@@ -202,6 +203,58 @@ def _with_decimals_as_floats(nw_tbl: Any, column: str, other: str) -> Any:
     return nw_tbl
 
 
+def _with_dates_as_datetimes(nw_tbl: Any, column: str, other: str) -> Any:
+    """
+    Convert a pandas column of dates to datetimes (at midnight) if it's compared with a datetime
+    column, as the other backends do.
+
+    Depending on its version, pandas can't compare the two if either is in PyArrow (or if a `date`
+    object is out of the range of nanoseconds). It then treats every pair as different for `==` and
+    `!=`, and raises an error for the others. The table is returned as is for any other columns.
+    """
+    native = nw_tbl.to_native()
+    if not is_pandas_dataframe(native):
+        return nw_tbl
+
+    schema = nw_tbl.collect_schema()
+    for dates, datetimes in ((column, other), (other, column)):
+        dtype = schema.get(datetimes)
+        if not isinstance(dtype, nw.Datetime) or dtype.time_zone is not None:
+            continue
+        if dates not in schema or not _is_pandas_date_column(native[dates]):
+            continue
+
+        import pandas as pd
+
+        values = native[dates].astype(
+            "datetime64[us]" if native[dates].dtype == object else "timestamp[us][pyarrow]"
+        )
+        # (pandas 2 can't compare its own datetimes with those of PyArrow)
+        is_arrow = isinstance(native[datetimes].dtype, pd.ArrowDtype)
+        converted = native.copy(deep=False)
+        converted[dates] = values.astype("timestamp[us][pyarrow]" if is_arrow else "datetime64[us]")
+        return nw.from_native(converted)
+
+    return nw_tbl
+
+
+def _is_pandas_date_column(series: Any) -> bool:
+    """Check whether a pandas Series has dates without a time (in PyArrow, or as `date` objects)."""
+    import pandas as pd
+
+    if isinstance(series.dtype, pd.ArrowDtype):
+        import pyarrow as pa
+
+        return pa.types.is_date(series.dtype.pyarrow_dtype)
+    if series.dtype != object:
+        return False
+    values = series.dropna()
+    return len(values) > 0 and all(
+        isinstance(value, datetime.date) and not isinstance(value, datetime.datetime)
+        for value in values
+    )
+
+
 def _arrow_floats(integers: nw.Series[Any]) -> nw.Series[Any]:
     """Convert a PyArrow or pandas column of integers to Arrow floats, rounding to the nearest."""
     import pyarrow as pa
@@ -222,23 +275,37 @@ def _arrow_comparison_sides(
     nw_tbl: Any, column: str, compare: Any, compare_val: Any
 ) -> tuple[Any, Any]:
     """
-    Get the two sides of a comparison, with Arrow integers as floats if the other side is a float.
+    Get the two sides of a comparison, with Arrow integers and decimals as floats if the other side
+    is a float.
 
-    PyArrow raises an `ArrowInvalid` error rather than round an integer that a float can't hold
-    exactly (e.g., `2**53 + 1`). So does pandas for two columns if either is backed by PyArrow, but
-    not for a column and a value. Any other pair is returned as is, which keeps comparisons between
-    integers exact.
+    PyArrow converts a decimal to a float with a rounding error (see `_as_float()`). It also raises
+    an `ArrowInvalid` error rather than round an integer that a float can't hold exactly (e.g.,
+    `2**53 + 1`), as does pandas for two columns if either is backed by PyArrow, but not for an
+    integer column and a value. Any other pair is returned as is, which keeps comparisons between
+    integers or decimals exact.
     """
     sides = nw.col(column), compare_val
     is_pyarrow = nw_tbl.implementation.is_pyarrow()
     is_column = isinstance(compare, Column)
-    if not is_pyarrow and not (is_column and nw_tbl.implementation.is_pandas()):
+    if not is_pyarrow and not nw_tbl.implementation.is_pandas():
         return sides
 
     schema = nw_tbl.collect_schema()
     names = [column, cast(Any, compare).name] if is_column else [column]
     if not all(name in schema for name in names):
         return sides  # (the error for a missing column is clearer)
+    is_decimal = [schema[name].is_decimal() for name in names]
+    if any(is_decimal):
+        if not is_column:
+            is_float_value = isinstance(compare_val, numbers.Real) and not isinstance(
+                compare_val, numbers.Integral
+            )
+            return (_as_float(column, nw_tbl), compare_val) if is_float_value else sides
+        if any(schema[name].is_float() for name in names):
+            return _as_float(names[0], nw_tbl), _as_float(names[1], nw_tbl)
+        return sides
+    if not is_pyarrow and not is_column:
+        return sides
     is_integer = [schema[name].is_integer() for name in names]
     is_float = [schema[name].is_float() for name in names]
 
@@ -279,6 +346,9 @@ def _comparison_sides(nw_tbl: Any, column: str, compare: Any, compare_val: Any) 
         float_tbl = _with_decimals_as_floats(eval_tbl, column, other)
         if float_tbl is not eval_tbl:
             return float_tbl[column], float_tbl[other]
+        datetime_tbl = _with_dates_as_datetimes(eval_tbl, column, other)
+        if datetime_tbl is not eval_tbl:
+            return datetime_tbl[column], datetime_tbl[other]
     return _arrow_comparison_sides(eval_tbl, column, compare, compare_val)
 
 
@@ -2253,8 +2323,13 @@ def interrogate_in_table(
     }
     tbl_keys = nw_tbl.select(columns)
     if key_casts:
-        tbl_keys = tbl_keys.with_columns(nw.col(c).cast(d) for c, d in key_casts.items())
-        ref_keys = ref_keys.with_columns(nw.col(c).cast(d) for c, d in key_casts.items())
+        tbl_keys, ref_keys = (
+            keys.with_columns(
+                _as_float(c, keys) if d == nw.Float64 else nw.col(c).cast(d)
+                for c, d in key_casts.items()
+            )
+            for keys in (tbl_keys, ref_keys)
+        )
 
     joined = tbl_keys.join(ref_keys, on=columns, how="left")
 
@@ -3069,9 +3144,11 @@ def interrogate_missing_only_coded(
         # Exclude Null and NaN from range checks (`NaN >= min_val` is `True` on Polars and DuckDB)
         range_expr = ~_safe_is_nan_or_null_expr(tbl, nw.col(column), column)
         if min_val is not None:
-            range_expr = range_expr & (nw.col(column) >= min_val)
+            values, min_val = _arrow_comparison_sides(nw_tbl, column, min_val, min_val)
+            range_expr = range_expr & (values >= min_val)
         if max_val is not None:
-            range_expr = range_expr & (nw.col(column) <= max_val)
+            values, max_val = _arrow_comparison_sides(nw_tbl, column, max_val, max_val)
+            range_expr = range_expr & (values <= max_val)
         _or(range_expr.fill_null(False))
 
     if good is None:
@@ -3366,6 +3443,7 @@ def _interrogate_comparison_base(
     eval_tbl = _with_pandas_object_columns_converted(nw_tbl, compared_columns)
     if isinstance(compare, Column):
         eval_tbl = _with_decimals_as_floats(eval_tbl, *compared_columns)
+        eval_tbl = _with_dates_as_datetimes(eval_tbl, *compared_columns)
 
     # Create the comparison expression based on the operator
     column_expr, compare_expr = _arrow_comparison_sides(eval_tbl, column, compare, compare_expr)
