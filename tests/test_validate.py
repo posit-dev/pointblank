@@ -3374,6 +3374,27 @@ def test_comparison_decimal_and_float_columns_same_as_polars() -> None:
     assert n_passed[0] == n_passed[1] == {1: 1, 2: 3, 3: 1, 4: 1}
 
 
+@pytest.mark.parametrize("dtype", ["int64", "Int64"])
+def test_comparison_integer_and_pandas_decimal_column_with_missing(dtype) -> None:
+    # pandas can't order integers and an `object` column that has a missing value
+    prices = [Decimal("1.50"), Decimal("2.00"), Decimal("2.50"), None]
+    tbl = pd.DataFrame({"qty": pd.array([1, 2, 3, 4], dtype=dtype), "price": prices})
+
+    validation = (
+        Validate(tbl)
+        .col_vals_lt("qty", col("price"))
+        .col_vals_ge("qty", col("price"), na_pass=True)
+        .col_vals_le("price", col("qty"))
+        .col_vals_ne("qty", col("price"))
+        .col_vals_between("qty", col("price"), 3)
+        .col_vals_outside("qty", 0, col("price"))
+        .interrogate()
+    )
+
+    assert validation.n_passed(scalar=False) == {1: 1, 2: 3, 3: 2, 4: 2, 5: 2, 6: 1}
+    assert validation.get_data_extracts(i=1, frame=True)["qty"].dtype == dtype
+
+
 @pytest.mark.parametrize("missing", [None, pd.NA, float("nan"), np.float32("nan"), Decimal("NaN")])
 @pytest.mark.parametrize("dtype", ["float64", "Float64", "object"])
 @pytest.mark.parametrize("column, other", [("net", "gross"), ("gross", "net")])
