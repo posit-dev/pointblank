@@ -46,3 +46,14 @@ def test_wide_decimal256_preview():
 
     html = pb.preview(tbl).as_raw_html()
     assert "1.1" in html
+
+
+def test_decimal256_with_a_scale_past_38_digits():
+    # (an empty table casts to any `decimal128`, but Polars can't read a scale past 38 digits)
+    tbl = pa.table({"x": pa.array([], type=pa.decimal256(76, 50))})
+    assert pb.preview(tbl).as_raw_html()
+
+    tbl = pa.table({"x": pa.array([Decimal("1.5")], type=pa.decimal256(76, 50))})
+    validation = pb.Validate(tbl).col_vals_gt("x", 1).interrogate()
+    assert validation.all_passed()
+    assert validation.get_step_report(i=1).as_raw_html()
