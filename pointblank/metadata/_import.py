@@ -357,9 +357,10 @@ def import_metadata(
         raise a `TypeError`.
     format
         The format of the file. If `None` (the default), the format is detected from the file: by
-        extension for `.sav`, `.zsav`, `.dta` and `.xpt` files, and by content for `.json` files
-        (Frictionless or CSVW) and `.xml` files (Define-XML or Controlled Terminology). Other
-        extensions need an explicit format. See the *Supported Formats* section for the values.
+        extension for `.sav`, `.zsav`, `.dta`, `.xpt` and `.sas7bdat` files, and by content for
+        `.json` files (Frictionless or CSVW) and `.xml` files (Define-XML or Controlled
+        Terminology). Other extensions need an explicit format. See the *Supported Formats* section
+        for the values.
     **kwargs
         Options for the reader of the chosen format. The Define-XML reader takes `dataset=` (such
         as `"DM"`) to return only that dataset as a `MetadataImport`. The Controlled Terminology
@@ -394,7 +395,7 @@ def import_metadata(
     | `"cdisc_ct"` | CDISC Controlled Terminology in ODM-XML (`.xml`) | `lxml` |
     | `"spss"` (or `"sav"`) | SPSS data file (`.sav`, `.zsav`) | `pyreadstat` |
     | `"stata"` (or `"dta"`) | Stata data file (`.dta`) | `pyreadstat` |
-    | `"xpt"` (or `"sas"`) | SAS Transport file (`.xpt`) | `pyreadstat` |
+    | `"xpt"` (or `"sas"`) | SAS Transport file (`.xpt`) or SAS dataset (`.sas7bdat`) | `pyreadstat` |
     | `"cdisc_sdtm"` | A built-in SDTM domain template | |
     | `"cdisc_adam"` | A built-in ADaM dataset template | |
 

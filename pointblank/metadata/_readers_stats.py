@@ -284,26 +284,28 @@ def _read_spss_metadata(path: Path, **kwargs: Any) -> MetadataImport:
 
 
 def _read_xpt_metadata(path: Path, **kwargs: Any) -> MetadataImport:
-    """Read metadata from a SAS Transport (`.xpt`) file.
+    """Read metadata from a SAS Transport (`.xpt`) file or a SAS dataset (`.sas7bdat`).
 
     Extracts variable names, labels, types, lengths, and formats.
 
     Parameters
     ----------
     path
-        Path to the `.xpt` file.
+        Path to the `.xpt` or `.sas7bdat` file.
     **kwargs
         Additional options (currently unused).
 
     Returns
     -------
     MetadataImport
-        Structured metadata from the SAS Transport file.
+        Structured metadata from the SAS file.
     """
     pyreadstat = _ensure_pyreadstat()
 
     # Read metadata only
-    _, meta = pyreadstat.read_xport(str(path), metadataonly=True)
+    is_dataset = path.suffix.lower() == ".sas7bdat"
+    read = pyreadstat.read_sas7bdat if is_dataset else pyreadstat.read_xport
+    _, meta = read(str(path), metadataonly=True)
 
     variables: list[VariableMetadata] = []
 
@@ -340,7 +342,7 @@ def _read_xpt_metadata(path: Path, **kwargs: Any) -> MetadataImport:
         )
 
     return MetadataImport(
-        source_format="xpt",
+        source_format="sas" if is_dataset else "xpt",
         source_path=str(path),
         dataset_name=getattr(meta, "table_name", None) or path.stem.upper(),
         dataset_label=getattr(meta, "file_label", None) or None,
