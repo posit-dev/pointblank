@@ -1857,6 +1857,33 @@ def test_ablation_run_in_processes(tbl_type):
     assert make().run(max_workers=2, executor="process").to_dict() == make().run().to_dict()
 
 
+def test_yaml_ablation_with_namespaces_run_in_processes():
+    config = """
+tbl:
+  python: ablation_tests._TBL
+steps:
+- col_vals_ge:
+    columns: x
+    value: 0
+ablation:
+  repeats: 3
+  evaluate:
+    python: ablation_tests._evaluate
+  holdout:
+    python: ablation_tests._HOLDOUT
+  strategies:
+  - drop_each
+"""
+
+    def make():
+        namespaces = {"ablation_tests": __name__}
+        return pb.yaml_ablation(config, namespaces=namespaces, allow_python=True)
+
+    sequential = make().run().to_dict()
+    assert sequential["holdout"]["n_rows"] == 20
+    assert make().run(max_workers=2, executor="process").to_dict() == sequential
+
+
 def test_ablation_run_argument_errors(tmp_path):
     ablation = pb.Ablation(_validation(_TBL), evaluate=_evaluate, repeats=3).drop_each()
     for max_workers in (0, -1, 1.5, "2"):
