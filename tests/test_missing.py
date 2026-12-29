@@ -500,6 +500,26 @@ def test_to_code_keeps_offset_and_fold_of_codes(value):
     assert repr(reloaded) == repr(value)
 
 
+def test_to_code_groups_the_imports_of_codes():
+    reasons = {
+        pd.Timestamp("2024-01-01", tz="UTC"): "a",
+        np.datetime64("2024-01-01"): "b",
+        Decimal("1.5"): "c",
+        datetime.date(2024, 1, 1): "d",
+    }
+    tbl = pd.DataFrame({"x": [1]})
+    code = (
+        pb.Validate(tbl).col_vals_gt(columns="x", value=0, missing=MissingSpec(reasons)).to_code()
+    )
+
+    # The standard-library imports come first, then NumPy and pandas with `pointblank`
+    assert code.startswith(
+        "import datetime\nfrom decimal import Decimal\n\n"
+        "import numpy as np\nimport pandas as pd\nimport pointblank as pb\n"
+    )
+    assert 'pd.Timestamp("2024-01-01 00:00:00", tz="UTC"): ' in code
+
+
 def test_code_of_plain_codes_is_unchanged():
     # `True` and `1` (or `1.0`) are equal but match different columns, so they keep their types
     for reasons in ({True: "r", False: "s"}, {1: "r", 0: "s"}, {1.0: "r"}, {"it's": "r", '"': "s"}):
