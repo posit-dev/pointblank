@@ -1254,6 +1254,38 @@ def test_schema_generate_decimal_table_columns_as_floats(backend):
     assert out.schema == {"a": pl.Float64}
 
 
+@pytest.mark.parametrize(
+    ("dtype_str", "bound", "scale"),
+    [
+        ("Decimal(precision=5, scale=2)", 999.99, 2),
+        ("decimal128(10, 2)[pyarrow]", 99999999.99, 2),
+        ("!decimal(4, 0)", 9999, 0),
+        ("NUMERIC(6)", 999999, 0),
+        ("decimal128(3, 5)", 0.00999, 5),
+        ("decimal128(3, -2)", 99900, 0),
+        ("decimal(38, 10)", 1e10, 10),
+    ],
+)
+def test_schema_generate_decimal_values_fit_the_precision_and_scale(dtype_str, bound, scale):
+    from pointblank import Schema, generate_dataset
+
+    values = generate_dataset(Schema(columns=[("a", dtype_str)]), n=200, seed=23)["a"].to_list()
+
+    assert all(-bound <= value <= bound for value in values)
+    assert all(round(value, scale) == value for value in values)
+    # (the values aren't all near zero)
+    assert max(abs(value) for value in values) > bound / 2
+
+
+@pytest.mark.parametrize("dtype_str", ["decimal", "Decimal(precision=None, scale=0)"])
+def test_schema_generate_decimal_without_a_precision_is_unbounded(dtype_str):
+    from pointblank import Schema, generate_dataset
+
+    values = generate_dataset(Schema(columns=[("a", dtype_str)]), n=200, seed=23)["a"].to_list()
+
+    assert max(abs(value) for value in values) > 1e6
+
+
 class TestGenerateDatasetFunction:
     """Tests for the generate_dataset() convenience function."""
 
