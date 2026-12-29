@@ -1900,6 +1900,61 @@ def test_anomaly_of_sd_with_non_finite_value(backend: str, last: float, eval_err
     assert steps[1].all_passed is True
 
 
+def _sqlite_table(values: list, dtype=pl.Float64):
+    import ibis
+
+    df = pl.DataFrame({"x": pl.Series(values, dtype=dtype)})
+    return ibis.sqlite.connect().create_table("t", df.to_arrow())
+
+
+@pytest.mark.parametrize(
+    ("values", "dtype", "sd"),
+    [
+        # (`None` is for a standard deviation that's missing)
+        pytest.param([1.0], pl.Float64, None, id="one-value"),
+        pytest.param([None, 1.0], pl.Float64, None, id="one-value-and-null"),
+        pytest.param([1], pl.Int64, None, id="one-integer"),
+        pytest.param([None, None], pl.Float64, None, id="all-null"),
+        pytest.param([], pl.Float64, None, id="empty"),
+        pytest.param([1.0, 2.0], pl.Float64, 2**-0.5, id="two-values"),
+        pytest.param([1.0, 1.0], pl.Float64, 0, id="equal-values"),
+    ],
+)
+def test_sd_of_sqlite_column(values: list, dtype, sd):
+    v = Validate(_sqlite_table(values, dtype)).col_sd_lt("x", 1).col_exists("x").interrogate()
+    step, next_step = v.validation_info
+
+    if sd is None:
+        assert step.eval_error is True
+        assert "fewer than two non-missing values" in step.notes["eval_error"]["text"]
+    else:
+        assert step.eval_error is None
+        assert step.all_passed is True
+        assert step.val_info["actual"] == pytest.approx(sd)
+    assert next_step.all_passed is True
+
+
+def test_anomaly_of_sd_with_single_sqlite_value():
+    from pointblank import MultiValidate, anomaly
+
+    def interrogate(tbl, value, history=None):
+        return (
+            Validate(tbl, tbl_name="t", history=history)
+            .col_sd_eq("x", value)
+            .col_exists("x")
+            .interrogate()
+        )
+
+    history = MultiValidate(
+        *[interrogate(_float_table("polars", x=[1.0, x]), value=0) for x in [2, 2.1, 1.9, 2.2, 1.8]]
+    )
+    steps = interrogate(_sqlite_table([1.0]), value=anomaly(), history=history).validation_info
+
+    assert [step.eval_error for step in steps] == [True, None]
+    assert "fewer than two non-missing values" in steps[0].notes["eval_error"]["text"]
+    assert steps[1].all_passed is True
+
+
 @pytest.mark.parametrize("backend", ["polars", "pandas", "pandas-object", "duckdb"])
 def test_sum_of_all_missing_column_is_zero(backend: str):
     v = Validate(_missing_aggregate_table(backend)).col_sum_eq("empty", 0).interrogate()
@@ -2014,15 +2069,15 @@ def _boolean_table(backend: str, values: list):
     ],
 )
 def test_aggregates_of_boolean_columns(backend: str, values: list, total, average, sd):
-    v = Validate(_boolean_table(backend, values)).col_sum_eq("b", total).col_avg_gt("b", 0)
-    expected = [total, average]
-    # Ibis raises an error for the standard deviation of a single value in SQLite
-    if not (backend == "ibis-sqlite" and len(values) == 1):
-        v = v.col_sd_le("b", 0.6)
-        expected.append(sd)
-    v = v.interrogate()
+    v = (
+        Validate(_boolean_table(backend, values))
+        .col_sum_eq("b", total)
+        .col_avg_gt("b", 0)
+        .col_sd_le("b", 0.6)
+        .interrogate()
+    )
 
-    for step, value in zip(v.validation_info, expected):
+    for step, value in zip(v.validation_info, [total, average, sd]):
         if value is None:
             assert step.eval_error is True
             assert "is missing" in step.notes["eval_error"]["text"]

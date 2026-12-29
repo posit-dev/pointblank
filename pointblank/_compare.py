@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import functools
 import json
 import math
 import numbers
@@ -318,6 +319,8 @@ class _ColumnSpec:
     normalize: tuple[tuple[str, Any], ...] = ()
     # Whether the backend has NaN checks (SQLite has none, and has no NaN values either)
     nan: bool = True
+    # Whether a pandas object column of dates is compared by time (see `_with_pandas_date_checks()`)
+    object_dates: bool = False
 
 
 def compare(
@@ -651,6 +654,12 @@ def _compare(
 
     source = _process_data(source, lazy=True)
     target = _process_data(target, lazy=True)
+
+    from pointblank._utils import _arrow_string_views_as_strings
+
+    source = _arrow_string_views_as_strings(source)
+    target = _arrow_string_views_as_strings(target)
+    source, target = _arrow_decimal256_tables(source, target, column_map)
 
     src, tgt = _align_backends(nw.from_native(source), nw.from_native(target))
 
@@ -1078,9 +1087,26 @@ class Comparison:
                 raise ValueError(
                     f"Column {col!r} given in `tolerance=`/`normalize=` isn't in the source."
                 )
+
+        @functools.cache
+        def date_kind(name: str, in_target: bool = False) -> str:
+            return _date_kind(tgt if in_target else src, name)
+
+        def has_object_dates(col: str) -> bool:
+            # Can the pair be compared by time, with a pandas `object` column of dates in it?
+            if tgt_name(col) not in tgt_schema:
+                return False
+            kinds = {date_kind(col), date_kind(tgt_name(col), in_target=True)}
+            return "object dates" in kinds and "other" not in kinds
+
         for col, (atol, _) in tol_by_col.items():
             if col != "*":
-                _check_column_tolerance(col, atol, src_schema[col], is_key=col in keys)
+                dtype = src_schema[col]
+                if isinstance(atol, datetime.timedelta) and (
+                    date_kind(col) == "object dates" or has_object_dates(col)
+                ):
+                    dtype = nw.Date()
+                _check_column_tolerance(col, atol, dtype, is_key=col in keys)
 
         # (SQLite can't check for NaN, and has no NaN values to check for)
         nan = _has_nan_checks(src) and _has_nan_checks(tgt)
@@ -1090,14 +1116,13 @@ class Comparison:
             if col in keys or tgt_name(col) not in tgt_schema:
                 continue
             s_dtype, t_dtype = src_schema[col], tgt_schema[tgt_name(col)]
-            if col in tol_by_col:
-                atol, rtol = tol_by_col[col]
-            else:
+            atol, rtol = tol_by_col.get(col, tol_by_col.get("*", (None, None)))
+            object_dates = isinstance(atol, datetime.timedelta) and has_object_dates(col)
+            if col not in tol_by_col:
                 # A table-wide tolerance applies to the columns it fits: a number to numeric
                 # columns, and a duration to date and time columns
-                atol, rtol = tol_by_col.get("*", (None, None))
                 if isinstance(atol, datetime.timedelta):
-                    fits = _is_temporal(s_dtype) and _is_temporal(t_dtype)
+                    fits = object_dates or (_is_temporal(s_dtype) and _is_temporal(t_dtype))
                 else:
                     fits = _is_numeric(s_dtype)
                 if not fits:
@@ -1112,6 +1137,7 @@ class Comparison:
                     rtol=rtol,
                     normalize=tuple(norm_by_col.get(col, ())),
                     nan=nan,
+                    object_dates=object_dates,
                 )
             )
         self._specs = specs
@@ -1223,7 +1249,7 @@ class Comparison:
                 {}, specs, n_null_src, n_null_tgt, n_dup_units, n_dup_src_rows, n_dup_tgt_rows
             )
             return self
-        joined, time_checks = _with_duckdb_time_checks(joined, specs)
+        joined, time_checks = _with_time_checks(joined, specs)
         flag_exprs = {
             _flag_name(i): _differs_expr(
                 spec,
@@ -1923,7 +1949,7 @@ class Comparison:
             src_f = src_f.filter(nw.col(k).is_in(values))
             tgt_f = tgt_f.filter(nw.col(tk).is_in(values))
         pairs = _join_frames(src_f, tgt_f, self._join_keys, self._tgt_keys, how="inner")
-        pairs, time_checks = _with_duckdb_time_checks(pairs, self._specs)
+        pairs, time_checks = _with_time_checks(pairs, self._specs)
         flags = {
             _flag_name(i): _differs_expr(
                 spec,
@@ -3095,6 +3121,48 @@ def _jsonable(value: Any) -> Any:
     return str(value)
 
 
+def _arrow_decimal256_tables(source: Any, target: Any, column_map: dict[str, str]) -> list[Any]:
+    """
+    The source and target with the `decimal256` columns of PyArrow tables as `decimal128`, or as
+    text if a value needs more than 38 digits (see `_arrow_decimal256_as_decimal128()`).
+
+    If a column is text in one of two PyArrow tables, the matching decimal column of the other
+    one is text as well, so that a large value in just one table isn't a change of type.
+    """
+    from narwhals.dependencies import is_pyarrow_table
+
+    from pointblank._utils import _arrow_decimal256_as_decimal128
+
+    tables = [source, target]
+    if not any(is_pyarrow_table(table) for table in tables):
+        return tables
+    import pyarrow as pa
+
+    def text_columns(before: Any, after: Any) -> set[str]:
+        return {
+            old.name
+            for old, new in zip(before.schema, after.schema)
+            if pa.types.is_decimal256(old.type) and pa.types.is_string(new.type)
+        }
+
+    def as_text(table: Any, names: set[str]) -> Any:
+        for i, decimal in enumerate(table.schema):
+            if decimal.name in names and pa.types.is_decimal(decimal.type):
+                text = table.column(i).cast(pa.string())
+                table = table.set_column(i, decimal.with_type(pa.string()), text)
+        return table
+
+    cast = [_arrow_decimal256_as_decimal128(t) if is_pyarrow_table(t) else t for t in tables]
+    if not all(is_pyarrow_table(table) for table in tables):
+        return cast
+    source_text, target_text = text_columns(source, cast[0]), text_columns(target, cast[1])
+    to_target = {name: column_map.get(name, name) for name in source.column_names}
+    return [
+        as_text(cast[0], {name for name, other in to_target.items() if other in target_text}),
+        as_text(cast[1], {to_target[name] for name in source_text}),
+    ]
+
+
 def _align_backends(src: Any, tgt: Any) -> tuple[Any, Any]:
     """
     Bring two narwhals frames onto a common backend so they can be joined.
@@ -3103,26 +3171,18 @@ def _align_backends(src: Any, tgt: Any) -> tuple[Any, Any]:
     the comparison is pushed down. A Polars DataFrame paired with a Polars LazyFrame is made lazy.
     Otherwise both frames are converted to Polars if available (DataFrames if both inputs are
     in-memory, else LazyFrames), or to Pandas. So are two PyArrow tables with a column that
-    PyArrow can't join or compare (e.g., a nested column or one of the null type).
+    PyArrow can't join (a nested one or one of the null type).
     """
     s_impl = src.implementation
     t_impl = tgt.implementation
     s_lazy = isinstance(src, nw.LazyFrame)
     t_lazy = isinstance(tgt, nw.LazyFrame)
 
-    unjoinable = False
-    if s_impl == t_impl and s_impl.is_pyarrow():
-        import pyarrow as pa
-
-        # Older Narwhals reports decimal256 as Decimal. Arrow itself can't compare
-        # decimals with a negative scale, so those need the same fallback as Unknown.
-        unjoinable = any(
-            dtype.is_nested()
-            or dtype == nw.Unknown
-            or (pa.types.is_decimal256(field.type) and field.type.scale < 0)
-            for frame in (src, tgt)
-            for dtype, field in zip(frame.collect_schema().values(), frame.to_native().schema)
-        )
+    unjoinable = s_impl.is_pyarrow() and any(
+        dtype.is_nested() or dtype == nw.Unknown
+        for frame in (src, tgt)
+        for dtype in frame.collect_schema().values()
+    )
 
     if s_impl == t_impl and not unjoinable and _same_connection(src, tgt):
         if s_lazy != t_lazy:
@@ -3155,17 +3215,16 @@ def _same_connection(src: Any, tgt: Any) -> bool:
 def _to_polars_lazy(frame: Any) -> Any:
     import polars as pl
 
-    from pointblank._utils import _arrow_without_extension_types
-
     if frame.implementation == nw.Implementation.POLARS:
         return frame.lazy()
     eager = _collect(frame)
     native = eager.to_native()
     if eager.implementation == nw.Implementation.PANDAS:
         return nw.from_native(pl.from_pandas(native)).lazy()
-    table = _arrow_without_extension_types(eager.to_arrow())
+    from pointblank._utils import _arrow_without_extension_types
+
     # pyrefly: ignore[no-matching-overload]  # `pl.from_arrow` is typed as a DataFrame or a Series; a table gives a DataFrame
-    return nw.from_native(pl.from_arrow(table)).lazy()
+    return nw.from_native(pl.from_arrow(_arrow_without_extension_types(eager.to_arrow()))).lazy()
 
 
 def _to_pandas(frame: Any) -> Any:  # pragma: no cover
@@ -3494,6 +3553,113 @@ def _normalized(expr: Any, ops: tuple[tuple[str, Any], ...], dtype: Any) -> Any:
     return expr
 
 
+def _date_kind(frame: Any, name: str) -> str:
+    """
+    What a pandas column holds: "times" for a date type or a datetime type without a time zone,
+    "object dates" for an `object` column with only `datetime.date` values (and maybe nulls),
+    "nulls" for an `object` column without values, and "other" for the rest (and other backends).
+    """
+    if frame.implementation != nw.Implementation.PANDAS:
+        return "other"
+    import numpy as np
+    import pandas as pd
+
+    column = frame.to_native()[name]
+    if isinstance(column.dtype, pd.ArrowDtype):
+        # (Narwhals has no type for an Arrow `date64`)
+        import pyarrow as pa
+
+        kind = column.dtype.pyarrow_dtype
+        naive = pa.types.is_timestamp(kind) and kind.tz is None
+        return "times" if naive or pa.types.is_date(kind) else "other"
+    if column.dtype != object:
+        naive = isinstance(column.dtype, np.dtype) and column.dtype.kind == "M"
+        return "times" if naive else "other"
+    values = column.dropna()
+    if len(values) == 0:
+        return "nulls"
+    # (`isinstance()` would also accept a `datetime.datetime`, which is a kind of date)
+    return "object dates" if all(type(value) is datetime.date for value in values) else "other"
+
+
+def _with_time_checks(frame: Any, specs: list[_ColumnSpec]) -> tuple[Any, dict[int, str]]:
+    """
+    For joined tables, add a Boolean column for each date or datetime column with a tolerance that a
+    plain expression can't check: are the two values within it? Also returns the names of the added
+    columns, by position in `specs`.
+    """
+    if frame.implementation == nw.Implementation.PANDAS:
+        return _with_pandas_date_checks(frame, specs)
+    return _with_duckdb_time_checks(frame, specs)
+
+
+def _with_pandas_date_checks(frame: Any, specs: list[_ColumnSpec]) -> tuple[Any, dict[int, str]]:
+    """
+    The time checks for `object` columns of dates in joined pandas tables. Only the checks use
+    converted values, so the columns themselves are still shown with their own values and types.
+    """
+    names: dict[int, str] = {}
+    checks: dict[str, Any] = {}
+    for i, spec in enumerate(specs):
+        if not spec.object_dates:
+            continue
+        native = frame.to_native()
+        x, y = native[spec.source], native[spec.target + _TGT_SUFFIX]
+        if x.dtype != object:
+            x, y = y, x
+        x_valid, x_s, _ = _split_times(x)
+        y_valid, y_s, y_ns = _split_times(y)
+
+        # Is `y` from `x - atol` to `x + atol`? The seconds are only added to those of `x`, a date
+        # at midnight, since the seconds of `y` can be close to the limits of 64-bit integers.
+        # (`pd.Timedelta` has nanoseconds, which `datetime.timedelta` doesn't)
+        atol = spec.atol
+        atol_s = atol.days * 86_400 + atol.seconds
+        atol_ns = atol.microseconds * 1000 + getattr(atol, "nanoseconds", 0)
+        lo, hi = x_s - atol_s, x_s + atol_s
+        after = (y_s >= lo) | ((y_s == lo - 1) & (y_ns >= 10**9 - atol_ns))
+        before = (y_s < hi) | ((y_s == hi) & (y_ns <= atol_ns))
+
+        name = f"__pb_w{i}"
+        while name in frame.columns:
+            name += "_"
+        names[i] = name
+        checks[name] = x_valid & y_valid & after & before
+    return (nw.from_native(frame.to_native().assign(**checks)) if checks else frame), names
+
+
+def _split_times(column: Any) -> tuple[Any, Any, Any]:
+    """
+    A pandas column of dates or times as NumPy arrays: whether each value isn't null, its whole
+    seconds since 1970, and the nanoseconds after those (0 or more). One integer of nanoseconds
+    can't hold all dates.
+    """
+    import numpy as np
+    import pandas as pd
+
+    if isinstance(column.dtype, pd.ArrowDtype):
+        import pyarrow as pa
+
+        values = pa.array(column)
+        valid = values.is_valid().to_numpy(zero_copy_only=False)
+        if pa.types.is_date32(values.type):
+            unit, values = "D", values.cast(pa.int32())
+        else:
+            unit = "ms" if pa.types.is_date64(values.type) else values.type.unit
+        ticks = values.cast(pa.int64()).fill_null(0).to_numpy(zero_copy_only=False)
+    else:
+        if column.dtype == object:
+            column = column.where(column.notna(), pd.NaT).astype("datetime64[s]")
+        values = column.to_numpy()
+        valid, unit = ~np.isnat(values), np.datetime_data(values.dtype)[0]
+        ticks = values.view("int64")
+    if unit == "D":
+        return valid, ticks * 86_400, np.zeros_like(ticks)
+    per_second = {"s": 1, "ms": 10**3, "us": 10**6, "ns": 10**9}[unit]
+    seconds, rest = np.divmod(ticks, per_second)
+    return valid, seconds, rest * (10**9 // per_second)
+
+
 def _with_duckdb_time_checks(frame: Any, specs: list[_ColumnSpec]) -> tuple[Any, dict[int, str]]:
     """
     For joined tables in DuckDB (as relations or through Ibis), add a Boolean column for each date
@@ -3594,11 +3760,16 @@ def _differs_expr(
     """
     A boolean expression: do this column's values differ (for rows present on both sides)?
     `implementation` is the backend of the joined table, and `time_check` is the name of the column
-    that says if two times are within the tolerance (from `_with_duckdb_time_checks()`).
+    that says if two times are within the tolerance (from `_with_time_checks()`).
     """
     arrow = implementation.is_pyarrow()
     a = nw.col(spec.source)
     b = nw.col(spec.target + _TGT_SUFFIX)
+
+    if spec.object_dates and time_check is not None:
+        # (the check has the whole result, except for nulls)
+        equal = nw.col(time_check)
+        return ~(equal | (a.is_null() & b.is_null())) if null_equal else ~equal
 
     # NaN is treated as null
     if _is_float(spec.source_dtype) and spec.nan:

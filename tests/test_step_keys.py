@@ -1,9 +1,11 @@
+import datetime
 import functools
 import importlib.util
 import os
 import subprocess
 import sys
 import textwrap
+from decimal import Decimal
 
 import narwhals as nw
 import polars as pl
@@ -69,6 +71,10 @@ def test_keys_dont_change():
         "e842037dfa3cf3488c2d9603082238928e6920dc-1",
         "840d31e80482838c99fa23cef535203c60ece76d-1",
     ]
+
+    spec = pb.MissingSpec({Decimal("9"): "r", float("inf"): "s", datetime.date(1900, 1, 1): "t"})
+    validation = pb.Validate(data=TBL).col_missing_coded(columns="a", missing=spec)
+    assert _keys(validation) == ["db1250eeb65580a13c5ba7f66b8ef0e9f31f6c20-1"]
 
 
 def test_what_changes_a_key():

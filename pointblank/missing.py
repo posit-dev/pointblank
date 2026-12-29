@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import datetime
+import decimal
 import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from pointblank._constants import BLANK_PATTERN
 
@@ -834,9 +837,147 @@ def _blank_spec_for(
     return spec
 
 
-def _missing_spec_to_code(spec: MissingSpec) -> str:
-    """Render a `MissingSpec` as a `pb.MissingSpec(...)` constructor call for code generation."""
-    parts = [f"reasons={spec.reasons!r}"]
+# The types of the sentinel values that can be written as Python code, other than strings, containers,
+# and the pandas and NumPy values that `_sentinel_to_code()` handles
+_CODE_TYPES = (
+    type(None),
+    bool,
+    int,
+    float,
+    complex,
+    bytes,
+    decimal.Decimal,
+    datetime.date,
+    datetime.datetime,
+    datetime.time,
+    datetime.timedelta,
+    range,
+    type(Ellipsis),
+)
+
+
+def _sentinel_to_code(value: Any) -> tuple[str, set[str]]:
+    """
+    Get the code that makes a sentinel value of a `MissingSpec`, and the imports that it needs.
+
+    A sentinel is compared with the column as it is, so its code has to make an equal value; a
+    `ValueError` is raised for a value that has no such code. A pandas or NumPy date can hold
+    nanoseconds, which `datetime` can't, so it's written as its type.
+    """
+    from pointblank.validate import _as_python_scalar, _code_value_imports, _render_code_value
+
+    if isinstance(value, str):
+        return str.__repr__(value), set()  # (also for a subclass, such as `np.str_`)
+    if isinstance(value, tuple) or type(value) in (frozenset, slice):
+        members = (value.start, value.stop, value.step) if isinstance(value, slice) else value
+        items = [_sentinel_to_code(item) for item in members]
+        code = ", ".join(item_code for item_code, _ in items)
+        imports = set().union(*(item_imports for _, item_imports in items))
+        if isinstance(value, slice):
+            return f"slice({code})", imports
+        if isinstance(value, frozenset):
+            return f"frozenset({{{code}}})" if items else "frozenset()", imports
+        return f"({code},)" if len(items) == 1 else f"({code})", imports
+
+    library = type(value).__module__.split(".")[0]
+    if library == "pandas":
+        return _pandas_sentinel_to_code(value)
+    if library == "numpy" and value.dtype.kind in "mM":
+        # The `repr()` is `np.datetime64(...)`, or `numpy.datetime64(...)` before NumPy 2
+        return f"np.{repr(value).partition('.')[2]}", {"import numpy as np"}
+
+    value = _as_python_scalar(value)
+    if type(value) not in _CODE_TYPES:
+        raise _no_code_error(value)
+    if isinstance(value, complex):
+        # (the `repr()` of a complex number can have `inf` or `nan` in it)
+        return f"complex({_render_code_value(value.real)}, {_render_code_value(value.imag)})", set()
+
+    tz = getattr(value, "tzinfo", None)
+    if isinstance(tz, ZoneInfo) and not tz.key:
+        raise _no_code_error(value)
+    if isinstance(value, datetime.time) and tz is not None:
+        if isinstance(tz, ZoneInfo):
+            code = repr(value.replace(tzinfo=None)).removesuffix(")")
+            return (
+                f'{code}, tzinfo=ZoneInfo("{tz.key}"))',
+                {"import datetime", "from zoneinfo import ZoneInfo"},
+            )
+        if not isinstance(tz, datetime.timezone):
+            raise _no_code_error(value)
+    return _render_code_value(value, in_segments=True), _code_value_imports(value, in_segments=True)
+
+
+def _pandas_sentinel_to_code(value: Any) -> tuple[str, set[str]]:
+    """Get the code and the imports for a sentinel value that's a pandas object."""
+    import pandas as pd
+
+    imports = {"import pandas as pd"}
+    if value is pd.NaT:
+        return "pd.NaT", imports
+    if value is pd.NA:
+        return "pd.NA", imports
+    if isinstance(value, pd.Timedelta):
+        try:
+            ns = value.as_unit("ns").value
+        except ValueError:
+            # The time is too long to be written in nanoseconds
+            raise _no_code_error(value) from None
+        # (pandas can't read the string of every negative time)
+        return f'pd.Timedelta({ns}, unit="ns")', imports
+    if not isinstance(value, pd.Timestamp):
+        raise _no_code_error(value)
+
+    # A timestamp with a time zone is written in UTC, since its local time can be ambiguous, and the
+    # offset of a zone can differ between time zone libraries (e.g., for a date before 1900)
+    tz = value.tzinfo
+    naive = value if tz is None else value.tz_convert("UTC").tz_localize(None)
+    if not datetime.MINYEAR <= naive.year <= datetime.MAXYEAR:
+        raise _no_code_error(value)  # pandas can't read these years from a string
+    if tz is None:
+        return f'pd.Timestamp("{naive}")', imports
+    # A zone with a name is written as its name, and any other zone as its UTC offset
+    name = getattr(tz, "key", None) or getattr(tz, "zone", None)
+    if name == "UTC" or tz is datetime.timezone.utc:
+        return f'pd.Timestamp("{naive}", tz="UTC")', imports
+    if name:
+        tz_code = f'"{name}"'
+    else:
+        if not isinstance(tz, datetime.timezone):
+            offset = value.utcoffset()
+            assert offset is not None
+            tz = datetime.timezone(offset)
+        tz_code = repr(tz)
+        imports.add("import datetime")
+    return f'pd.Timestamp("{naive}", tz="UTC").tz_convert({tz_code})', imports
+
+
+def _no_code_error(value: Any) -> ValueError:
+    """Get the error for a sentinel value that can't be written as code."""
+    return ValueError(f"The sentinel value {value!r} of a `MissingSpec` can't be written as code.")
+
+
+def _missing_spec_imports(spec: MissingSpec) -> set[str]:
+    """Get the imports needed by the code that `_missing_spec_to_code()` writes for a spec."""
+    return set().union(*(_sentinel_to_code(value)[1] for value in spec.reasons))
+
+
+def _missing_spec_to_code(spec: MissingSpec, for_step_key: bool = False) -> str:
+    """
+    Render a `MissingSpec` as a `pb.MissingSpec(...)` constructor call for code generation.
+
+    With `for_step_key=True`, the reasons are written as their `repr()`, which may not run as code
+    but keeps the keys of steps (see `_step_key()`) the same as in saved results.
+    """
+    if for_step_key:
+        reasons = repr(spec.reasons)
+    else:
+        items = (
+            f"{_sentinel_to_code(value)[0]}: {str.__repr__(reason)}"
+            for value, reason in spec.reasons.items()
+        )
+        reasons = "{" + ", ".join(items) + "}"
+    parts = [f"reasons={reasons}"]
     if spec.categories is not None:
         parts.append(f"categories={spec.categories!r}")
     if spec.null_is_missing is not True:

@@ -41,6 +41,12 @@ def _new_bool_series(name: str, values: list[bool], df: nw.DataFrame) -> nw.Seri
     return nw.new_series(name, values, dtype=nw.Boolean, backend=ns)
 
 
+def _values(df: nw.DataFrame, col: str) -> list:
+    """Return the values of a column, with `None` for missing ones (pandas may use `NaN` or `NA`)."""
+    missing = df[col].is_null().to_list()
+    return [None if m else v for v, m in zip(df[col].to_list(), missing)]
+
+
 def apply_operations(
     df: nw.DataFrame,
     operations: list[dict],
@@ -94,7 +100,7 @@ def _op_codelist_check(
     # Sponsors may extend an extensible codelist, declaring the new terms in Define-XML
     if ct.is_extensible(codelist):
         upper_terms |= {str(v).upper() for v in _define_extended_values(define_meta, col)}
-    values = df[col].to_list()
+    values = _values(df, col)
     mask = [
         True if (v is None or str(v) == "") else (str(v).upper() in upper_terms) for v in values
     ]
@@ -125,11 +131,11 @@ def _op_consistency_check(
     if col not in df.columns:
         return df.with_columns(nw.lit(True).alias(result_col))
     # Exclude null and SAS/XPT empty strings from mode calculation.
-    values = [v for v in df[col].to_list() if v is not None and str(v) != ""]
+    rows = _values(df, col)
+    values = [v for v in rows if v is not None and str(v) != ""]
     if not values:
         return df.with_columns(nw.lit(True).alias(result_col))
     expected = Counter(values).most_common(1)[0][0]
-    rows = df[col].to_list()
     mask = [True if (v is None or str(v) == "") else (v == expected) for v in rows]
     return df.with_columns(_new_bool_series(result_col, mask, df))
 
@@ -146,7 +152,7 @@ def _op_iso8601_check(
     result_col = f"_pb_{col}_iso8601"
     if col not in df.columns:
         return df.with_columns(nw.lit(True).alias(result_col))
-    values = df[col].to_list()
+    values = _values(df, col)
     # SAS/XPT missing character values arrive as ""; treat as null (no violation).
     mask = [True if (v is None or str(v) == "") else is_iso8601(str(v)) for v in values]
     return df.with_columns(_new_bool_series(result_col, mask, df))
@@ -164,16 +170,9 @@ def _op_unique_per_subject(
     result_col = f"_pb_{col}_unique"
     if col not in df.columns or "USUBJID" not in df.columns:
         return df.with_columns(nw.lit(True).alias(result_col))
-    counts = (
-        df.group_by(["USUBJID", col])
-        .agg(nw.len().alias("_n"))
-        .filter(nw.col("_n") > 1)
-        .select(["USUBJID", col])
-    )
-    dup_pairs: set[tuple] = set(zip(counts["USUBJID"].to_list(), counts[col].to_list()))
-    rows_usubjid = df["USUBJID"].to_list()
-    rows_col = df[col].to_list()
-    mask = [(u, v) not in dup_pairs for u, v in zip(rows_usubjid, rows_col)]
+    pairs = list(zip(_values(df, "USUBJID"), _values(df, col)))
+    counts = Counter(pairs)
+    mask = [counts[pair] == 1 for pair in pairs]
     return df.with_columns(_new_bool_series(result_col, mask, df))
 
 
@@ -305,7 +304,7 @@ def _op_define_required_check(
     if var_meta is None or not var_meta.required:
         return df.with_columns(nw.lit(True).alias(result_col))
     # True = ok (value present); False = null where mandatory
-    mask = [v is not None for v in df[col].to_list()]
+    mask = [v is not None for v in _values(df, col)]
     return df.with_columns(_new_bool_series(result_col, mask, df))
 
 
@@ -329,7 +328,7 @@ def _op_define_codelist_check(
     if var_meta is None or not var_meta.allowed_values:
         return df.with_columns(nw.lit(True).alias(result_col))
     allowed = {str(v) for v in var_meta.allowed_values}
-    values = df[col].to_list()
+    values = _values(df, col)
     mask = [True if v is None else (str(v) in allowed) for v in values]
     return df.with_columns(_new_bool_series(result_col, mask, df))
 

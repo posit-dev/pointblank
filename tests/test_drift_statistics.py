@@ -79,6 +79,62 @@ def test_psi_numeric_constant(value):
     assert _compute_psi_numeric([value] * 20, [value] * 20) is None
 
 
+@pytest.mark.parametrize(
+    "base, cur",
+    [
+        ({0: 95, 1: 5}, {0: 50, 1: 50}),  # A flag that's rarely 1
+        ({0: 5, 1: 95}, {0: 50, 1: 50}),  # A flag that's rarely 0
+        ({-1: 3, 0: 94, 1: 3}, {-1: 3, 0: 47, 1: 50}),
+        ({0: 85, 1: 4, 2: 11}, {0: 45, 1: 44, 2: 11}),
+        ({0: 95, 1: 5}, {-1: 50, 0: 45, 1: 5}),
+        ({5: 100}, {900: 100}),
+        ({5: 100}, {1: 100}),
+        ({0: 95, 1: 5}, {0: 95, 1: 5}),
+    ],
+)
+@pytest.mark.parametrize("scale", [1.0, 1e9])
+def test_psi_numeric_repeated_values(base, cur, scale):
+    # With a few repeated values, the PSI is the same as that of the values as categories
+    base_vals = [value * scale for value, n in base.items() for _ in range(n)]
+    cur_vals = [value * scale for value, n in cur.items() for _ in range(n)]
+    assert _compute_psi_numeric(base_vals, cur_vals) == pytest.approx(
+        _compute_psi_categorical(base, cur)
+    )
+
+
+def test_psi_numeric_mostly_zero():
+    base = [0.0] * 92 + [10.0 + i for i in range(8)]
+    cur = [0.0] * 40 + [1.0 + i / 60 for i in range(60)]
+    # 92% and 40% of the values are 0, and 8% and 60% are above it
+    expected = _compute_psi_categorical({"0": 92, "above": 8}, {"0": 40, "above": 60})
+    assert _compute_psi_numeric(base, cur) == pytest.approx(expected)
+
+
+def test_psi_numeric_repeated_values_in_a_small_column():
+    # The values above each repeated value start the next bin, so no (empty) bins are added
+    base = [2.0, 3.0, 6.0, 2.0, 8.0, 4.0, 7.0, 4.0, 3.0, 3.0, 4.0]
+    cur = [*base, 2.0, 1.0]
+    psi = _compute_psi_numeric(base, cur)
+    assert psi is not None
+    assert psi < 0.1
+
+
+def test_rare_flag_drift_is_an_issue():
+    base = pl.DataFrame({"id": range(100), "flag": [0] * 95 + [1] * 5})
+    cur = pl.DataFrame({"id": range(100, 200), "flag": [0] * 50 + [1] * 50})
+
+    diff = DataScan(data=cur).compare(DataScan(data=base))
+    flag_diff = next(d for d in diff.column_diffs if d.colname == "flag")
+    assert flag_diff.drift_scores["psi"] == pytest.approx(1.324998)
+
+    splits = pb.check_splits(train=base, test=cur, columns="id", drift_columns="flag")
+    assert splits.drift[0]["level"] == "major"
+    assert not splits.ok
+
+    synthetic = pb.check_synthetic(cur, seed=base, fidelity_columns="flag")
+    assert synthetic.fidelity[0]["level"] == "major"
+
+
 def test_psi_numeric_too_few_values():
     assert _compute_psi_numeric([1.0, 2.0], [3.0, 4.0]) is None
     assert _compute_psi_numeric([1e9], [2e9]) is None
