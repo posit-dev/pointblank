@@ -131,10 +131,9 @@ def _native_sd(column: nw.DataFrame | nw.LazyFrame, dtype: nw.dtypes.DType) -> A
     if dtype == nw.Decimal and column.implementation.is_ibis():
         # Ibis rounds the standard deviation of a Decimal column to the column's scale
         column = column.select(nw.all().cast(nw.Float64))
-    elif (
-        dtype.is_float()
-        and column.implementation.is_ibis()
-        and _get_tbl_type(column.to_native()) == "duckdb"
+    elif dtype.is_float() and (
+        column.implementation.is_duckdb()
+        or (column.implementation.is_ibis() and _get_tbl_type(column.to_native()) == "duckdb")
     ):
         # DuckDB raises an error for the standard deviation of a column with a NaN or infinite
         # value (where Polars gives NaN), so the result is NaN if there's one
