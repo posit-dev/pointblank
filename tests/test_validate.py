@@ -25914,6 +25914,24 @@ def test_data_freshness_date_column(tbl_type) -> None:
     assert "age: 5.0h" in validation.validation_info[0].notes["freshness_details"]["text"]
 
 
+def test_data_freshness_text_over_a_week() -> None:
+    """Test that a time of over a week isn't rounded to weeks in the text of the step."""
+    df = pl.DataFrame({"ts": [datetime.datetime(2025, 1, 1)]})
+
+    validation = (
+        Validate(df)
+        .data_freshness(
+            column="ts", max_age="10 days", reference_time="2025-01-12T00:00:00", brief=True
+        )
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert not step.all_passed
+    assert "(age: 11d, max allowed: 10d)" in step.notes["freshness_details"]["text"]
+    assert "10d" in step.autobrief
+
+
 def test_data_freshness_timedelta_input() -> None:
     """Test that data_freshness() accepts timedelta objects for max_age."""
     df = pl.DataFrame({"updated_at": [datetime.datetime.now() - datetime.timedelta(hours=5)]})
