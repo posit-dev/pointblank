@@ -87554,9 +87554,9 @@ with `DATETIME20.` is a datetime, and `$CHAR200.` is a 200-character string:
 
 | SAS Format | Inferred Dtype |
 |------------|---------------|
-| `DATE9.`, `MMDDYY10.` | Date |
-| `TIME8.` | Time |
-| `DATETIME20.` | Datetime |
+| `DATE9.`, `MMDDYY10.`, `E8601DA.` | Date |
+| `TIME8.`, `TOD.`, `E8601TM.` | Time |
+| `DATETIME20.`, `DATEAMPM.`, `E8601DT.` | Datetime |
 | `$CHAR200.`, `$50.` | String |
 | Numeric (no date format) | Float64 |
 
@@ -87605,6 +87605,15 @@ Stata has more granular numeric types than SPSS, which Pointblank maps to approp
 The distinction between integer and floating-point types is preserved, which produces more
 accurate schema validation. A variable stored as `int` in Stata should contain only integer
 values, and the generated schema reflects that expectation.
+
+Stata keeps dates and times as numbers with a date or time display format, so the format decides
+the dtype, whatever the storage type:
+
+| Stata Format | Inferred Dtype |
+|--------------|---------------|
+| `%td`, `%d`, `%tdD_m_Y`, `%tdCCYY-NN-DD` | Date |
+| `%tc`, `%tC` | Datetime |
+| `%tcHH:MM:SS`, `%tcHH:MM` | Time |
 
 ## Generating Validation from Statistical Metadata
 

@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/metadata-import/statistical-packages.html">
 <title>Statistical Package Metadata | Pointblank</title>
 <link rel="stylesheet" href="../../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../../site_libs/quarto/quarto-theme-1f16ef5075750e6e.css">
+<link rel="stylesheet" href="../../site_libs/quarto/quarto-theme-9091fefe6099923b.css">
 <meta name="quarto:offset" content="../../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../../site_libs/anchor/anchor.min.js"></script>
@@ -984,19 +984,19 @@ with <code>DATETIME20.</code> is a datetime, and <code>$CHAR200.</code> is a 200
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>DATE9.</code>, <code>MMDDYY10.</code>
+<td><code>DATE9.</code>, <code>MMDDYY10.</code>, <code>E8601DA.</code>
 </td>
 <td>Date
 </td>
 </tr>
 <tr class="even">
-<td><code>TIME8.</code>
+<td><code>TIME8.</code>, <code>TOD.</code>, <code>E8601TM.</code>
 </td>
 <td>Time
 </td>
 </tr>
 <tr class="odd">
-<td><code>DATETIME20.</code>
+<td><code>DATETIME20.</code>, <code>DATEAMPM.</code>, <code>E8601DT.</code>
 </td>
 <td>Datetime
 </td>
@@ -1121,6 +1121,38 @@ health, and social science research.</p>
 <p>The distinction between integer and floating-point types is preserved, which produces more
 accurate schema validation. A variable stored as <code>int</code> in Stata should contain only integer
 values, and the generated schema reflects that expectation.</p>
+<p>Stata keeps dates and times as numbers with a date or time display format, so the format decides
+the dtype, whatever the storage type:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Stata Format
+</th>
+<th>Inferred Dtype
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>%td</code>, <code>%d</code>, <code>%tdD_m_Y</code>, <code>%tdCCYY-NN-DD</code>
+</td>
+<td>Date
+</td>
+</tr>
+<tr class="even">
+<td><code>%tc</code>, <code>%tC</code>
+</td>
+<td>Datetime
+</td>
+</tr>
+<tr class="odd">
+<td><code>%tcHH:MM:SS</code>, <code>%tcHH:MM</code>
+</td>
+<td>Time
+</td>
+</tr>
+</tbody>
+</table>
 </section>
 </section>
 <section id="generating-validation-from-statistical-metadata" class="section level1">
