@@ -328,16 +328,30 @@ async def test_profile_dataframe_not_found(mcp_server):
 
 
 @pytest.mark.asyncio
-async def test_profile_dataframe_with_sampling(mcp_server, temp_csv_file):
-    """Test profile_dataframe with sampling enabled."""
-    async with Client(mcp_server) as client:
-        load_result = await client.call_tool("load_dataframe", {"input_path": temp_csv_file})
-        df_id = load_result.data.df_id
+@pytest.mark.parametrize("backend", ["pandas", "polars"])
+@pytest.mark.parametrize(("sample_size", "expected_rows"), [(3, 3), (0, 5), (10, 5)])
+async def test_profile_dataframe_with_sampling(
+    mcp_server, temp_csv_file, backend, sample_size, expected_rows
+):
+    """Test profile_dataframe samples rows repeatably with each backend."""
+    if backend == "polars":
+        pytest.importorskip("polars")
 
-        result = await client.call_tool("profile_dataframe", {"df_id": df_id, "sample_size": 3})
+    async with Client(mcp_server) as client:
+        load_result = await client.call_tool(
+            "load_dataframe", {"input_path": temp_csv_file, "backend": backend}
+        )
+        args = {"df_id": load_result.data.df_id, "sample_size": sample_size}
+
+        result = await client.call_tool("profile_dataframe", args)
         assert not result.is_error
         data = result.data
         assert data["status"] == "success"
+        assert data["profile"]["metadata"]["row_count"] == expected_rows
+
+        if sample_size == 3:
+            repeat = await client.call_tool("profile_dataframe", args)
+            assert repeat.data["profile"] == data["profile"]
 
 
 # =============================================================================

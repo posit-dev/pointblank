@@ -21,7 +21,7 @@ from typing import (
 from fastmcp import Context, FastMCP
 
 import pointblank as pb
-from pointblank.mcp._config import HAS_PANDAS, HAS_POLARS, logger
+from pointblank.mcp._config import HAS_PANDAS, HAS_POLARS, logger, pl
 from pointblank.mcp._prompts import (
     prompt_add_validation_step_example,
     prompt_create_validator,
@@ -329,10 +329,10 @@ async def profile_dataframe(
     await ctx.report_progress(10, 100, "Starting data profiling...")
 
     if sample_size > 0 and df.shape[0] > sample_size:
-        if hasattr(df, "sample"):
-            df_sample = df.sample(n=sample_size, random_state=23)
-        else:
+        if HAS_POLARS and isinstance(df, pl.DataFrame):
             df_sample = df.sample(n=sample_size, seed=23)
+        else:
+            df_sample = df.sample(n=sample_size, random_state=23)
         await ctx.report_progress(20, 100, f"Sampling {sample_size} rows for analysis...")
     else:
         df_sample = df
