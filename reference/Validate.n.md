@@ -4,7 +4,7 @@ Provides a dictionary of the number of test units for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28467-L28584)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28466-L28583)
 
 ```python
 Validate.n(
