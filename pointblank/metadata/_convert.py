@@ -35,7 +35,7 @@ def _metadata_to_schema(meta: MetadataImport) -> Schema:
         # Schema for validation purposes uses dtype strings
         kwargs[var.name] = var.dtype or "String"
 
-    return Schema(**kwargs)
+    return Schema(columns=kwargs or None)
 
 
 def _metadata_to_validate(
