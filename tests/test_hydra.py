@@ -7,6 +7,7 @@ import sys
 import textwrap
 import warnings
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 import yaml
@@ -186,6 +187,24 @@ def step_methods(config):
 
 def test_backend_selection(backend):
     assert pb_hydra._backend().__name__ == backend
+
+
+# lerna 2.2 went from warning when `version_base=` is left out to warning when it's given
+@pytest.mark.parametrize(
+    ("name", "version", "expected"),
+    [
+        ("hydra", "1.3.0", True),
+        ("lerna", "2.0.4", True),
+        ("lerna", "2.1.1", True),
+        ("lerna", "2.2.0", False),
+        ("lerna", "2.10.0", False),
+    ],
+)
+def test_version_base_is_given_to_the_versions_that_want_it(name, version, expected):
+    module = ModuleType(name)
+    module.__version__ = version
+
+    assert pb_hydra._takes_version_base(module) is expected
 
 
 def test_no_backend_installed(monkeypatch, config_dir):
