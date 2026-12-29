@@ -1111,3 +1111,51 @@ class TestExportRoundTrip:
         ]
         assert len(schema_steps) == 1
         assert schema_steps[0].n_failed == 0
+
+
+@pytest.mark.parametrize(
+    "file, format, reader, source_format",
+    [
+        ("ADSL.sas7bdat", None, "read_sas7bdat", "sas"),
+        ("ADSL.sas7bdat", "sas", "read_sas7bdat", "sas"),
+        ("adsl.SAS7BDAT", None, "read_sas7bdat", "sas"),
+        ("adsl.SAS7BDAT", "sas", "read_sas7bdat", "sas"),
+        ("adsl.xpt", None, "read_xport", "xpt"),
+        ("adsl.xpt", "sas", "read_xport", "xpt"),
+    ],
+)
+def test_sas_files_are_read_by_their_own_reader(
+    tmp_path, monkeypatch, file, format, reader, source_format
+):
+    """A `.sas7bdat` file isn't a transport file, so `read_xport()` can't read it."""
+    from types import SimpleNamespace
+
+    meta = SimpleNamespace(
+        column_names=["USUBJID", "TRTSDT"],
+        column_names_to_labels={"USUBJID": "Subject", "TRTSDT": None},
+        readstat_variable_types={"USUBJID": "string", "TRTSDT": "double"},
+        original_variable_types={"USUBJID": "$20.", "TRTSDT": "DATE9."},
+        table_name="ADSL",
+    )
+    calls = []
+
+    def fake_reader(name):
+        def read(path, metadataonly=False):
+            calls.append((name, path, metadataonly))
+            return None, meta
+
+        return read
+
+    # pyreadstat can't write a `.sas7bdat` file, so both readers are replaced
+    for name in ("read_sas7bdat", "read_xport"):
+        monkeypatch.setattr(pyreadstat, name, fake_reader(name))
+
+    path = str(tmp_path / file)
+    result = pb.import_metadata(path, format=format)
+
+    assert calls == [(reader, path, True)]
+    assert result.source_format == source_format
+    assert [(v.name, v.dtype) for v in result.variables] == [
+        ("USUBJID", "String"),
+        ("TRTSDT", "Date"),
+    ]
