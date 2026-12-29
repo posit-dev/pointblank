@@ -145,6 +145,11 @@ def _native_sd(column: nw.DataFrame | nw.LazyFrame, dtype: nw.dtypes.DType) -> A
             )
         )
         return sd if finite else float("nan")
+    if column.implementation.is_ibis() and _get_tbl_type(column.to_native()) == "sqlite":
+        # Ibis divides by zero for the standard deviation of a single value in SQLite
+        count = _first_row(column.select(nw.all().count()))[0]
+        if not count or count < 2:
+            return None
     return _first_row(column.select(nw.all().std()))[0]
 
 
