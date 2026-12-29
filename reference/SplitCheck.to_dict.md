@@ -4,7 +4,7 @@ Get the results as a dictionary (that can be written as JSON).
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/splits.py#L525-L580)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/splits.py#L527-L582)
 
 ```python
 SplitCheck.to_dict()
