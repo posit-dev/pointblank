@@ -1943,9 +1943,11 @@ class DurationField(Field):
     Parameters
     ----------
     min_duration
-        Minimum duration (inclusive). Can be ISO string or `timedelta` object.
+        Minimum duration (inclusive). Can be a `"HH:MM:SS"` or `"MM:SS"` string, or a `timedelta`
+        object.
     max_duration
-        Maximum duration (inclusive). Can be ISO string or `timedelta` object.
+        Maximum duration (inclusive). Can be a `"HH:MM:SS"` or `"MM:SS"` string, or a `timedelta`
+        object.
     nullable
         Whether the column can contain null values. Default is `False`.
     null_probability
@@ -1999,15 +2001,15 @@ class DurationField(Field):
         if self.dtype != "Duration":
             raise ValueError(f"DurationField dtype must be 'Duration', got '{self.dtype}'")
 
-        # Validate duration range
-        if self.min_duration is not None and self.max_duration is not None:
-            min_d = self._parse_duration(self.min_duration)
-            max_d = self._parse_duration(self.max_duration)
-            if min_d > max_d:
-                raise ValueError(
-                    f"min_duration ({self.min_duration}) cannot be greater than "
-                    f"max_duration ({self.max_duration})"
-                )
+        # Validate duration range (parsing each bound that's given, so that a bad string fails here
+        # rather than when data is generated)
+        min_d = None if self.min_duration is None else self._parse_duration(self.min_duration)
+        max_d = None if self.max_duration is None else self._parse_duration(self.max_duration)
+        if min_d is not None and max_d is not None and min_d > max_d:
+            raise ValueError(
+                f"min_duration ({self.min_duration}) cannot be greater than "
+                f"max_duration ({self.max_duration})"
+            )
 
     @staticmethod
     def _parse_duration(value: str | timedelta) -> timedelta:
@@ -2062,7 +2064,7 @@ def duration_field(
     range is 0 seconds to 30 days. If only one of the durations is given and it's outside of that
     range, the range starts or ends at it and has the same length. Both `min_duration=` and
     `max_duration=` accept `datetime.timedelta` objects or colon-separated strings in `"HH:MM:SS"`
-    or `"MM:SS"` format.
+    or `"MM:SS"` format, with a leading `-` for a negative duration (e.g., `"-00:45:00"`).
 
     Parameters
     ----------
