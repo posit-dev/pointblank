@@ -4,7 +4,7 @@ Are column data less than or equal to a fixed value or data in another column?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10215-L10543)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10217-L10545)
 
 ```python
 Validate.col_vals_le(

@@ -4,7 +4,7 @@ Validate whether the polygons of a column overlap each other.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20930-L21153)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20932-L21155)
 
 ```python
 Validate.col_vals_geo_not_overlapping(

@@ -4,7 +4,7 @@ Get the comparison results as a JSON-serializable dict.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2521-L2633)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2526-L2638)
 
 ```python
 Comparison.to_dict(

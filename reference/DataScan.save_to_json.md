@@ -4,7 +4,7 @@ Save the profile to a JSON file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L961-L1012)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L967-L1018)
 
 ```python
 DataScan.save_to_json(output_file)
