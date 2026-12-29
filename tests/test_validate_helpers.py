@@ -1142,6 +1142,30 @@ class TestParseMaxAge:
         result = _parse_max_age("1.5 hours")
         assert result == datetime.timedelta(hours=1.5)
 
+    def test_fraction_without_leading_zero(self):
+        assert _parse_max_age(".5 hours") == datetime.timedelta(minutes=30)
+        assert _parse_max_age("1 day .5h") == datetime.timedelta(days=1, minutes=30)
+
+    def test_thousands_separator(self):
+        assert _parse_max_age("1,000 hours") == datetime.timedelta(hours=1000)
+        assert _parse_max_age("1,234.5 seconds") == datetime.timedelta(seconds=1234.5)
+
+    def test_separators_between_parts(self):
+        expected = datetime.timedelta(days=1, hours=12)
+        assert _parse_max_age("1 day, 12 hours") == expected
+        assert _parse_max_age("1 day and 12 hours") == expected
+        assert _parse_max_age("1 day,120 minutes") == datetime.timedelta(days=1, hours=2)
+        # A period after a unit isn't the start of a fraction
+        assert _parse_max_age("1 day.12 hours") == expected
+        assert _parse_max_age("1hr.30min.") == datetime.timedelta(hours=1, minutes=30)
+
+    @pytest.mark.parametrize(
+        "max_age", ["1,5 days", "1 day 12", "1h30", "1 day, 0:00:00", "24-48 hours"]
+    )
+    def test_number_left_over_raises(self, max_age):
+        with pytest.raises(ValueError, match="Invalid max_age format"):
+            _parse_max_age(max_age)
+
     def test_invalid_unit_raises(self):
         with pytest.raises(ValueError, match="Unknown time unit"):
             _parse_max_age("5 fortnights")
