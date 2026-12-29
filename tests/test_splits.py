@@ -1,4 +1,6 @@
+import datetime
 import json
+from decimal import Decimal
 
 import pandas as pd
 import polars as pl
@@ -222,6 +224,101 @@ def test_check_splits_missing_values_and_mixed_tables():
     assert check.get_overlap().rows() == [(1, 1, "exact", "x", 1.0)]
     near = pb.check_splits(train=train, test=test, near=True, drift_columns=False)
     assert near.overlap[0]["near"] == 0
+
+
+def _drift(train, **others):
+    """Check the drift of a column `x`, with ids that don't overlap."""
+    ids = {name: range(1000 * k, 1000 * k + 20) for k, name in enumerate(others, start=1)}
+    return pb.check_splits(
+        train=pd.DataFrame({"id": range(20), "x": train}),
+        columns="id",
+        drift_columns="x",
+        **{name: pd.DataFrame({"id": ids[name], "x": x}) for name, x in others.items()},
+    )
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pyarrow"])
+def test_check_splits_text_in_a_numeric_column(tbl_type):
+    train = pl.DataFrame({"id": range(40), "x": [k % 20 for k in range(40)]})
+    valid = pl.DataFrame({"id": range(100, 140), "x": [k % 20 for k in range(40)]})
+    test = pl.DataFrame(
+        {"id": range(200, 240), "x": [str(k % 20) for k in range(39)] + ["unknown"]}
+    )
+
+    check = pb.check_splits(
+        train=_tbl(tbl_type, train),
+        valid=_tbl(tbl_type, valid),
+        test=_tbl(tbl_type, test),
+        columns="id",
+        drift_columns="x",
+    )
+
+    # Only the split with text is compared as categories
+    stable, major = check.drift
+    assert (stable["split"], stable["kind"], stable["level"]) == ("valid", "numeric", "stable")
+    assert stable["ks"] == 0
+    assert (major["split"], major["kind"], major["level"]) == ("test", "categorical", "major")
+    assert major["ks"] is None and major["ks_p_value"] is None
+    assert not check.ok
+    assert len(check.issues) == 1 and "'x' in 'test'" in check.issues[0]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        [1] * 10 + ["unknown"] * 10,
+        [datetime.date(2024, 1, 1 + k) for k in range(20)],
+        [datetime.datetime(2024, 1, 1 + k) for k in range(20)],
+        [10**400] * 20,
+    ],
+    ids=["mixed", "dates", "datetimes", "huge integers"],
+)
+def test_check_splits_values_that_arent_floats(values):
+    check = _drift(list(range(20)), test=pd.Series(values, dtype=object))
+
+    (row,) = check.drift
+    assert (row["kind"], row["level"]) == ("categorical", "major")
+    assert row["ks"] is None and row["ks_p_value"] is None
+    assert not check.ok
+    assert json.loads(json.dumps(check.to_dict()))["drift"] == [row]
+    assert "categorical" in _report_text(check)
+
+
+@pytest.mark.parametrize(
+    "train, values, level",
+    [
+        (list(range(20)), [str(k) for k in range(20)], "stable"),
+        (list(range(20)), [Decimal(k) for k in range(20)], "stable"),
+        ([0, 1, 2, 3] * 5, [False, True, Decimal(2), "3"] * 5, "stable"),
+        ([0, 1] * 10, [False, True] * 10, "stable"),
+        (list(range(20)), [None] * 20, None),
+    ],
+    ids=["numeric strings", "decimals", "mixed", "booleans", "all null"],
+)
+def test_check_splits_values_that_convert_to_floats(train, values, level):
+    check = _drift(train, test=pd.Series(values, dtype=object))
+
+    (row,) = check.drift
+    assert (row["kind"], row["level"]) == ("numeric", level)
+    assert check.ok
+
+
+def test_check_splits_text_in_a_numeric_label():
+    train = pl.DataFrame({"id": range(60), "y": range(60)})
+    valid = pl.DataFrame({"id": range(100, 160), "y": range(60)})
+    test = pl.DataFrame({"id": range(200, 260), "y": ["unknown"] * 60})
+
+    check = pb.check_splits(train=train, valid=valid, test=test, columns="id", label="y")
+
+    # The kind of the labels is that of the first split
+    assert check.labels["kind"] == "numeric"
+    assert [(row["kind"], row["level"]) for row in check.labels["drift"]] == [
+        ("numeric", "stable"),
+        ("categorical", "major"),
+    ]
+    assert not check.ok
+    assert json.loads(json.dumps(check.to_dict()))["labels"] == check.labels
+    assert "categorical" in _report_text(check)
 
 
 def test_check_splits_to_dict():
