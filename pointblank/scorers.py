@@ -962,9 +962,9 @@ def classifier(
 
 def _lang_matches(lang: str, expected: list[str]) -> bool:
     """Check a language code against the expected ones (`"en"` matches `"en"`, `"en_US"`, ...)."""
-    lang = lang.lower()
-    base = lang.replace("-", "_").split("_")[0]
-    return any(lang == code or base == code for code in expected)
+    lang = lang.lower().replace("-", "_")
+    base = lang.split("_")[0]
+    return any(lang == code or base == code for code in (c.replace("-", "_") for c in expected))
 
 
 class _LangId(_Adapter):

@@ -995,6 +995,16 @@ def test_langid(monkeypatch):
     assert pb.scorers.langid(expected=["fr", "en"], backend=guess)([{"t": "the"}]) == [
         pytest.approx(1.0)
     ]
+    # BCP-47 hyphenated and underscore regional tags match in either direction
+    assert pb.scorers.langid(expected="en-US", backend=guess)([{"t": "the"}]) == [
+        pytest.approx(0.6)
+    ]
+    assert pb.scorers.langid(
+        expected="pt_BR", backend=lambda text: [("pt-BR", 0.9), ("pt-PT", 0.1)]
+    )([{"t": "ola"}]) == [pytest.approx(0.9)]
+    assert pb.scorers.langid(expected_column="lang", backend=guess)(
+        [{"t": "the", "lang": "en-US"}]
+    ) == [pytest.approx(0.6)]
 
     class LanguageIdentifier:
         @classmethod
