@@ -56,7 +56,7 @@ def _spss_type_to_dtype(readstat_type: str, original_format: str | None) -> str:
     if original_format:
         fmt_upper = original_format.upper()
         # Check `DATETIME` first because its name also contains `DATE` and `TIME`
-        if "DATETIME" in fmt_upper:
+        if "DATETIME" in fmt_upper or fmt_upper.startswith("YMDHMS"):
             return "Datetime"
         if any(d in fmt_upper for d in ("DATE", "ADATE", "EDATE", "SDATE", "JDATE")):
             return "Date"
@@ -92,12 +92,12 @@ def _sas_type_to_dtype(var_type: str, format_str: str | None) -> str:
     # Numeric type - check format
     if format_str:
         fmt_upper = format_str.upper().rstrip(".")
-        # Check `DATETIME` first because its name also contains `DATE` and `TIME`
-        if "DATETIME" in fmt_upper:
+        # Check datetimes first because `DATETIME` and `DATEAMPM` also contain `DATE`
+        if any(d in fmt_upper for d in ("DATETIME", "DATEAMPM", "8601DT")):
             return "Datetime"
-        if any(d in fmt_upper for d in ("DATE", "DDMMYY", "MMDDYY", "YYMMDD", "JULIAN")):
+        if any(d in fmt_upper for d in ("DATE", "DDMMYY", "MMDDYY", "YYMMDD", "JULIAN", "8601DA")):
             return "Date"
-        if "TIME" in fmt_upper:
+        if "TIME" in fmt_upper or "8601TM" in fmt_upper or fmt_upper.startswith(("TOD", "HHMM")):
             return "Time"
 
     return "Float64"
@@ -121,10 +121,13 @@ def _stata_type_to_dtype(stata_type: str, format_str: str | None = None) -> str:
     """
     if stata_type.startswith("str"):
         return "String"
-    # Match these exactly: pyreadstat reads `"%tcHH:MM:SS"` as a time, not a datetime
-    if format_str == "%td":
+    # Match these exactly: pyreadstat reads `"%tcHH:MM:SS"` as a time, not a datetime, and
+    # leaves other custom formats (like `"%tdnn/dd/CCYY"`) as numbers
+    if format_str in ("%td", "%d", "%tdD_m_Y", "%tdCCYY-NN-DD"):
         return "Date"
-    if format_str == "%tc":
+    if format_str in ("%tcHH:MM:SS", "%tcHH:MM"):
+        return "Time"
+    if format_str in ("%tc", "%tC"):
         return "Datetime"
     if stata_type in ("byte", "int", "long", "int8", "int16", "int32"):
         return "Int64"
