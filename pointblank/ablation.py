@@ -6660,15 +6660,17 @@ class _SklearnEvaluator:
                     columns.append([_to_float(v) for v in values])
             return np.array(columns, dtype=float).T.reshape(len(table), len(self.features))
 
-        def labels(table: Any) -> Any:
-            values = table[self.target].to_list()
-            if self.task == "regression":
-                return np.array([_to_float(v) for v in values], dtype=float)
-            return np.array([str(v) if not isinstance(v, (bool, int)) else v for v in values])
+        targets = frame[self.target], holdout[self.target]
+        if self.task == "regression":
+            y_train, y = (
+                np.array([_to_float(v) for v in t.to_list()], dtype=float) for t in targets
+            )
+        else:
+            y_train, y = _class_labels(*targets)
 
         model = self._model(seed, categories)
-        model.fit(encode(frame), labels(frame))
-        X, y = encode(holdout), labels(holdout)
+        model.fit(encode(frame), y_train)
+        X = encode(holdout)
         return {name: float(scorer(model, X, y)) for name, scorer in _scorers(self.scoring).items()}
 
     def _model(self, seed: int, categories: dict[str, dict[str, int]]) -> Any:
@@ -6699,6 +6701,50 @@ class _SklearnEvaluator:
         if seeds:
             model.set_params(**seeds)
         return model
+
+
+def _class_labels(train: nw.Series[Any], holdout: nw.Series[Any]) -> tuple[Any, Any]:
+    """
+    The classes of the training and holdout rows as NumPy arrays, with integers in both if they're
+    integers in one and whole floats in the other.
+
+    pandas holds integers as floats in a column with missing values, so the same class can be `1.0`
+    in one table and `1` in the other. The floats are only converted if all of them can be, so that
+    a column's classes are never a mix of converted and unconverted values.
+    """
+    import numpy as np
+
+    y_train, y_holdout = train.to_list(), holdout.to_list()
+    floats = integers = None
+    if train.dtype.is_float() and holdout.dtype.is_integer():
+        floats, integers = y_train, y_holdout
+    elif train.dtype.is_integer() and holdout.dtype.is_float():
+        floats, integers = y_holdout, y_train
+
+    # (`is_integer()` is false for infinity and NaN)
+    if (
+        floats is not None
+        and integers is not None
+        and all(isinstance(v, float) and v.is_integer() for v in floats)
+        and all(isinstance(v, int) and not isinstance(v, bool) for v in integers)
+    ):
+        whole = [int(v) for v in floats]
+        # The type is chosen here because NumPy can choose floats for a list with large integers
+        combined = integers + whole
+        lo, hi = min(combined, default=0), max(combined, default=0)
+        dtype: Any = None
+        if -(1 << 63) <= lo and hi < (1 << 63):
+            dtype = np.int64
+        elif 0 <= lo and hi < (1 << 64):
+            dtype = np.uint64
+        if dtype is not None:
+            pair = (whole, y_holdout) if floats is y_train else (y_train, whole)
+            return np.array(pair[0], dtype=dtype), np.array(pair[1], dtype=dtype)
+
+    def labels(values: list[Any]) -> Any:
+        return np.array([str(v) if not isinstance(v, (bool, int)) else v for v in values])
+
+    return labels(y_train), labels(y_holdout)
 
 
 def _to_float(value: Any) -> float:
