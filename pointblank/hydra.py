@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import difflib
+import inspect
 import os
 import re
 import warnings
@@ -133,9 +134,14 @@ def _unknown_group_in(message: str) -> str | None:
     """The `pointblank/...` group that a composition error is about, if it's not a known group.
 
     Hydra reports a misspelled group as a key that can't be overridden or deleted (and suggests
-    adding a `+`, which wouldn't help).
+    adding a `+`, which wouldn't help). From lerna 2.3, an `override` of one in a defaults list is
+    reported as having no earlier default to override.
     """
-    match = re.search(r"Could not (?:override|delete)[^']*'(pointblank/[^'/@]+)", message)
+    match = re.search(
+        r"(?:Could not (?:override|delete)[^']*|No earlier Group Default for )"
+        r"'(pointblank/[^'/@]+)",
+        message,
+    )
     if match is None or match.group(1) in _groups():
         return None
     return match.group(1)
@@ -282,11 +288,21 @@ def _compose(
     overrides = list(overrides or [])
     search_path = []
 
+    # A config file that was composed before is stored again (with what it has now). From lerna
+    # 2.3, that warns unless `replace=True` is given (which older versions don't take).
+    replace = (
+        {"replace": True} if "replace" in inspect.signature(config_store.store).parameters else {}
+    )
+
     try:
         if config is not None:
             path = Path(config).resolve()
             config_store.store(
-                group=_FILE_GROUP, name=path.stem, node=OmegaConf.load(path), package="_global_"
+                group=_FILE_GROUP,
+                name=path.stem,
+                node=OmegaConf.load(path),
+                package="_global_",
+                **replace,
             )
             overrides.insert(0, f"+{_FILE_GROUP}={_quoted(path.stem)}")
             search_path.append(path.parent)
