@@ -1573,7 +1573,8 @@ def _compute_psi_numeric(
     for i in range(1, n_bins):
         idx = int(i * n / n_bins)
         edges.append(sorted_base[min(idx, n - 1)])
-    edges.append(sorted_base[-1] + 1e-10)
+    # The last bin has no upper limit, as adding a small number to a large maximum doesn't change it
+    edges.append(math.inf)
 
     edges = list(dict.fromkeys(edges))
     if len(edges) < 3:

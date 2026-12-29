@@ -754,15 +754,30 @@ def _reconcile(
             raise ValueError(f"Column {m!r} isn't numeric, so it can't be summed or averaged.")
 
     def aggregate(frame: Any) -> Any:
+        # PyArrow rounds the mean of decimals to their scale (1.675 is 1.68 for two decimal places),
+        # so it's found from their sum, which is exact
+        is_arrow = frame.implementation.is_pyarrow() or frame.implementation.is_pandas()
+        schema = frame.collect_schema()
+        means = [m for m in plan if is_arrow and "mean" in plan[m] and schema[m].is_decimal()]
         exprs = []
         for m, aggs in plan.items():
             for a in aggs:
-                exprs.append(getattr(nw.col(m), a)().alias(f"{m}_{a}"))
+                agg_name = "sum" if a == "mean" and m in means else a
+                exprs.append(getattr(nw.col(m), agg_name)().alias(f"{m}_{a}"))
+        exprs += [nw.col(m).count().alias(f"__pb_n_{i}") for i, m in enumerate(means)]
         if count_rows:
             exprs.append(nw.len().alias("n_rows"))
         if keys_list:
-            return frame.group_by(keys_list).agg(*exprs)
-        return frame.select(*exprs).with_columns(nw.lit("all").alias(_TOTAL_KEY))
+            totals = frame.group_by(keys_list).agg(*exprs)
+        else:
+            totals = frame.select(*exprs).with_columns(nw.lit("all").alias(_TOTAL_KEY))
+        if not means:
+            return totals
+        return totals.with_columns(
+            # (as text, a decimal is converted to the nearest float)
+            nw.col(f"{m}_mean").cast(nw.String).cast(nw.Float64) / nw.col(f"__pb_n_{i}")
+            for i, m in enumerate(means)
+        ).drop([f"__pb_n_{i}" for i in range(len(means))])
 
     # Tolerances are given per measure; apply them to each of the measure's aggregates
     agg_tolerance = tolerance

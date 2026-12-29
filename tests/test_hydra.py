@@ -7,6 +7,7 @@ import sys
 import textwrap
 import warnings
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 import yaml
@@ -186,6 +187,24 @@ def step_methods(config):
 
 def test_backend_selection(backend):
     assert pb_hydra._backend().__name__ == backend
+
+
+# lerna 2.2 went from warning when `version_base=` is left out to warning when it's given
+@pytest.mark.parametrize(
+    ("name", "version", "expected"),
+    [
+        ("hydra", "1.3.0", True),
+        ("lerna", "2.0.4", True),
+        ("lerna", "2.1.1", True),
+        ("lerna", "2.2.0", False),
+        ("lerna", "2.10.0", False),
+    ],
+)
+def test_version_base_is_given_to_the_versions_that_want_it(name, version, expected):
+    module = ModuleType(name)
+    module.__version__ = version
+
+    assert pb_hydra._takes_version_base(module) is expected
 
 
 def test_no_backend_installed(monkeypatch, config_dir):
@@ -429,12 +448,12 @@ def test_misspelled_group_in_an_override(config_dir, override):
         hydra_compose(config_dir / "orders.yaml", overrides=[override])
 
 
-def test_misspelled_group_in_the_defaults_list(tmp_path):
+@pytest.mark.parametrize("options", ["\n      - ids", " ids"], ids=["list", "string"])
+def test_misspelled_group_in_the_defaults_list(tmp_path, options):
     config = tmp_path / "orders.yaml"
     config.write_text(
         "defaults:\n"
-        "  - override /pointblank/chekcs:\n"
-        "      - ids\n"
+        f"  - override /pointblank/chekcs:{options}\n"
         "  - _self_\n"
         "tbl: small_table\n"
         "steps:\n"
@@ -443,6 +462,20 @@ def test_misspelled_group_in_the_defaults_list(tmp_path):
 
     with pytest.raises(YAMLValidationError, match=r"Did you mean `pointblank/checks`\?"):
         hydra_compose(config)
+
+
+def test_composing_a_file_again_does_not_warn(tmp_path):
+    config = tmp_path / "orders.yaml"
+    config.write_text("tbl: small_table\nsteps:\n  - rows_distinct\n")
+    hydra_compose(config)
+    config.write_text("tbl: small_table\nsteps:\n  - col_exists:\n      columns: a\n")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        composed = hydra_compose(config)
+
+    # The file is read again, with what it has now
+    assert composed["steps"] == [{"col_exists": {"columns": "a"}}]
 
 
 def test_unknown_group_without_a_close_match(config_dir):

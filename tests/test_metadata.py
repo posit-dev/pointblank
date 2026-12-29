@@ -597,6 +597,171 @@ class TestStataReader:
 
 
 # =============================================================================
+# Tests: Date, time, and integer types in SPSS, SAS, and Stata files
+# =============================================================================
+
+
+class TestStatsFileTypes:
+    """Tests for the dtypes that come from real `.sav`, `.xpt`, and `.dta` files."""
+
+    @pytest.mark.parametrize(
+        "extension, writer, reader",
+        [
+            ("sav", "write_sav", "read_sav"),
+            ("xpt", "write_xport", "read_xport"),
+            ("dta", "write_dta", "read_dta"),
+        ],
+    )
+    def test_date_and_datetime_columns(self, tmp_path, extension, writer, reader):
+        pyreadstat = pytest.importorskip("pyreadstat")
+        import datetime
+        import pandas as pd
+        from pointblank.metadata._export import export_metadata
+
+        when = datetime.datetime(2024, 1, 2, 9, 30)
+        path = tmp_path / f"visits.{extension}"
+        getattr(pyreadstat, writer)(
+            pd.DataFrame({"day": [when.date()], "seen": [when], "clock": [when.time()]}), str(path)
+        )
+
+        # The file has a date, a datetime, and a time
+        df, _ = getattr(pyreadstat, reader)(str(path))
+        assert df["day"][0] == when.date()
+        assert df["seen"][0] == when
+        assert df["clock"][0] == when.time()
+
+        meta = import_metadata(path)
+        assert meta.get_variable("day").dtype == "Date"
+        assert meta.get_variable("seen").dtype == "Datetime"
+        # (Stata stores a time with a `%tcHH:MM:SS` format, which starts like a datetime's `%tc`)
+        assert meta.get_variable("clock").dtype == "Time"
+
+        exported = export_metadata(meta, format="frictionless")
+        types = {field["name"]: field["type"] for field in exported["fields"]}
+        assert types["day"] == "date"
+        assert types["seen"] == "datetime"
+
+    @pytest.mark.parametrize(
+        "extension, fmt",
+        [
+            ("sav", "DATE11"),
+            ("sav", "DATETIME20"),
+            ("sav", "YMDHMS20"),
+            ("sav", "TIME8"),
+            # (pyreadstat 1.2 doesn't convert the SAS ISO 8601 formats or `DATEAMPM`)
+            ("xpt", "DATE9"),
+            ("xpt", "DATETIME20"),
+            ("xpt", "HHMM"),
+            ("dta", "%td"),
+            ("dta", "%d"),
+            ("dta", "%tdD_m_Y"),
+            ("dta", "%tdCCYY-NN-DD"),
+            ("dta", "%tc"),
+            ("dta", "%tC"),
+            ("dta", "%tcHH:MM:SS"),
+            ("dta", "%tcHH:MM"),
+        ],
+    )
+    def test_dtype_matches_what_pyreadstat_reads(self, tmp_path, extension, fmt):
+        pyreadstat = pytest.importorskip("pyreadstat")
+        import datetime
+        import pandas as pd
+
+        writer, reader = {
+            "sav": (pyreadstat.write_sav, pyreadstat.read_sav),
+            "xpt": (pyreadstat.write_xport, pyreadstat.read_xport),
+            "dta": (pyreadstat.write_dta, pyreadstat.read_dta),
+        }[extension]
+        path = tmp_path / f"formats.{extension}"
+        writer(pd.DataFrame({"x": [100.0]}), str(path), variable_format={"x": fmt})
+
+        # pyreadstat converts the number to a date, datetime, or time from the format alone
+        df, _ = reader(str(path))
+        value = df["x"][0]
+        if isinstance(value, datetime.datetime):
+            expected = "Datetime"
+        elif isinstance(value, datetime.date):
+            expected = "Date"
+        else:
+            assert isinstance(value, datetime.time)
+            expected = "Time"
+
+        assert import_metadata(path).get_variable("x").dtype == expected
+
+    def test_stata_storage_types(self, tmp_path):
+        pyreadstat = pytest.importorskip("pyreadstat")
+        import pandas as pd
+
+        # (pandas writes `byte`, `int`, and `float` columns, but pyreadstat doesn't)
+        path = tmp_path / "types.dta"
+        pd.DataFrame(
+            {
+                "byte_col": pd.Series([1, 2], dtype="int8"),
+                "int_col": pd.Series([1, 2], dtype="int16"),
+                "long_col": pd.Series([1, 2], dtype="int32"),
+                "float_col": pd.Series([1.5, 2.5], dtype="float32"),
+                "double_col": pd.Series([1.5, 2.5], dtype="float64"),
+                "str_col": ["a", "b"],
+            }
+        ).to_stata(path, write_index=False)
+
+        _, file_meta = pyreadstat.read_dta(str(path), metadataonly=True)
+        assert list(file_meta.readstat_variable_types.values()) == [
+            "int8",
+            "int16",
+            "int32",
+            "float",
+            "double",
+            "string",
+        ]
+
+        meta = import_metadata(path)
+        assert [v.dtype for v in meta.variables] == [
+            "Int64",
+            "Int64",
+            "Int64",
+            "Float64",
+            "Float64",
+            "String",
+        ]
+
+    def test_stata_schema_check_on_integers_and_dates(self, tmp_path):
+        pyreadstat = pytest.importorskip("pyreadstat")
+        import datetime
+        import pandas as pd
+        import polars as pl
+
+        path = tmp_path / "panel.dta"
+        pyreadstat.write_dta(
+            pd.DataFrame(
+                {
+                    "year": pd.Series([2023, 2024], dtype="int32"),
+                    "day": [datetime.date(2023, 1, 2), datetime.date(2024, 1, 2)],
+                    # (Stata can also store a date as an integer)
+                    "day_int": pd.Series([23012, 23377], dtype="int32"),
+                    "growth": [1.5, 2.5],
+                }
+            ),
+            str(path),
+            variable_format={"day_int": "%td"},
+        )
+
+        df, _ = pyreadstat.read_dta(str(path))
+        data = pl.from_pandas(df)
+        assert data.schema == {
+            "year": pl.Int64,
+            "day": pl.Date,
+            "day_int": pl.Date,
+            "growth": pl.Float64,
+        }
+
+        validation = import_metadata(path).to_validate(data=data).interrogate()
+
+        assert [step.assertion_type for step in validation.validation_info] == ["col_schema_match"]
+        assert validation.all_passed()
+
+
+# =============================================================================
 # Tests: to_schema() conversion
 # =============================================================================
 
@@ -3689,8 +3854,7 @@ class TestStatsTypeMapping:
     def test_spss_datetime_format(self):
         from pointblank.metadata._readers_stats import _spss_type_to_dtype
 
-        # "DATETIME" contains "DATE" so the date check fires first
-        assert _spss_type_to_dtype("double", "DATETIME20") == "Date"
+        assert _spss_type_to_dtype("double", "DATETIME20") == "Datetime"
 
     def test_spss_integer_format(self):
         from pointblank.metadata._readers_stats import _spss_type_to_dtype
@@ -3730,8 +3894,7 @@ class TestStatsTypeMapping:
     def test_sas_datetime_format(self):
         from pointblank.metadata._readers_stats import _sas_type_to_dtype
 
-        # "DATETIME" contains "DATE" so the date check fires first
-        assert _sas_type_to_dtype("numeric", "DATETIME20.") == "Date"
+        assert _sas_type_to_dtype("numeric", "DATETIME20.") == "Datetime"
 
     def test_sas_no_format(self):
         from pointblank.metadata._readers_stats import _sas_type_to_dtype
@@ -3777,3 +3940,31 @@ class TestStatsTypeMapping:
         from pointblank.metadata._readers_stats import _stata_type_to_dtype
 
         assert _stata_type_to_dtype("unknown_type") == "String"
+
+    def test_stata_date_and_time_formats(self):
+        from pointblank.metadata._readers_stats import _stata_type_to_dtype
+
+        for fmt in ("%td", "%d", "%tdD_m_Y", "%tdCCYY-NN-DD"):
+            assert _stata_type_to_dtype("long", fmt) == "Date"
+        for fmt in ("%tc", "%tC"):
+            assert _stata_type_to_dtype("double", fmt) == "Datetime"
+        for fmt in ("%tcHH:MM:SS", "%tcHH:MM"):
+            assert _stata_type_to_dtype("double", fmt) == "Time"
+        # pyreadstat leaves these as numbers
+        assert _stata_type_to_dtype("double", "%tdnn/dd/CCYY") == "Float64"
+        assert _stata_type_to_dtype("double", "%tm") == "Float64"
+
+    def test_sas_iso_and_ampm_formats(self):
+        from pointblank.metadata._readers_stats import _sas_type_to_dtype
+
+        for fmt in ("DATEAMPM.", "E8601DT.", "B8601DT.", "IS8601DT."):
+            assert _sas_type_to_dtype("numeric", fmt) == "Datetime"
+        for fmt in ("E8601DA.", "B8601DA.", "IS8601DA."):
+            assert _sas_type_to_dtype("numeric", fmt) == "Date"
+        for fmt in ("TOD.", "HHMM.", "E8601TM.", "TIMEAMPM."):
+            assert _sas_type_to_dtype("numeric", fmt) == "Time"
+
+    def test_spss_ymdhms_format(self):
+        from pointblank.metadata._readers_stats import _spss_type_to_dtype
+
+        assert _spss_type_to_dtype("double", "YMDHMS20") == "Datetime"
