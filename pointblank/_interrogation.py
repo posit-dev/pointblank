@@ -203,6 +203,58 @@ def _with_decimals_as_floats(nw_tbl: Any, column: str, other: str) -> Any:
     return nw_tbl
 
 
+def _with_dates_as_datetimes(nw_tbl: Any, column: str, other: str) -> Any:
+    """
+    Convert a pandas column of dates to datetimes (at midnight) if it's compared with a datetime
+    column, as the other backends do.
+
+    Depending on its version, pandas can't compare the two if either is in PyArrow (or if a `date`
+    object is out of the range of nanoseconds). It then treats every pair as different for `==` and
+    `!=`, and raises an error for the others. The table is returned as is for any other columns.
+    """
+    native = nw_tbl.to_native()
+    if not is_pandas_dataframe(native):
+        return nw_tbl
+
+    schema = nw_tbl.collect_schema()
+    for dates, datetimes in ((column, other), (other, column)):
+        dtype = schema.get(datetimes)
+        if not isinstance(dtype, nw.Datetime) or dtype.time_zone is not None:
+            continue
+        if dates not in schema or not _is_pandas_date_column(native[dates]):
+            continue
+
+        import pandas as pd
+
+        values = native[dates].astype(
+            "datetime64[us]" if native[dates].dtype == object else "timestamp[us][pyarrow]"
+        )
+        # (pandas 2 can't compare its own datetimes with those of PyArrow)
+        is_arrow = isinstance(native[datetimes].dtype, pd.ArrowDtype)
+        converted = native.copy(deep=False)
+        converted[dates] = values.astype("timestamp[us][pyarrow]" if is_arrow else "datetime64[us]")
+        return nw.from_native(converted)
+
+    return nw_tbl
+
+
+def _is_pandas_date_column(series: Any) -> bool:
+    """Check whether a pandas Series has dates without a time (in PyArrow, or as `date` objects)."""
+    import pandas as pd
+
+    if isinstance(series.dtype, pd.ArrowDtype):
+        import pyarrow as pa
+
+        return pa.types.is_date(series.dtype.pyarrow_dtype)
+    if series.dtype != object:
+        return False
+    values = series.dropna()
+    return len(values) > 0 and all(
+        isinstance(value, datetime.date) and not isinstance(value, datetime.datetime)
+        for value in values
+    )
+
+
 def _arrow_floats(integers: nw.Series[Any]) -> nw.Series[Any]:
     """Convert a PyArrow or pandas column of integers to Arrow floats, rounding to the nearest."""
     import pyarrow as pa
@@ -294,6 +346,9 @@ def _comparison_sides(nw_tbl: Any, column: str, compare: Any, compare_val: Any) 
         float_tbl = _with_decimals_as_floats(eval_tbl, column, other)
         if float_tbl is not eval_tbl:
             return float_tbl[column], float_tbl[other]
+        datetime_tbl = _with_dates_as_datetimes(eval_tbl, column, other)
+        if datetime_tbl is not eval_tbl:
+            return datetime_tbl[column], datetime_tbl[other]
     return _arrow_comparison_sides(eval_tbl, column, compare, compare_val)
 
 
@@ -3388,6 +3443,7 @@ def _interrogate_comparison_base(
     eval_tbl = _with_pandas_object_columns_converted(nw_tbl, compared_columns)
     if isinstance(compare, Column):
         eval_tbl = _with_decimals_as_floats(eval_tbl, *compared_columns)
+        eval_tbl = _with_dates_as_datetimes(eval_tbl, *compared_columns)
 
     # Create the comparison expression based on the operator
     column_expr, compare_expr = _arrow_comparison_sides(eval_tbl, column, compare, compare_expr)
