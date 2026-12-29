@@ -63,6 +63,18 @@ def _backend() -> ModuleType:
     )
 
 
+def _takes_version_base(backend: ModuleType) -> bool:
+    """Whether `version_base=` should be given when a composition is started.
+
+    `hydra` and `lerna` before 2.2 warn when it's left out, and later versions of `lerna` warn
+    when it's given.
+    """
+    if backend.__name__ == "hydra":
+        return True
+    major, minor = (int(part) for part in backend.__version__.split(".")[:2])
+    return (major, minor) < (2, 2)
+
+
 def _quoted(value: Any) -> str:
     """Quote a value for use in an override, so that spaces and dots in it are kept as they are."""
     text = str(value).replace("\\", "\\\\").replace("'", "\\'")
@@ -325,8 +337,7 @@ def _compose(
         outer = global_hydra.instance().hydra
         global_hydra.instance().clear()
 
-        # `hydra` warns when `version_base=` is left out and `lerna` warns when it's given
-        kwargs = {"version_base": None} if backend.__name__ == "hydra" else {}
+        kwargs = {"version_base": None} if _takes_version_base(backend) else {}
         try:
             with backend.initialize_config_dir(config_dir=str(_CONF_DIR), **kwargs):
                 config_loader = global_hydra.instance().config_loader()
