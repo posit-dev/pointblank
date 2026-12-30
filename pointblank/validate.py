@@ -35530,6 +35530,14 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type == "col_vals_within_spec":
+        return _create_text_within_spec(
+            lang=lang,
+            column=column,
+            values=values,
+            for_failure=for_failure,
+        )
+
     if assertion_type == "col_vals_str_len":
         return _create_text_str_len(
             lang=lang,
@@ -36190,6 +36198,17 @@ def _create_text_regex(lang: str, column: str, pattern: str, for_failure: bool =
     return EXPECT_FAIL_TEXT[text_key][lang].format(
         column_text=column_text,
         values_text=pattern_str,
+    )
+
+
+def _create_text_within_spec(
+    lang: str, column: str, values: dict[str, Any], for_failure: bool = False
+) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    return EXPECT_FAIL_TEXT[f"within_spec_{type_}_text"][lang].format(
+        column_text=_prep_column_text(column=column),
+        values_text=_prep_values_text(values["spec"], lang=lang),
     )
 
 

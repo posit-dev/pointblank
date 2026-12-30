@@ -27365,6 +27365,33 @@ def test_json_report_has_eval_error():
     assert [step["eval_error"] for step in report] == [True, False, False]
 
 
+def test_within_spec_autobrief_and_failure_text():
+    tbl = pl.DataFrame({"code": ["K1A 0B1", "x"]})
+
+    def step(**kwargs):
+        validation = Validate(tbl, thresholds=1, **kwargs)
+        return validation.col_vals_within_spec("code", "postal_code[CA]", brief=True).interrogate()
+
+    info = step().validation_info[0]
+    assert info.autobrief == (
+        "Expect that values in `code` should match the specification: `postal_code[CA]`."
+    )
+    assert info.failure_text == (
+        "Exceedance of failed test units where values in `code` should have matched the "
+        "specification: `postal_code[CA]`."
+    )
+
+    with pytest.raises(AssertionError, match="Step 1: Expect that values in `code` should match"):
+        step().assert_passing()
+
+    # The report has the brief too, in the language of the validation
+    assert "should match the specification" in step().get_tabular_report().as_raw_html()
+    for lang in REPORTING_LANGUAGES:
+        info = step(lang=lang).validation_info[0]
+        assert "`code`" in info.autobrief and "`postal_code[CA]`" in info.autobrief
+        assert "`code`" in info.failure_text and "`postal_code[CA]`" in info.failure_text
+
+
 def test_agg_autobrief_and_failure_text():
     tbl = pl.DataFrame({"a": [1, 2, 3]})
 
