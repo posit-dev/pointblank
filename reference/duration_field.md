@@ -4,7 +4,7 @@ Create a duration column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2037-L2159)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2046-L2168)
 
 ```python
 duration_field(
@@ -27,7 +27,7 @@ range is less than a second) within the specified range. If no range is provided
 range is 0 seconds to 30 days. If only one of the durations is given and it's outside of that
 range, the range starts or ends at it and has the same length. Both `min_duration=` and
 `max_duration=` accept `datetime.timedelta` objects or colon-separated strings in `"HH:MM:SS"`
-or `"MM:SS"` format.
+or `"MM:SS"` format, with a leading `-` for a negative duration (e.g., `"-00:45:00"`).
 
 ## Parameters
 

@@ -4,7 +4,7 @@ Create a string column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L899-L1098)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L900-L1099)
 
 ```python
 string_field(

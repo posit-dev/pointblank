@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="603" data-forks="62"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="604" data-forks="63"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20161-L20397" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20164-L20401" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_precision</span>(</span>
@@ -265,11 +265,12 @@ passes or fails as <code>na_pass=</code> says. The reason that a row fails is in
 results called <code>pb_reason_</code> (e.g., <code>decimals: 2</code>, or <code>multiple of 100</code>), and the step’s
 note says how many rows fail with each number of decimals.</p>
 <p>The column can also be a point made from two numeric columns with
-<a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a>, which is checked with comparisons that run on
-every backend, and need nothing installed. Geometry columns in memory are checked with
-shapely (<code>pip install &quot;pointblank[geo]&quot;</code>). The geometry column of a DuckDB or PostGIS
-table is checked in the database, and its binary or text columns have their distinct
-values decoded and checked.</p>
+<a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a>, which is checked with comparisons that run on every
+backend, and need nothing installed. Geometry columns in memory are checked with shapely
+(<code>pip install &quot;pointblank[geo]&quot;</code>). The geometry column of a DuckDB, PostGIS, or BigQuery
+table is checked in the database, and its binary or text columns have their distinct values
+decoded and checked. BigQuery’s coordinates are read from WKT and rounded to 9 decimals, so
+a <code>min_decimals=</code> above 9 can’t pass there.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -283,7 +284,7 @@ A single column or a list of columns to validate. Can also use
 latitude column. If multiple columns are supplied or resolved, there will be a
 separate validation step generated for each column. A geometry column is a
 GeoPandas <code>GeoSeries</code>, a column of WKB (binary) or GeoArrow values, a column of WKT
-text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB or PostGIS table.
+text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 </dd>
 <dt><code><span class="doc-parameter-name">min_decimals</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span></code></dt>
 <dd>

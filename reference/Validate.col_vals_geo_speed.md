@@ -4,7 +4,7 @@ Validate whether the points of a track move faster than they can.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20673-L20930)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20679-L20936)
 
 ```python
 Validate.col_vals_geo_speed(
@@ -61,9 +61,8 @@ m for `"m/s"`, miles for `"mph"`, and nautical miles for `"kn"`), the time since
 `segments=`, each segment's tracks are checked apart.
 
 A [`geo.point()`](geo.point.md#pointblank.geo.point) is checked on every backend, and needs nothing
-installed. Geometry columns in memory are read with shapely
-(`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
-read in the database, and its binary or text columns have their distinct values decoded.
+installed. Geometry columns in memory are read with shapely (`pip install "pointblank[geo]"`). The geometry column of a DuckDB, PostGIS, or BigQuery table is read in
+the database, and its binary or text columns have their distinct values decoded.
 
 ## Parameters
 
@@ -76,8 +75,8 @@ read in the database, and its binary or text columns have their distinct values 
     latitude column. If multiple columns are supplied or resolved, there will be a
     separate validation step generated for each column. A geometry column is a
     GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table, and its
-    geometries must be points.
+    text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery
+    table, and its geometries must be points.
 * `max_speed: float`
   - The fastest speed that a row can have, in `units=`, as a number greater than 0.
 * `order_by: str`

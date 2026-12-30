@@ -4,7 +4,7 @@ Validate whether the polygons of a column overlap each other.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20932-L21155)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20938-L21163)
 
 ```python
 Validate.col_vals_geo_not_overlapping(
@@ -54,10 +54,12 @@ gives the number of pairs of rows that overlap and lists the 5 largest overlaps,
 with a point inside it (and, for coordinates in longitude and latitude, the country of the
 bundled boundaries that the point is in, with shapely).
 
-Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
-The geometry column of a DuckDB or PostGIS table is compared in the database, with its
-polygons paired by their bounds (in DuckDB) or by the column's spatial index (in
-PostGIS), and its binary or text columns have their distinct values decoded and compared.
+Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The
+geometry column of a DuckDB or PostGIS table is compared in the database, with its polygons
+paired by their bounds (in DuckDB) or by the column's spatial index (in PostGIS), and its
+binary or text columns have their distinct values decoded and compared. A BigQuery
+`GEOGRAPHY` column has its distinct geographies read as WKB and compared with shapely, which
+takes their edges to be straight in longitude and latitude (BigQuery's are geodesics).
 
 ## Parameters
 
@@ -69,7 +71,7 @@ PostGIS), and its binary or text columns have their distinct values decoded and 
     multiple columns are supplied or resolved, there will be a separate validation step
     generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
     WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-    spatial type of a DuckDB or PostGIS table.
+    spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `max_overlap: float = 0`
   - The largest area that a polygon can share with that of another row, in the units of
     the CRS, squared, as a number of at least 0. The default is `0`, with which polygons

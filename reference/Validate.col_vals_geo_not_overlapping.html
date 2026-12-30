@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="603" data-forks="62"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="604" data-forks="63"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20932-L21155" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20938-L21163" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_not_overlapping</span>(</span>
@@ -199,10 +199,12 @@ the area of its largest overlap (e.g., <code>overlap: 2 rows, largest 12.5</code
 gives the number of pairs of rows that overlap and lists the 5 largest overlaps, each
 with a point inside it (and, for coordinates in longitude and latitude, the country of the
 bundled boundaries that the point is in, with shapely).</p>
-<p>Geometry columns in memory are compared with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>).
-The geometry column of a DuckDB or PostGIS table is compared in the database, with its
-polygons paired by their bounds (in DuckDB) or by the column’s spatial index (in
-PostGIS), and its binary or text columns have their distinct values decoded and compared.</p>
+<p>Geometry columns in memory are compared with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>). The
+geometry column of a DuckDB or PostGIS table is compared in the database, with its polygons
+paired by their bounds (in DuckDB) or by the column’s spatial index (in PostGIS), and its
+binary or text columns have their distinct values decoded and compared. A BigQuery
+<code>GEOGRAPHY</code> column has its distinct geographies read as WKB and compared with shapely, which
+takes their edges to be straight in longitude and latitude (BigQuery’s are geodesics).</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -215,7 +217,7 @@ A single column or a list of columns to validate. Can also use
 multiple columns are supplied or resolved, there will be a separate validation step
 generated for each column. A geometry column is a GeoPandas <code>GeoSeries</code>, a column of
 WKB (binary) or GeoArrow values, a column of WKT text (with <code>format=&quot;wkt&quot;</code>), or the
-spatial type of a DuckDB or PostGIS table.
+spatial type of a DuckDB, PostGIS, or BigQuery table.
 </dd>
 <dt><code><span class="doc-parameter-name">max_overlap</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">0</span></span></code></dt>
 <dd>

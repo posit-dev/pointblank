@@ -4,7 +4,7 @@ Validate whether each geometry has other rows\' geometries near it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21938-L22189)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21952-L22204)
 
 ```python
 Validate.col_vals_geo_not_isolated(
@@ -58,10 +58,11 @@ points are put in the cells of a grid, and those of a cell with more than `min_r
 pass, since they're all within `max_distance=` of each other. Each of the other points is
 compared with the points of the cells around its own, so the step takes about as long as a
 group-by of the table, even on millions of rows. The points of a geometry column in memory
-are decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB or
-PostGIS table in the database. When the column has a geometry that isn't a point, its
-distinct geometries are paired by a spatial index and compared with shapely, and those of
-a DuckDB or PostGIS table are compared in the database.
+are decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB, PostGIS,
+or BigQuery table in the database. When the column has a geometry that isn't a point, its
+distinct geometries are paired by a spatial index and compared with shapely, and those of a
+DuckDB or PostGIS table are compared in the database (those of a BigQuery table are read as
+WKB).
 
 ## Parameters
 
@@ -74,7 +75,7 @@ a DuckDB or PostGIS table are compared in the database.
     latitude column. If multiple columns are supplied or resolved, there will be a
     separate validation step generated for each column. A geometry column is a
     GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+    text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `max_distance: float`
   - The distance within which other rows\' geometries count as near, as a number greater
     than 0, in the units of the column's CRS. For coordinates in longitude and latitude it's

@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19687-L19980)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19688-L19983)
 
 ```python
 Validate.col_vals_geo_in_region(
@@ -53,7 +53,7 @@ extracts of failing rows and in the step report.
     latitude column. If multiple columns are supplied or resolved, there will be a
     separate validation step generated for each column. A geometry column is a
     GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+    text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `region: Any`
   - The region, which can be a bounding box `(xmin, ymin, xmax, ymax)` (one with `xmin`
     greater than `xmax` crosses the antimeridian, as Fiji's does), the ISO 3166-1
@@ -184,13 +184,15 @@ A table of polygons (such as service areas) is the union of its polygons: a geom
 passes if it's inside any of them. Its geometries that are empty, invalid, or not
 polygons are left out, and the step's note says how many were.
 
-A bounding box and a point are checked with four comparisons on every backend, which
-need nothing installed. Other regions need shapely (`pip install "pointblank[geo]"`),
-with which they're checked in memory. The geometry column of a DuckDB or PostGIS table
-(and a point of a DuckDB table) is checked in the database: the region is cut into the
-cells of a grid, and each geometry is checked against its cell's piece of the region (for
-a region in each row, the cells of the row's region). Other database tables, and PySpark DataFrames, have their distinct points (or geometries)
-collected and checked, and the results joined back to the table.
+A bounding box and a point are checked with four comparisons on every backend, which need
+nothing installed. Other regions need shapely (`pip install "pointblank[geo]"`), with which
+they're checked in memory. The geometry column of a DuckDB, PostGIS, or BigQuery table (and
+a point of a DuckDB table) is checked in the database: the region is cut into the cells of a
+grid, and each geometry is checked against its cell's piece of the region (for a region in
+each row, the cells of the row's region). BigQuery's edges are geodesics, so the pieces\'
+edges are cut into ones of at most 0.1° for it, and a region of about half the Earth or more
+can't be checked. Other database tables, and PySpark DataFrames, have their distinct points
+(or geometries) collected and checked, and the results joined back to the table.
 
 The coordinates of the geometries must be in the CRS of the region. The regions of
 country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of

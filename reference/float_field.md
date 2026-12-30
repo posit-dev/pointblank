@@ -4,7 +4,7 @@ Create a floating-point column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L568-L760)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L569-L761)
 
 ```python
 float_field(

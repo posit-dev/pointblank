@@ -599,6 +599,15 @@ collect the distinct values of their columns to Python for a database
 or PySpark table and join the results back, so a sampling `pre=` keeps
 large tables cheap.
 
+The `col_vals_geo_*()` checks run in the database for a spatial column
+of DuckDB, PostGIS, or BigQuery. A BigQuery `GEOGRAPHY` is always valid
+and has geodesic edges, so `col_vals_geo_valid()` checks only for empty
+geographies and those at (0, 0), `col_vals_geo_in_region()` can't check
+a region of about half the Earth or more, geodesic measures are on a
+sphere, and the checks across rows read the geographies as WKB and check
+them with shapely. The BigQuery checks are tested by compiling their SQL
+only, and haven't been run against BigQuery itself.
+
 ## Connecting to databases
 
 Use `pb.connect_to_table()` with a connection string. Append

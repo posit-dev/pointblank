@@ -4,7 +4,7 @@ Validate whether the polygons of a column form a valid coverage.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21157-L21433)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21165-L21443)
 
 ```python
 Validate.col_vals_geo_coverage(
@@ -80,10 +80,12 @@ widest gap, from the lowest vertex of each (e.g., `coverage: overlap 0.1, from (
 or `coverage: gap 0.2 wide, from (1100, 2050)`), and the note lists the 5 widest gaps
 and the 5 largest overlaps.
 
-Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
-3.4, with GEOS 3.12) is checked in the database, and its binary or text columns, or those
-of an earlier version, have their distinct values decoded and checked.
+Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`). The
+geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4,
+with GEOS 3.12) is checked in the database, and its binary or text columns, or those of an
+earlier version, have their distinct values decoded and checked. A BigQuery `GEOGRAPHY`
+column has its distinct geographies read as WKB and checked with shapely, which takes their
+edges to be straight in longitude and latitude (BigQuery's are geodesics).
 
 ## Parameters
 
@@ -95,7 +97,7 @@ of an earlier version, have their distinct values decoded and checked.
     multiple columns are supplied or resolved, there will be a separate validation step
     generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
     WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-    spatial type of a DuckDB or PostGIS table.
+    spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `gap_width: float = 0`
   - The width of the narrowest gap between polygons that's allowed, in the units of the
     CRS, as a number of at least 0: the edges of a gap narrower than it are invalid. It

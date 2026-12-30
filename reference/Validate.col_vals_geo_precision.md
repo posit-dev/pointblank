@@ -4,7 +4,7 @@ Validate whether coordinates have enough decimals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20161-L20397)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20164-L20401)
 
 ```python
 Validate.col_vals_geo_precision(
@@ -60,11 +60,12 @@ results called `pb_reason_` (e.g., `decimals: 2`, or `multiple of 100`), and the
 note says how many rows fail with each number of decimals.
 
 The column can also be a point made from two numeric columns with
-[`geo.point()`](geo.point.md#pointblank.geo.point), which is checked with comparisons that run on
-every backend, and need nothing installed. Geometry columns in memory are checked with
-shapely (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS
-table is checked in the database, and its binary or text columns have their distinct
-values decoded and checked.
+[`geo.point()`](geo.point.md#pointblank.geo.point), which is checked with comparisons that run on every
+backend, and need nothing installed. Geometry columns in memory are checked with shapely
+(`pip install "pointblank[geo]"`). The geometry column of a DuckDB, PostGIS, or BigQuery
+table is checked in the database, and its binary or text columns have their distinct values
+decoded and checked. BigQuery's coordinates are read from WKT and rounded to 9 decimals, so
+a `min_decimals=` above 9 can't pass there.
 
 ## Parameters
 
@@ -77,7 +78,7 @@ values decoded and checked.
     latitude column. If multiple columns are supplied or resolved, there will be a
     separate validation step generated for each column. A geometry column is a
     GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+    text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `min_decimals: int`
   - The fewest decimals that one of the x and y coordinates of each geometry must have, as
     a whole number from -10 to 15 (e.g., `4` for points in degrees to about 11 m). With

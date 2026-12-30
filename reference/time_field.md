@@ -4,7 +4,7 @@ Create a time column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1812-L1929)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1813-L1930)
 
 ```python
 time_field(

@@ -4,7 +4,7 @@ Validate whether geometries are of the given types.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19475-L19685)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19476-L19686)
 
 ```python
 Validate.col_vals_geo_type(
@@ -42,10 +42,10 @@ An empty geometry, or a value that can't be decoded as one, is treated as missin
 passes or fails as `na_pass=` says. The step's note says how many geometries have each
 type that isn't allowed, and how many have other dimensions than `dims=`.
 
-Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-The geometry column of a DuckDB or PostGIS table is checked in the database (with
-`ST_GeometryType()`), and its binary or text columns have their distinct values decoded
-and checked.
+Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`). The
+geometry column of a DuckDB, PostGIS, or BigQuery table is checked in the database (with
+`ST_GeometryType()`), and its binary or text columns have their distinct values decoded and
+checked. A BigQuery `GEOGRAPHY` has no Z or M.
 
 ## Parameters
 
@@ -57,7 +57,7 @@ and checked.
     multiple columns are supplied or resolved, there will be a separate validation step
     generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
     WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-    spatial type of a DuckDB or PostGIS table.
+    spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `types: str | list[str]`
   - The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
 * `dims: Literal["xy", "xyz", "xym", "xyzm"] | None = None`

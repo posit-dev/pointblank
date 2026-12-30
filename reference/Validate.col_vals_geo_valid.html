@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="603" data-forks="62"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="604" data-forks="63"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19173-L19473" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19173-L19474" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_valid</span>(</span>
@@ -211,7 +211,7 @@ A single column or a list of columns to validate. Can also use
 latitude column. If multiple columns are supplied or resolved, there will be a
 separate validation step generated for each column. A geometry column is a
 GeoPandas <code>GeoSeries</code>, a column of WKB (binary) or GeoArrow values, a column of WKT
-text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB or PostGIS table.
+text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 </dd>
 <dt><code><span class="doc-parameter-name">allow_empty</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
 <dd>
@@ -372,11 +372,12 @@ says how many break it, but they don’t fail. The area of use catches coordinat
 the wrong units or CRS when they’re far from where the CRS applies, but not those in a
 neighbouring UTM zone, coordinates in UTM labelled as Web Mercator (whose area of use is
 the whole world), or a shift between datums.</p>
-<p>Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>).
-The geometry column of a DuckDB or PostGIS table is checked in the database, and its
-binary or text columns have their distinct values decoded and checked. The checks of a
-<a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a> are comparisons that run on every backend, and
-need nothing installed.</p>
+<p>Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>). The
+geometry column of a DuckDB or PostGIS table is checked in the database, and its binary or
+text columns have their distinct values decoded and checked. A BigQuery <code>GEOGRAPHY</code> is
+always valid (BigQuery makes it so), so only its emptiness and Null Island are checked, in
+the database. The checks of a <a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a> are comparisons that
+run on every backend, and need nothing installed.</p>
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>

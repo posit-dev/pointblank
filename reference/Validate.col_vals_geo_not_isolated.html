@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="603" data-forks="62"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="604" data-forks="63"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21938-L22189" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21952-L22204" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_not_isolated</span>(</span>
@@ -204,10 +204,11 @@ points are put in the cells of a grid, and those of a cell with more than <code>
 pass, since they’re all within <code>max_distance=</code> of each other. Each of the other points is
 compared with the points of the cells around its own, so the step takes about as long as a
 group-by of the table, even on millions of rows. The points of a geometry column in memory
-are decoded with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>), and those of a DuckDB or
-PostGIS table in the database. When the column has a geometry that isn’t a point, its
-distinct geometries are paired by a spatial index and compared with shapely, and those of
-a DuckDB or PostGIS table are compared in the database.</p>
+are decoded with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>), and those of a DuckDB, PostGIS,
+or BigQuery table in the database. When the column has a geometry that isn’t a point, its
+distinct geometries are paired by a spatial index and compared with shapely, and those of a
+DuckDB or PostGIS table are compared in the database (those of a BigQuery table are read as
+WKB).</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -221,7 +222,7 @@ A single column or a list of columns to validate. Can also use
 latitude column. If multiple columns are supplied or resolved, there will be a
 separate validation step generated for each column. A geometry column is a
 GeoPandas <code>GeoSeries</code>, a column of WKB (binary) or GeoArrow values, a column of WKT
-text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB or PostGIS table.
+text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 </dd>
 <dt><code><span class="doc-parameter-name">max_distance</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span></code></dt>
 <dd>

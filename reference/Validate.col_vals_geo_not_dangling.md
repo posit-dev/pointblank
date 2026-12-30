@@ -4,7 +4,7 @@ Validate whether the lines of a column have dangling ends.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21435-L21665)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21445-L21677)
 
 ```python
 Validate.col_vals_geo_not_dangling(
@@ -58,11 +58,13 @@ results called `pb_reason_`, with where its dangling end is, and how far it is f
 nearest line (e.g., `dangle: end at (5, 0.3), 0.3 from a line`, or `dangle: 2 ends, first at (5, 0.3), 0.3 from a line` for a line with more than one). The step's note gives the
 number of dangling ends.
 
-Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
-The geometry column of a DuckDB or PostGIS table is compared in the database, with the
-ends paired with the lines near them by their bounds (in DuckDB) or by the column's spatial
-index (in PostGIS), and its binary or text columns have their distinct values decoded and
-compared.
+Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The
+geometry column of a DuckDB or PostGIS table is compared in the database, with the ends
+paired with the lines near them by their bounds (in DuckDB) or by the column's spatial index
+(in PostGIS), and its binary or text columns have their distinct values decoded and
+compared. A BigQuery `GEOGRAPHY` column has its distinct geographies read as WKB and
+compared with shapely, which takes their edges to be straight in longitude and latitude
+(BigQuery's are geodesics).
 
 ## Parameters
 
@@ -74,7 +76,7 @@ compared.
     multiple columns are supplied or resolved, there will be a separate validation step
     generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
     WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-    spatial type of a DuckDB or PostGIS table.
+    spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `tolerance: float`
   - The distance within which an end that doesn't touch a line dangles, as a number
     greater than 0, in the units of the column's CRS: an end that's further than this from

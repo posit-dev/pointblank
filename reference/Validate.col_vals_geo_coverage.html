@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="603" data-forks="62"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="604" data-forks="63"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21157-L21433" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21165-L21443" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_coverage</span>(</span>
@@ -223,10 +223,12 @@ the country of the bundled boundaries where their edges start, with shapely). Wi
 widest gap, from the lowest vertex of each (e.g., <code>coverage: overlap 0.1, from (0.9, 0)</code>
 or <code>coverage: gap 0.2 wide, from (1100, 2050)</code>), and the note lists the 5 widest gaps
 and the 5 largest overlaps.</p>
-<p>Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>).
-The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
-3.4, with GEOS 3.12) is checked in the database, and its binary or text columns, or those
-of an earlier version, have their distinct values decoded and checked.</p>
+<p>Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>). The
+geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4,
+with GEOS 3.12) is checked in the database, and its binary or text columns, or those of an
+earlier version, have their distinct values decoded and checked. A BigQuery <code>GEOGRAPHY</code>
+column has its distinct geographies read as WKB and checked with shapely, which takes their
+edges to be straight in longitude and latitude (BigQuery’s are geodesics).</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -239,7 +241,7 @@ A single column or a list of columns to validate. Can also use
 multiple columns are supplied or resolved, there will be a separate validation step
 generated for each column. A geometry column is a GeoPandas <code>GeoSeries</code>, a column of
 WKB (binary) or GeoArrow values, a column of WKT text (with <code>format=&quot;wkt&quot;</code>), or the
-spatial type of a DuckDB or PostGIS table.
+spatial type of a DuckDB, PostGIS, or BigQuery table.
 </dd>
 <dt><code><span class="doc-parameter-name">gap_width</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">0</span></span></code></dt>
 <dd>

@@ -4,7 +4,7 @@ Create a geometry column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2351-L2554)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2360-L2563)
 
 ```python
 geo_field(

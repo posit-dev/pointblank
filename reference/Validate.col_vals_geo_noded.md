@@ -4,7 +4,7 @@ Validate whether the lines of a column meet only at their vertices.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21667-L21936)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21679-L21950)
 
 ```python
 Validate.col_vals_geo_noded(
@@ -68,10 +68,12 @@ stretch that it shares and where the stretch starts, at its lowest vertex (e.g.,
 `crossing: shares 1.5 of a line, from (1, 0)`). For a line that meets only itself, it's
 where (e.g., `crossing: crosses itself at (5, 5)`, or `crossing: overlaps itself for 6, from (4, 0)` for a line that runs back over itself).
 
-Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
-The geometry column of a DuckDB or PostGIS table is compared in the database, with the
-lines paired by their bounds (in DuckDB) or by the column's spatial index (in PostGIS),
-and its binary or text columns have their distinct values decoded and compared.
+Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The
+geometry column of a DuckDB or PostGIS table is compared in the database, with the lines
+paired by their bounds (in DuckDB) or by the column's spatial index (in PostGIS), and its
+binary or text columns have their distinct values decoded and compared. A BigQuery
+`GEOGRAPHY` column has its distinct geographies read as WKB and compared with shapely, which
+takes their edges to be straight in longitude and latitude (BigQuery's are geodesics).
 
 ## Parameters
 
@@ -83,7 +85,7 @@ and its binary or text columns have their distinct values decoded and compared.
     multiple columns are supplied or resolved, there will be a separate validation step
     generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
     WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-    spatial type of a DuckDB or PostGIS table.
+    spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `at: str = "vertices"`
   - Where a line may meet another: `"vertices"` (the default), at any of its vertices,
     or `"ends"`, only at its ends (the first and last points of each of its parts).

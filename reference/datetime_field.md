@@ -4,7 +4,7 @@ Create a datetime column specification for use in a schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1591-L1716)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L1592-L1717)
 
 ```python
 datetime_field(

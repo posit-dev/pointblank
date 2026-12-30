@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="603" data-forks="62"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="604" data-forks="63"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -738,6 +738,15 @@ checks run on Spark. The text and scoring checks (<span class="hl-punctuation-sp
 collect the distinct values of their columns to Python for a database
 or PySpark table and join the results back, so a sampling<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pre=</span><span class="hl-punctuation-special">`</span> keeps
 large tables cheap.
+
+The<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">col_vals_geo_*()</span><span class="hl-punctuation-special">`</span> checks run in the database for a spatial column
+of DuckDB, PostGIS, or BigQuery. A BigQuery<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">GEOGRAPHY</span><span class="hl-punctuation-special">`</span> is always valid
+and has geodesic edges, so<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">col_vals_geo_valid()</span><span class="hl-punctuation-special">`</span> checks only for empty
+geographies and those at (0, 0),<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">col_vals_geo_in_region()</span><span class="hl-punctuation-special">`</span> can&#39;t check
+a region of about half the Earth or more, geodesic measures are on a
+sphere, and the checks across rows read the geographies as WKB and check
+them with shapely. The BigQuery checks are tested by compiling their SQL
+only, and haven&#39;t been run against BigQuery itself.
 
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Connecting to databases
 </span>

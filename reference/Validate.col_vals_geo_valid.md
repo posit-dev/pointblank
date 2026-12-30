@@ -4,7 +4,7 @@ Validate whether geometries (or points) are valid.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19173-L19473)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19173-L19474)
 
 ```python
 Validate.col_vals_geo_valid(
@@ -57,7 +57,7 @@ Null Island) is very often a missing location that was filled with zeros.
     latitude column. If multiple columns are supplied or resolved, there will be a
     separate validation step generated for each column. A geometry column is a
     GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+    text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `allow_empty: bool = False`
   - Can a geometry be empty (e.g., `POINT EMPTY`)? The default is `False`.
 * `allow_null_island: bool = False`
@@ -187,11 +187,12 @@ the wrong units or CRS when they're far from where the CRS applies, but not thos
 neighbouring UTM zone, coordinates in UTM labelled as Web Mercator (whose area of use is
 the whole world), or a shift between datums.
 
-Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-The geometry column of a DuckDB or PostGIS table is checked in the database, and its
-binary or text columns have their distinct values decoded and checked. The checks of a
-[`geo.point()`](geo.point.md#pointblank.geo.point) are comparisons that run on every backend, and
-need nothing installed.
+Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`). The
+geometry column of a DuckDB or PostGIS table is checked in the database, and its binary or
+text columns have their distinct values decoded and checked. A BigQuery `GEOGRAPHY` is
+always valid (BigQuery makes it so), so only its emptiness and Null Island are checked, in
+the database. The checks of a [`geo.point()`](geo.point.md#pointblank.geo.point) are comparisons that
+run on every backend, and need nothing installed.
 
 ## Examples
 

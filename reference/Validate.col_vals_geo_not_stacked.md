@@ -4,7 +4,7 @@ Validate whether too many rows share a location.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20399-L20671)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20403-L20677)
 
 ```python
 Validate.col_vals_geo_not_stacked(
@@ -73,10 +73,11 @@ at its location (e.g., `stacked: 12 rows`, or `stacked: 12 rows within 0.001` wi
 
 The column can also be a point made from two numeric columns with
 [`geo.point()`](geo.point.md#pointblank.geo.point), which is counted on every backend, and needs
-nothing installed. Geometry columns in memory are compared with shapely
-(`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
-compared in the database, and its binary or text columns have their distinct values
-decoded and compared.
+nothing installed. Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is compared in the
+database, and its binary or text columns have their distinct values decoded and compared. A
+BigQuery `GEOGRAPHY` column has its distinct geographies read as WKB and compared with
+shapely, which takes their edges to be straight in longitude and latitude (BigQuery's are
+geodesics).
 
 ## Parameters
 
@@ -89,7 +90,7 @@ decoded and compared.
     latitude column. If multiple columns are supplied or resolved, there will be a
     separate validation step generated for each column. A geometry column is a
     GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+    text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
 * `max_rows: int = 1`
   - The most rows that can be at one location, as a whole number of at least 1. The
     default is `1`, with which every location must be distinct.

@@ -4,7 +4,7 @@ Create a dict of string field specifications representing a person profile.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2621-L2824)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/field.py#L2630-L2833)
 
 ```python
 profile_fields(

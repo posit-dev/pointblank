@@ -4,7 +4,7 @@ Build a validation plan for this table from a natural-language prompt.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L30393-L30472)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L30427-L30506)
 
 ```python
 Validate.from_prompt(
