@@ -42807,6 +42807,18 @@ def _step_report_row_based(
         pattern = html_module.escape(str(values["pattern"]))
         key = "column_not_matches_regex" if values.get("inverse") else "column_matches_regex"
         text = STEP_REPORT_TEXT[key][lang].format(column=column_text, values=pattern)
+    elif assertion_type == "col_vals_within_spec":
+        text = f"{column_text} within spec {html_module.escape(str(values['spec']))}"
+    elif assertion_type == "col_vals_str_len":
+        length = f"length({column_text})"
+        min_v = values.get("min_val")
+        max_v = values.get("max_val")
+        if min_v is not None and max_v is not None:
+            text = f"{min_v} &le; {length} &le; {max_v}"
+        elif min_v is not None:
+            text = f"{length} &ge; {min_v}"
+        else:
+            text = f"{length} &le; {max_v}"
     elif assertion_type == "col_vals_null":
         text = STEP_REPORT_TEXT["column_is_null"][lang].format(column=column_text)
     elif assertion_type == "col_vals_not_null":

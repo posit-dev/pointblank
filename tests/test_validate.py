@@ -17571,6 +17571,25 @@ def test_get_step_report_without_extracts(tbl_type) -> None:
             validation.get_step_report(i=i)
 
 
+@pytest.mark.parametrize(
+    "method, kwargs, expected",
+    [
+        ("col_vals_within_spec", {"spec": "postal_code[CA]"}, "code within spec postal_code[CA]"),
+        ("col_vals_str_len", {"min_val": 3}, "length(code) &ge; 3"),
+        ("col_vals_str_len", {"max_val": 7}, "length(code) &le; 7"),
+        ("col_vals_str_len", {"min_val": 3, "max_val": 7}, "3 &le; length(code) &le; 7"),
+    ],
+)
+@pytest.mark.parametrize("codes", [["K1A 0B1"], ["K1A 0B1", "x", "K1A 0B1 K1A 0B1"]])
+def test_get_step_report_spec_and_length_assertion(method, kwargs, expected, codes) -> None:
+    validation = getattr(Validate(pl.DataFrame({"code": codes})), method)("code", **kwargs)
+    html = validation.interrogate().get_step_report(i=1).as_raw_html()
+
+    # The report says what was checked, whether the step passes or not
+    assert f">{expected}</code>" in html
+    assert f">{method}</code>" not in html
+
+
 def test_get_step_report_failing_inputs() -> None:
     small_table = load_dataset(dataset="small_table", tbl_type="pandas")
 
