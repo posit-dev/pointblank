@@ -19220,7 +19220,7 @@ class Validate:
             latitude column. If multiple columns are supplied or resolved, there will be a
             separate validation step generated for each column. A geometry column is a
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+            text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
         allow_empty
             Can a geometry be empty (e.g., `POINT EMPTY`)? The default is `False`.
         allow_null_island
@@ -19340,11 +19340,12 @@ class Validate:
         neighbouring UTM zone, coordinates in UTM labelled as Web Mercator (whose area of use is
         the whole world), or a shift between datums.
 
-        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB or PostGIS table is checked in the database, and its
-        binary or text columns have their distinct values decoded and checked. The checks of a
-        [`geo.point()`](`pointblank.geo.point`) are comparisons that run on every backend, and
-        need nothing installed.
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`). The
+        geometry column of a DuckDB or PostGIS table is checked in the database, and its binary or
+        text columns have their distinct values decoded and checked. A BigQuery `GEOGRAPHY` is
+        always valid (BigQuery makes it so), so only its emptiness and Null Island are checked, in
+        the database. The checks of a [`geo.point()`](`pointblank.geo.point`) are comparisons that
+        run on every backend, and need nothing installed.
 
         Examples
         --------
@@ -19509,10 +19510,10 @@ class Validate:
         passes or fails as `na_pass=` says. The step's note says how many geometries have each
         type that isn't allowed, and how many have other dimensions than `dims=`.
 
-        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB or PostGIS table is checked in the database (with
-        `ST_GeometryType()`), and its binary or text columns have their distinct values decoded
-        and checked.
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`). The
+        geometry column of a DuckDB, PostGIS, or BigQuery table is checked in the database (with
+        `ST_GeometryType()`), and its binary or text columns have their distinct values decoded and
+        checked. A BigQuery `GEOGRAPHY` has no Z or M.
 
         Parameters
         ----------
@@ -19522,7 +19523,7 @@ class Validate:
             multiple columns are supplied or resolved, there will be a separate validation step
             generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
             WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-            spatial type of a DuckDB or PostGIS table.
+            spatial type of a DuckDB, PostGIS, or BigQuery table.
         types
             The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
         dims
@@ -19730,7 +19731,7 @@ class Validate:
             latitude column. If multiple columns are supplied or resolved, there will be a
             separate validation step generated for each column. A geometry column is a
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+            text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
         region
             The region, which can be a bounding box `(xmin, ymin, xmax, ymax)` (one with `xmin`
             greater than `xmax` crosses the antimeridian, as Fiji's does), the ISO 3166-1
@@ -19851,13 +19852,15 @@ class Validate:
         passes if it's inside any of them. Its geometries that are empty, invalid, or not
         polygons are left out, and the step's note says how many were.
 
-        A bounding box and a point are checked with four comparisons on every backend, which
-        need nothing installed. Other regions need shapely (`pip install "pointblank[geo]"`),
-        with which they're checked in memory. The geometry column of a DuckDB or PostGIS table
-        (and a point of a DuckDB table) is checked in the database: the region is cut into the
-        cells of a grid, and each geometry is checked against its cell's piece of the region (for
-        a region in each row, the cells of the row's region). Other database tables, and PySpark DataFrames, have their distinct points (or geometries)
-        collected and checked, and the results joined back to the table.
+        A bounding box and a point are checked with four comparisons on every backend, which need
+        nothing installed. Other regions need shapely (`pip install "pointblank[geo]"`), with which
+        they're checked in memory. The geometry column of a DuckDB, PostGIS, or BigQuery table (and
+        a point of a DuckDB table) is checked in the database: the region is cut into the cells of a
+        grid, and each geometry is checked against its cell's piece of the region (for a region in
+        each row, the cells of the row's region). BigQuery's edges are geodesics, so the pieces'
+        edges are cut into ones of at most 0.1° for it, and a region of about half the Earth or more
+        can't be checked. Other database tables, and PySpark DataFrames, have their distinct points
+        (or geometries) collected and checked, and the results joined back to the table.
 
         The coordinates of the geometries must be in the CRS of the region. The regions of
         country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of
@@ -20213,11 +20216,12 @@ class Validate:
         note says how many rows fail with each number of decimals.
 
         The column can also be a point made from two numeric columns with
-        [`geo.point()`](`pointblank.geo.point`), which is checked with comparisons that run on
-        every backend, and need nothing installed. Geometry columns in memory are checked with
-        shapely (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS
-        table is checked in the database, and its binary or text columns have their distinct
-        values decoded and checked.
+        [`geo.point()`](`pointblank.geo.point`), which is checked with comparisons that run on every
+        backend, and need nothing installed. Geometry columns in memory are checked with shapely
+        (`pip install "pointblank[geo]"`). The geometry column of a DuckDB, PostGIS, or BigQuery
+        table is checked in the database, and its binary or text columns have their distinct values
+        decoded and checked. BigQuery's coordinates are read from WKT and rounded to 9 decimals, so
+        a `min_decimals=` above 9 can't pass there.
 
         Parameters
         ----------
@@ -20228,7 +20232,7 @@ class Validate:
             latitude column. If multiple columns are supplied or resolved, there will be a
             separate validation step generated for each column. A geometry column is a
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+            text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
         min_decimals
             The fewest decimals that one of the x and y coordinates of each geometry must have, as
             a whole number from -10 to 15 (e.g., `4` for points in degrees to about 11 m). With
@@ -20464,10 +20468,12 @@ class Validate:
 
         The column can also be a point made from two numeric columns with
         [`geo.point()`](`pointblank.geo.point`), which is counted on every backend, and needs
-        nothing installed. Geometry columns in memory are compared with shapely
-        (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
-        compared in the database, and its binary or text columns have their distinct values
-        decoded and compared.
+        nothing installed. Geometry columns in memory are compared with shapely (`pip install
+        "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is compared in the
+        database, and its binary or text columns have their distinct values decoded and compared. A
+        BigQuery `GEOGRAPHY` column has its distinct geographies read as WKB and compared with
+        shapely, which takes their edges to be straight in longitude and latitude (BigQuery's are
+        geodesics).
 
         Parameters
         ----------
@@ -20478,7 +20484,7 @@ class Validate:
             latitude column. If multiple columns are supplied or resolved, there will be a
             separate validation step generated for each column. A geometry column is a
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+            text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
         max_rows
             The most rows that can be at one location, as a whole number of at least 1. The
             default is `1`, with which every location must be distinct.
@@ -20727,9 +20733,9 @@ class Validate:
         `segments=`, each segment's tracks are checked apart.
 
         A [`geo.point()`](`pointblank.geo.point`) is checked on every backend, and needs nothing
-        installed. Geometry columns in memory are read with shapely
-        (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
-        read in the database, and its binary or text columns have their distinct values decoded.
+        installed. Geometry columns in memory are read with shapely (`pip install
+        "pointblank[geo]"`). The geometry column of a DuckDB, PostGIS, or BigQuery table is read in
+        the database, and its binary or text columns have their distinct values decoded.
 
         Parameters
         ----------
@@ -20740,8 +20746,8 @@ class Validate:
             latitude column. If multiple columns are supplied or resolved, there will be a
             separate validation step generated for each column. A geometry column is a
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table, and its
-            geometries must be points.
+            text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery
+            table, and its geometries must be points.
         max_speed
             The fastest speed that a row can have, in `units=`, as a number greater than 0.
         order_by
@@ -20978,10 +20984,12 @@ class Validate:
         with a point inside it (and, for coordinates in longitude and latitude, the country of the
         bundled boundaries that the point is in, with shapely).
 
-        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB or PostGIS table is compared in the database, with its
-        polygons paired by their bounds (in DuckDB) or by the column's spatial index (in
-        PostGIS), and its binary or text columns have their distinct values decoded and compared.
+        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The
+        geometry column of a DuckDB or PostGIS table is compared in the database, with its polygons
+        paired by their bounds (in DuckDB) or by the column's spatial index (in PostGIS), and its
+        binary or text columns have their distinct values decoded and compared. A BigQuery
+        `GEOGRAPHY` column has its distinct geographies read as WKB and compared with shapely, which
+        takes their edges to be straight in longitude and latitude (BigQuery's are geodesics).
 
         Parameters
         ----------
@@ -20991,7 +20999,7 @@ class Validate:
             multiple columns are supplied or resolved, there will be a separate validation step
             generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
             WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-            spatial type of a DuckDB or PostGIS table.
+            spatial type of a DuckDB, PostGIS, or BigQuery table.
         max_overlap
             The largest area that a polygon can share with that of another row, in the units of
             the CRS, squared, as a number of at least 0. The default is `0`, with which polygons
@@ -21229,10 +21237,12 @@ class Validate:
         or `coverage: gap 0.2 wide, from (1100, 2050)`), and the note lists the 5 widest gaps
         and the 5 largest overlaps.
 
-        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
-        3.4, with GEOS 3.12) is checked in the database, and its binary or text columns, or those
-        of an earlier version, have their distinct values decoded and checked.
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`). The
+        geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4,
+        with GEOS 3.12) is checked in the database, and its binary or text columns, or those of an
+        earlier version, have their distinct values decoded and checked. A BigQuery `GEOGRAPHY`
+        column has its distinct geographies read as WKB and checked with shapely, which takes their
+        edges to be straight in longitude and latitude (BigQuery's are geodesics).
 
         Parameters
         ----------
@@ -21242,7 +21252,7 @@ class Validate:
             multiple columns are supplied or resolved, there will be a separate validation step
             generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
             WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-            spatial type of a DuckDB or PostGIS table.
+            spatial type of a DuckDB, PostGIS, or BigQuery table.
         gap_width
             The width of the narrowest gap between polygons that's allowed, in the units of the
             CRS, as a number of at least 0: the edges of a gap narrower than it are invalid. It
@@ -21486,11 +21496,13 @@ class Validate:
         at (5, 0.3), 0.3 from a line` for a line with more than one). The step's note gives the
         number of dangling ends.
 
-        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB or PostGIS table is compared in the database, with the
-        ends paired with the lines near them by their bounds (in DuckDB) or by the column's spatial
-        index (in PostGIS), and its binary or text columns have their distinct values decoded and
-        compared.
+        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The
+        geometry column of a DuckDB or PostGIS table is compared in the database, with the ends
+        paired with the lines near them by their bounds (in DuckDB) or by the column's spatial index
+        (in PostGIS), and its binary or text columns have their distinct values decoded and
+        compared. A BigQuery `GEOGRAPHY` column has its distinct geographies read as WKB and
+        compared with shapely, which takes their edges to be straight in longitude and latitude
+        (BigQuery's are geodesics).
 
         Parameters
         ----------
@@ -21500,7 +21512,7 @@ class Validate:
             multiple columns are supplied or resolved, there will be a separate validation step
             generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
             WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-            spatial type of a DuckDB or PostGIS table.
+            spatial type of a DuckDB, PostGIS, or BigQuery table.
         tolerance
             The distance within which an end that doesn't touch a line dangles, as a number
             greater than 0, in the units of the column's CRS: an end that's further than this from
@@ -21730,10 +21742,12 @@ class Validate:
         where (e.g., `crossing: crosses itself at (5, 5)`, or `crossing: overlaps itself for 6,
         from (4, 0)` for a line that runs back over itself).
 
-        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB or PostGIS table is compared in the database, with the
-        lines paired by their bounds (in DuckDB) or by the column's spatial index (in PostGIS),
-        and its binary or text columns have their distinct values decoded and compared.
+        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`). The
+        geometry column of a DuckDB or PostGIS table is compared in the database, with the lines
+        paired by their bounds (in DuckDB) or by the column's spatial index (in PostGIS), and its
+        binary or text columns have their distinct values decoded and compared. A BigQuery
+        `GEOGRAPHY` column has its distinct geographies read as WKB and compared with shapely, which
+        takes their edges to be straight in longitude and latitude (BigQuery's are geodesics).
 
         Parameters
         ----------
@@ -21743,7 +21757,7 @@ class Validate:
             multiple columns are supplied or resolved, there will be a separate validation step
             generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
             WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
-            spatial type of a DuckDB or PostGIS table.
+            spatial type of a DuckDB, PostGIS, or BigQuery table.
         at
             Where a line may meet another: `"vertices"` (the default), at any of its vertices,
             or `"ends"`, only at its ends (the first and last points of each of its parts).
@@ -21989,10 +22003,11 @@ class Validate:
         pass, since they're all within `max_distance=` of each other. Each of the other points is
         compared with the points of the cells around its own, so the step takes about as long as a
         group-by of the table, even on millions of rows. The points of a geometry column in memory
-        are decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB or
-        PostGIS table in the database. When the column has a geometry that isn't a point, its
-        distinct geometries are paired by a spatial index and compared with shapely, and those of
-        a DuckDB or PostGIS table are compared in the database.
+        are decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB, PostGIS,
+        or BigQuery table in the database. When the column has a geometry that isn't a point, its
+        distinct geometries are paired by a spatial index and compared with shapely, and those of a
+        DuckDB or PostGIS table are compared in the database (those of a BigQuery table are read as
+        WKB).
 
         Parameters
         ----------
@@ -22003,7 +22018,7 @@ class Validate:
             latitude column. If multiple columns are supplied or resolved, there will be a
             separate validation step generated for each column. A geometry column is a
             GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
-            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+            text (with `format="wkt"`), or the spatial type of a DuckDB, PostGIS, or BigQuery table.
         max_distance
             The distance within which other rows' geometries count as near, as a number greater
             than 0, in the units of the column's CRS. For coordinates in longitude and latitude it's
@@ -26233,6 +26248,14 @@ class Validate:
                         validation._add_note(
                             key="geo_measure", markdown=measure_html, text=measure_text
                         )
+                    bq_key = _geo_measure_bigquery_key(measure_info)
+                    if bq_key is not None:
+                        bq_note_html, bq_note_text = _create_geo_bigquery_note(
+                            bq_key, lang=self._normalized_lang()
+                        )
+                        validation._add_note(
+                            key="geo_bigquery", markdown=bq_note_html, text=bq_note_text
+                        )
 
             # ------------------------------------------------
             # Determine table type
@@ -27396,6 +27419,17 @@ class Validate:
                         raise ValueError(
                             f"Unknown assertion type: {assertion_type}"
                         )  # pragma: no cover
+
+                    if assertion_type in _GEO_BIGQUERY_NOTES:
+                        from pointblank._geo import is_bigquery_geography
+
+                        if is_bigquery_geography(data_tbl_step, column):
+                            bq_note_html, bq_note_text = _create_geo_bigquery_note(
+                                _GEO_BIGQUERY_NOTES[assertion_type], lang=self._normalized_lang()
+                            )
+                            validation._add_note(
+                                key="geo_bigquery", markdown=bq_note_html, text=bq_note_text
+                            )
 
                 except (StepEvaluationError, FieldPathError) as e:
                     # The step can't be evaluated against this table (e.g., an expression that
@@ -41253,6 +41287,45 @@ def _create_geo_measure_note(
             "latitude on WGS 84, since it has no CRS."
         )
     text = " ".join(sentences)
+    return _note_html(text), text
+
+
+# The sentence (`geo_note_<key>` in `NOTES_TEXT`) of the note on how each geospatial step checks a
+# BigQuery `GEOGRAPHY` column
+_GEO_BIGQUERY_NOTES = {
+    "col_vals_geo_valid": "bigquery_valid",
+    "col_vals_geo_in_region": "bigquery_in_region",
+    "col_vals_geo_precision": "bigquery_precision",
+    "col_vals_geo_not_stacked": "bigquery_shapely",
+    "col_vals_geo_not_overlapping": "bigquery_shapely",
+    "col_vals_geo_coverage": "bigquery_shapely",
+    "col_vals_geo_not_dangling": "bigquery_shapely",
+    "col_vals_geo_noded": "bigquery_shapely",
+    "col_vals_geo_not_isolated": "bigquery_shapely",
+}
+
+
+def _geo_measure_bigquery_key(info: dict[str, Any]) -> str | None:
+    """
+    The sentence of the note on a `pb.geo` measure of a BigQuery `GEOGRAPHY` column (see
+    `_GEO_BIGQUERY_NOTES`): a geodesic one is measured on a sphere, and a planar area, length,
+    inscribed radius, or clearance by shapely. `None` for any other.
+    """
+    if not info.get("bigquery"):
+        return None
+    if info.get("geodesic"):
+        return "bigquery_sphere"
+    if info.get("measure") in ("area", "length", "inscribed_radius", "clearance"):
+        return "bigquery_shapely"
+    return None
+
+
+def _create_geo_bigquery_note(key: str, lang: str = "en") -> tuple[str, str]:
+    """
+    Create the note on how a step checked a BigQuery `GEOGRAPHY` column (HTML and plain text):
+    the sentence `geo_note_<key>` of `NOTES_TEXT` (see `_GEO_BIGQUERY_NOTES`).
+    """
+    text = _GeoNoteText(lang)(key)
     return _note_html(text), text
 
 
