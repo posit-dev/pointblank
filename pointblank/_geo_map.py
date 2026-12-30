@@ -42,7 +42,7 @@ from pointblank._geo import (
     GEOARROW,
     GEOSERIES,
     SQL,
-    SQL_BACKENDS,
+    ROW_SQL_BACKENDS,
     WKB,
     WKT,
     _eager_values,
@@ -446,8 +446,9 @@ def _sql_context(
     shapely: Any,
 ) -> _Context:
     """
-    The context of a DuckDB or PostGIS table with a spatial column: the spreads and the bounds of
-    the bulk are computed in the database, and the rows that meet the view are fetched as WKB.
+    The context of a DuckDB, PostGIS, or BigQuery table with a spatial column: the spreads and the
+    bounds of the bulk are computed in the database, and the rows that meet the view are fetched
+    as WKB.
     """
     import ibis
 
@@ -465,6 +466,8 @@ def _sql_context(
     )
     t = t.filter(t[_BOUNDS[0]].notnull())
     x0, y0, x1, y1 = (t[name] for name in _BOUNDS)
+    # (BigQuery has only approximate quantiles)
+    quantile = "approx_quantile" if backend == "bigquery" else "quantile"
 
     def shift(x: Any) -> Any:
         return ibis.ifelse(x < 0, x + 360, x)
@@ -484,8 +487,8 @@ def _sql_context(
                 for stat, fn in (
                     ("lo", lambda e: e.min()),
                     ("hi", lambda e: e.max()),
-                    ("q1", lambda e: e.quantile(0.25)),
-                    ("q3", lambda e: e.quantile(0.75)),
+                    ("q1", lambda e: getattr(e, quantile)(0.25)),
+                    ("q3", lambda e: getattr(e, quantile)(0.75)),
                 )
             },
         )
@@ -548,7 +551,7 @@ def _context(
         import ibis
 
         if _native_kind(nw_tbl, column) == SQL:
-            if ibis.get_backend(native).name not in SQL_BACKENDS:
+            if ibis.get_backend(native).name not in ROW_SQL_BACKENDS:
                 raise ValueError("the spatial column can't be read")
             return _sql_context(native, column, failing.shapes, geographic, np, shapely)
 
