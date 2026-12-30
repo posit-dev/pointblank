@@ -12,6 +12,8 @@ from pointblank.adapters._common import (
     _dtype_kind,
     _exportable_kwargs,
     _is_number,
+    _length_constraints,
+    _set_lengths,
     _step_columns,
     _validate_step_kwargs,
     _with_nulls_allowed,
@@ -322,6 +324,11 @@ class ODCSAdapter(ContractAdapter):
 
             options = prop.get("logicalTypeOptions")
             if isinstance(options, dict):
+                if dtype == "String" or (physical_type is None and logical_type is None):
+                    lengths = _length_constraints(col_name, options)
+                    total_constraints += len(lengths)
+                    constraints.extend(lengths.values())
+                    options = {key: options[key] for key in options if key not in lengths}
                 total_constraints += _map_type_options(col_name, options, constraints, warnings)
 
             for item in _quality_items(prop):
@@ -441,8 +448,13 @@ class ODCSAdapter(ContractAdapter):
                         )
                     )
 
-            # minLength / maxLength → warnings (no direct Pointblank equivalent yet)
-            if "minLength" in col_def or "maxLength" in col_def:
+            # minLength / maxLength → col_vals_str_len (they're only for strings)
+            lengths = {}
+            if dtype == "String" or not logical_type:
+                lengths = _length_constraints(col_name, col_def)
+                total_constraints += len(lengths)
+                constraints.extend(lengths.values())
+            if any(key in col_def and key not in lengths for key in ("minLength", "maxLength")):
                 total_constraints += 1
                 warnings.append(
                     f"Column '{col_name}': minLength/maxLength constraints have no "
@@ -757,6 +769,8 @@ def _apply_step_to_odcs_properties(
             )
         elif method == "col_vals_regex" and "pattern" in kwargs:
             options["pattern"] = kwargs["pattern"]
+        elif method == "col_vals_str_len":
+            _set_lengths(options, kwargs)
         elif method in ("col_vals_ge", "col_vals_gt") and "value" in kwargs:
             options["minimum"] = kwargs["value"]
             options.pop("exclusiveMinimum", None)

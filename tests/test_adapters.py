@@ -887,7 +887,7 @@ class TestFrictionlessV2:
 
     def test_coverage(self):
         result, rules = self._import(
-            {"name": "a", "categories": ["x", "y"], "constraints": {"minLength": 1}},
+            {"name": "a", "categories": ["x", "y"], "constraints": {"jsonSchema": {}}},
             uniqueKeys=[["a"]],
         )
 
@@ -1736,7 +1736,8 @@ class TestODCSImport:
         with pytest.raises(ValueError, match="No tables found"):
             import_contract({"kind": "DataContract", "apiVersion": "v3.0.0"}, format="odcs")
 
-    def test_minlength_warning(self):
+    @pytest.mark.parametrize("logical_type, value", [("string", "one"), ("integer", 1)])
+    def test_minlength_warning(self, logical_type, value):
         doc = {
             "kind": "DataContract",
             "apiVersion": "v3.0.0",
@@ -1744,7 +1745,9 @@ class TestODCSImport:
             "dataset": [
                 {
                     "table": "t",
-                    "columns": [{"column": "name", "logicalType": "string", "minLength": 1}],
+                    "columns": [
+                        {"column": "name", "logicalType": logical_type, "minLength": value}
+                    ],
                 }
             ],
         }
@@ -2697,7 +2700,7 @@ class TestODCSAdditional:
         assert any("custom check" in w for w in result.warnings)
         assert result.coverage < 1.0
 
-    def test_import_maxlength_warning(self):
+    def test_import_maxlength(self):
         doc = {
             "kind": "DataContract",
             "apiVersion": "v3.0.0",
@@ -2710,7 +2713,10 @@ class TestODCSAdditional:
             ],
         }
         result = import_contract(doc, format="odcs")
-        assert any("maxLength" in w for w in result.warnings)
+        assert [c.kwargs for c in result.constraints] == [
+            {"columns": "name", "max_val": 100, "na_pass": True}
+        ]
+        assert result.warnings == []
 
     def test_import_table_by_name_key(self):
         doc = {
@@ -3183,6 +3189,28 @@ class TestExportedRules:
             "exclusiveMinimum": True,
         }
 
+    def test_string_lengths(self):
+        tbl = pl.DataFrame({"a": ["x"], "b": ["y"], "c": ["z"]})
+        validation = (
+            pb.Validate(data=tbl)
+            .col_vals_str_len(columns="a", min_val=1, max_val=5)
+            .col_vals_str_len(columns="b", max_val=5)
+            # The strictest bounds are kept
+            .col_vals_str_len(columns="c", min_val=0, max_val=9)
+            .col_vals_str_len(columns="c", min_val=1)
+            .col_vals_str_len(columns="c", min_val=0, max_val=10)
+        )
+        expected = {
+            "a": {"minLength": 1, "maxLength": 5},
+            "b": {"maxLength": 5},
+            "c": {"minLength": 1, "maxLength": 9},
+        }
+
+        assert _json_props(export_contract(validation, format="json_schema")) == expected
+        assert _frictionless_fields(export_contract(validation, format="frictionless")) == expected
+        props = _odcs_props(export_contract(validation, format="odcs"))
+        assert {name: prop["logicalTypeOptions"] for name, prop in props.items()} == expected
+
     @pytest.mark.parametrize("fmt", EXPORT_FORMATS)
     def test_steps_that_dont_check_the_values_as_they_are_are_left_out(self, fmt):
         tbl = pl.DataFrame({"x": [1, 2], "g": ["a", "b"], "s": ["a", "b"]})
@@ -3451,20 +3479,129 @@ class TestImportedRules:
     def test_unread_keywords_are_warnings(self):
         schema = {
             "type": "object",
-            "properties": {"s": {"type": "string", "minLength": 1, "description": "a string"}},
+            "properties": {"n": {"type": "number", "multipleOf": 5, "description": "a number"}},
         }
         _, result = _import_methods(schema, "json_schema")
         assert result.warnings == [
-            "Column 's': JSON Schema keyword 'minLength' has no Pointblank equivalent — skipped."
+            "Column 'n': JSON Schema keyword 'multipleOf' has no Pointblank equivalent — skipped."
         ]
         assert result.coverage < 1.0
 
-        frictionless = {
-            "fields": [{"name": "s", "type": "string", "constraints": {"maxLength": 9}}]
-        }
+        frictionless = {"fields": [{"name": "s", "type": "list", "constraints": {"maxLength": 9}}]}
         _, result = _import_methods(frictionless, "frictionless")
         assert any("'maxLength'" in w for w in result.warnings)
         assert result.coverage < 1.0
+
+    @pytest.mark.parametrize(
+        "fmt, source",
+        [
+            (
+                "json_schema",
+                {
+                    "type": "object",
+                    "properties": {
+                        "s": {"type": ["string", "null"], "minLength": 2, "maxLength": 3}
+                    },
+                },
+            ),
+            (
+                "json_schema",
+                {"$schema": "x", "properties": {"s": {"minLength": 2, "maxLength": 3}}},
+            ),
+            (
+                "frictionless",
+                {
+                    "fields": [
+                        {
+                            "name": "s",
+                            "type": "string",
+                            "constraints": {"minLength": 2, "maxLength": 3.0},
+                        }
+                    ]
+                },
+            ),
+            (
+                "odcs",
+                {
+                    "schema": [
+                        {
+                            "name": "t",
+                            "properties": [
+                                {
+                                    "name": "s",
+                                    "logicalType": "string",
+                                    "logicalTypeOptions": {"minLength": 2, "maxLength": 3},
+                                }
+                            ],
+                        }
+                    ]
+                },
+            ),
+            (
+                "odcs",
+                {
+                    "dataset": [
+                        {
+                            "table": "t",
+                            "columns": [
+                                {
+                                    "column": "s",
+                                    "logicalType": "string",
+                                    "minLength": 2,
+                                    "maxLength": 3,
+                                }
+                            ],
+                        }
+                    ]
+                },
+            ),
+        ],
+    )
+    def test_string_lengths(self, fmt, source):
+        methods, result = _import_methods(source, fmt)
+        assert methods == [
+            ("col_vals_str_len", {"columns": "s", "min_val": 2, "na_pass": True}),
+            ("col_vals_str_len", {"columns": "s", "max_val": 3, "na_pass": True}),
+        ]
+        assert result.warnings == []
+        assert result.coverage == 1.0
+
+        tbl = pl.DataFrame({"s": ["a", "ab", "abc", "abcd", None]})
+        validation = result.to_validate(tbl).interrogate()
+        lengths = [
+            v.n_passed for v in validation.validation_info if v.assertion_type == "col_vals_str_len"
+        ]
+        assert lengths == [4, 4]
+
+        # The lengths are the same after an export
+        exported = export_contract(result.to_contract("t"), format=fmt)
+        assert _import_methods(exported, fmt)[0] == methods
+
+    @pytest.mark.parametrize(
+        "prop",
+        [
+            {"type": "integer", "minLength": 2},
+            {"type": "array", "minLength": 2},
+            {"type": "string", "minLength": -1},
+            {"type": "string", "minLength": 1.5},
+            {"type": "string", "minLength": True},
+            {"type": "string", "minLength": "2"},
+        ],
+    )
+    def test_lengths_that_arent_of_a_string_are_warnings(self, prop):
+        schema = {"type": "object", "properties": {"s": prop}}
+        methods, result = _import_methods(schema, "json_schema")
+        assert methods == []
+        assert len(result.warnings) == 1
+
+        schema = {"schema": [{"name": "t", "properties": [{"name": "s"}]}]}
+        schema["schema"][0]["properties"][0] |= {
+            "logicalType": prop["type"],
+            "logicalTypeOptions": {"minLength": prop["minLength"]},
+        }
+        methods, result = _import_methods(schema, "odcs")
+        assert methods == []
+        assert len(result.warnings) == 1
 
     def test_frictionless_exclusive_bounds_and_primary_key(self):
         schema = {
@@ -3564,7 +3701,7 @@ class TestImportedRules:
                             "logicalType": "string",
                             "primaryKey": True,
                             "primaryKeyPosition": 1,
-                            "logicalTypeOptions": {"pattern": "^O-", "maxLength": 9},
+                            "logicalTypeOptions": {"pattern": "^O-", "multipleOf": 9},
                         },
                         {
                             "name": "amount",
