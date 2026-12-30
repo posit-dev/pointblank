@@ -727,6 +727,26 @@ def _pb_dtype_to_odcs_type(dtype: str) -> str | None:
     return _ODCS_LOGICAL_TYPES.get(kind) if kind is not None else None
 
 
+def _tighten_odcs_bound(options: dict[str, Any], keyword: str, value: Any, inclusive: bool) -> None:
+    """
+    Write the `minimum` or `maximum` that a step sets, unless an earlier step has set a stricter
+    one. In ODCS v3.0, a second option says whether the bound is exclusive.
+    """
+    exclusive_key = f"exclusive{keyword.capitalize()}"
+    if keyword in options:
+        earlier = options[keyword]
+        if earlier > value if keyword == "minimum" else earlier < value:
+            return
+        # (of two equal bounds, the exclusive one is stricter)
+        if earlier == value and exclusive_key in options:
+            return
+
+    options[keyword] = value
+    options.pop(exclusive_key, None)
+    if not inclusive:
+        options[exclusive_key] = True
+
+
 def _apply_step_to_odcs_properties(
     method: str,
     kwargs: dict[str, Any],
@@ -758,26 +778,13 @@ def _apply_step_to_odcs_properties(
         elif method == "col_vals_regex" and "pattern" in kwargs:
             options["pattern"] = kwargs["pattern"]
         elif method in ("col_vals_ge", "col_vals_gt") and "value" in kwargs:
-            options["minimum"] = kwargs["value"]
-            options.pop("exclusiveMinimum", None)
-            if method == "col_vals_gt":
-                options["exclusiveMinimum"] = True
+            _tighten_odcs_bound(options, "minimum", kwargs["value"], method == "col_vals_ge")
         elif method in ("col_vals_le", "col_vals_lt") and "value" in kwargs:
-            options["maximum"] = kwargs["value"]
-            options.pop("exclusiveMaximum", None)
-            if method == "col_vals_lt":
-                options["exclusiveMaximum"] = True
+            _tighten_odcs_bound(options, "maximum", kwargs["value"], method == "col_vals_le")
         elif method == "col_vals_between" and "left" in kwargs and "right" in kwargs:
             left_inclusive, right_inclusive = kwargs.get("inclusive", (True, True))
-            options["minimum"] = kwargs["left"]
-            options["maximum"] = kwargs["right"]
-            for key, inclusive in (
-                ("exclusiveMinimum", left_inclusive),
-                ("exclusiveMaximum", right_inclusive),
-            ):
-                options.pop(key, None)
-                if not inclusive:
-                    options[key] = True
+            _tighten_odcs_bound(options, "minimum", kwargs["left"], left_inclusive)
+            _tighten_odcs_bound(options, "maximum", kwargs["right"], right_inclusive)
 
         if options:
             prop["logicalTypeOptions"] = options

@@ -3158,6 +3158,36 @@ def _import_methods(source, fmt, **kwargs):
 
 
 class TestExportedRules:
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_strictest_bounds_of_several_steps(self, reverse):
+        steps = [
+            pb.Step("col_vals_ge", columns=["x", "y"], value=18),
+            pb.Step("col_vals_le", columns="x", value=65),
+            pb.Step("col_vals_between", columns="x", left=0, right=120),
+            pb.Step("col_vals_ge", columns="x", value=-1.5),
+            # Of two equal bounds, the exclusive one is stricter
+            pb.Step("col_vals_gt", columns="y", value=18),
+            pb.Step("col_vals_lt", columns="y", value=100),
+            pb.Step("col_vals_between", columns="y", left=5, right=99, inclusive=(False, False)),
+        ]
+        contract = pb.Contract(name="t", steps=steps[::-1] if reverse else steps)
+        expected = {
+            "x": {"minimum": 18, "maximum": 65},
+            "y": {"minimum": 18, "exclusiveMinimum": 18, "exclusiveMaximum": 99},
+        }
+
+        assert _json_props(export_contract(contract, format="json_schema")) == expected
+        assert _frictionless_fields(export_contract(contract, format="frictionless")) == expected
+
+        props = _odcs_props(export_contract(contract, format="odcs"))
+        assert props["x"]["logicalTypeOptions"] == {"minimum": 18, "maximum": 65}
+        assert props["y"]["logicalTypeOptions"] == {
+            "minimum": 18,
+            "exclusiveMinimum": True,
+            "maximum": 99,
+            "exclusiveMaximum": True,
+        }
+
     def test_exclusive_bounds_of_between(self):
         contract = pb.Contract(
             name="t",

@@ -11,6 +11,7 @@ from pointblank.adapters._common import (
     _dtype_kind,
     _exportable_kwargs,
     _step_columns,
+    _tighten_bound,
     _validate_step_kwargs,
     _with_nulls_allowed,
 )
@@ -544,14 +545,16 @@ def _apply_step_to_fields(
             if len(col_list) == 1:
                 constraints["unique"] = True
         elif method in _EXPORT_BOUNDS and "value" in kwargs:
-            constraints[_EXPORT_BOUNDS[method]] = kwargs["value"]
+            _tighten_bound(constraints, _EXPORT_BOUNDS[method], kwargs["value"])
         elif method == "col_vals_between":
             # A bound that isn't inclusive is an exclusive one (as in Table Schema v2)
             include_left, include_right = kwargs.get("inclusive", (True, True))
             if "left" in kwargs:
-                constraints["minimum" if include_left else "exclusiveMinimum"] = kwargs["left"]
+                keyword = "minimum" if include_left else "exclusiveMinimum"
+                _tighten_bound(constraints, keyword, kwargs["left"])
             if "right" in kwargs:
-                constraints["maximum" if include_right else "exclusiveMaximum"] = kwargs["right"]
+                keyword = "maximum" if include_right else "exclusiveMaximum"
+                _tighten_bound(constraints, keyword, kwargs["right"])
         elif method == "col_vals_in_set" and "set" in kwargs:
             constraints["enum"] = kwargs["set"]
         elif method == "col_vals_regex" and "pattern" in kwargs:

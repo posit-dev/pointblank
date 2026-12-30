@@ -9,6 +9,7 @@ from pointblank.adapters._common import (
     _dtype_kind,
     _exportable_kwargs,
     _step_columns,
+    _tighten_bound,
     _validate_step_kwargs,
     _with_nulls_allowed,
 )
@@ -537,7 +538,7 @@ def _apply_step_to_properties(
             if not kwargs.get("na_pass") and col not in required:
                 required.append(col)
         elif method in _BOUND_KEYWORDS and "value" in kwargs:
-            properties[col][_BOUND_KEYWORDS[method]] = kwargs["value"]
+            _tighten_bound(properties[col], _BOUND_KEYWORDS[method], kwargs["value"])
         elif method == "col_vals_in_set" and "set" in kwargs:
             properties[col]["enum"] = kwargs["set"]
         elif method == "col_vals_regex" and "pattern" in kwargs:
@@ -553,11 +554,11 @@ def _apply_step_to_properties(
             # A bound that isn't inclusive is an exclusive one
             include_left, include_right = kwargs.get("inclusive", (True, True))
             if "left" in kwargs:
-                properties[col]["minimum" if include_left else "exclusiveMinimum"] = kwargs["left"]
+                keyword = "minimum" if include_left else "exclusiveMinimum"
+                _tighten_bound(properties[col], keyword, kwargs["left"])
             if "right" in kwargs:
-                properties[col]["maximum" if include_right else "exclusiveMaximum"] = kwargs[
-                    "right"
-                ]
+                keyword = "maximum" if include_right else "exclusiveMaximum"
+                _tighten_bound(properties[col], keyword, kwargs["right"])
         elif method == "col_vals_eq" and "value" in kwargs:
             properties[col]["const"] = kwargs["value"]
 

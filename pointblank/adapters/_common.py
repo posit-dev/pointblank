@@ -172,3 +172,12 @@ def _deduplicated(constraints: list[MappedConstraint]) -> list[MappedConstraint]
             seen.add(key)
             unique.append(constraint)
     return unique
+
+
+def _tighten_bound(rules: dict[str, Any], keyword: str, value: Any) -> None:
+    """
+    Write a bound of a column (`minimum`, `exclusiveMaximum`, ...) that a step sets, unless an
+    earlier step has set a stricter one (the values have to meet both).
+    """
+    strictest = max if keyword.lower().endswith("minimum") else min
+    rules[keyword] = strictest(rules.get(keyword, value), value)
