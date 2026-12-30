@@ -3448,6 +3448,54 @@ class TestImportedRules:
         ]
         assert any("'never'" in w for w in result.warnings)
 
+    @pytest.mark.parametrize(
+        "json_type, dtype",
+        [
+            (["string"], "String"),
+            (["null", "integer"], "Int64"),
+            (["integer", "number"], "Float64"),
+            (["number", "integer", "null"], "Float64"),
+            (["null"], None),
+            ([], None),
+            (["array", "null"], None),
+        ],
+    )
+    def test_json_schema_type_lists(self, json_type, dtype):
+        schema = {"type": "object", "properties": {"x": {"type": json_type}}}
+        _, result = _import_methods(schema, "json_schema")
+        assert result.columns == [("x", dtype)]
+        assert result.warnings == []
+
+    @pytest.mark.parametrize("json_type", [["integer", "string"], ["string", "null", "integer"]])
+    def test_json_schema_several_types(self, json_type):
+        schema = {
+            "type": "object",
+            "required": ["code"],
+            "properties": {
+                "id": {"type": "integer"},
+                "code": {"type": json_type, "enum": [7, "A1"]},
+            },
+        }
+        methods, result = _import_methods(schema, "json_schema")
+        assert result.columns == [("id", "Int64"), ("code", None)]
+        assert result.warnings == [
+            f"Column 'code': JSON Schema type {json_type} allows several types, so the type of the "
+            "column isn't checked."
+        ]
+        assert result.coverage < 1.0
+        assert ("col_vals_not_null" in [method for method, _ in methods]) is (
+            "null" not in json_type
+        )
+
+        # A column of either type has the right schema
+        for values in ([7, 7], ["A1", "A1"]):
+            validation = result.to_validate(
+                pl.DataFrame({"id": [1, 2], "code": values})
+            ).interrogate()
+            step = validation.validation_info[0]
+            assert step.assertion_type == "col_schema_match"
+            assert step.all_passed
+
     def test_unread_keywords_are_warnings(self):
         schema = {
             "type": "object",

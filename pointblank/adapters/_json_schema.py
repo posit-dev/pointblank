@@ -262,10 +262,19 @@ class JSONSchemaAdapter(ContractAdapter):
                 dtype = _JSON_SCHEMA_TYPE_MAP.get(prop_type)
                 nullable = nullable or prop_type == "null"
             elif isinstance(prop_type, list):
-                # Union type like ["string", "null"] — use the non-null type
+                # Union type like ["string", "null"] — use the non-null type (an integer is a number)
                 non_null = [t for t in prop_type if t != "null"]
-                if non_null:
+                if "number" in non_null:
+                    non_null = [t for t in non_null if t != "integer"]
+                if len(non_null) == 1:
                     dtype = _JSON_SCHEMA_TYPE_MAP.get(non_null[0])
+                elif non_null:
+                    # Values of any of the types are valid, so the column can have any of the dtypes
+                    total_constraints += 1
+                    warnings.append(
+                        f"Column '{prop_name}': JSON Schema type {prop_type} allows several types, "
+                        f"so the type of the column isn't checked."
+                    )
                 nullable = nullable or "null" in prop_type
 
             columns.append((prop_name, dtype))
