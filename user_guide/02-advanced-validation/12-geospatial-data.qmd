@@ -268,6 +268,47 @@ The same two zones fail. The geodesic areas are also the true ones: the Lambert 
 shapes rather than areas, and makes the zones up to 6% larger than they are. A geodesic
 length is measured in the same way, with `pb.geo.length("geometry", geodesic=True)`.
 
+## Maps in Step Reports
+
+The step reports above have a map of the failing rows under their header. Here's the report of the
+depots' check against Canada:
+
+```{python}
+(
+    pb.Validate(data=depots, tbl_name="depots")
+    .col_vals_geo_in_region(columns=point, region="CA")
+    .interrogate()
+    .get_step_report(i=1)
+)
+```
+
+The failing rows are in red, with the row numbers of those shown in the table, and the other rows
+are in grey, over the country boundaries. Burlington (row 8) is on the map, just across the border
+in Vermont. The map covers the bulk of the table, so that a row far from the others doesn't shrink
+them to a dot: such a row is a marker at the map's edge that points towards it, with its distance
+from the map. London (row 13), in western China, is 10,045 km off its east edge, and Kingston and
+Sherbrooke (rows 18 and 36), in Antarctica, share a marker to the south. Where a reason names a
+location, such as the point where the Kingston zone's outline crosses itself, the location is a
+small cross.
+
+Each of the steps that checks rows has a map, all but
+[`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) (the measures of `pb.geo` are
+checked by comparison steps, which have none). Geometries in a projected CRS have a scale bar in
+the units of the CRS rather than the country boundaries, and longitudes are shifted to [0, 360)
+when that's narrower, as for tracks across the Pacific. The map is a static SVG image, so it's kept
+when the report is saved as HTML. Use `header="{title}{details}"` to leave it out:
+
+```python
+validation.get_step_report(i=1, header="{title}{details}")
+```
+
+A map of a geometry column needs shapely, and one of a [`geo.point()`](`pointblank.geo.point`) is
+drawn without it (but with no country boundaries). The geometries of a table in memory are all
+drawn, with up to 5,000 other rows (sampled if there are more). For the spatial column of a
+DuckDB, PostGIS, or BigQuery table, the map's bounds are computed in the database, which sends only
+the rows in the map; other database tables (and a `geo.point()` in any database) and PySpark
+DataFrames send their first 10,000 rows.
+
 ## Checking the CRS
 
 A geometry column's CRS says what its coordinates mean: longitude and latitude in WGS 84
@@ -1613,8 +1654,6 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-- isolated geometries other than points, such as a polygon far from all the others;
-- lines that cross themselves, which are valid (shapely's `is_simple()` finds them);
 - points that must be at sea, such as ships' positions (the land's coasts have a margin, so a ship
   in a harbour is on land);
 - the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
