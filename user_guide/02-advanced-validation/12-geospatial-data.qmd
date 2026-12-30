@@ -1463,6 +1463,42 @@ geometries) and check them in memory, but for those of
 [`Validate.col_vals_geo_not_isolated()`](`Validate.col_vals_geo_not_isolated`) on a
 [`geo.point()`](`pointblank.geo.point`), whose join runs in any backend.
 
+### BigQuery
+
+A BigQuery `GEOGRAPHY` column is checked in BigQuery too, but a geography isn't a geometry: its
+edges are geodesics (the shortest paths on the sphere) rather than straight lines in longitude and
+latitude, and BigQuery lacks some of the functions that DuckDB and PostGIS have. So some steps
+check a `GEOGRAPHY` in their own way, and say so in a note:
+
+- [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks only for empty
+  geographies and those at (0, 0). BigQuery removes the self-intersections of a geography when it
+  makes one, and orients its rings itself, and its edges can't jump across the antimeridian, so a
+  `GEOGRAPHY` is always valid.
+- [`Validate.col_vals_geo_in_region()`](`Validate.col_vals_geo_in_region`) checks the geographies
+  against the region with the region's edges cut into pieces of at most 0.1°, so that they follow
+  the region's own edges, which are straight in longitude and latitude. BigQuery takes a polygon to
+  be the smaller of the two parts of the Earth that its rings enclose, so a region of about half
+  the Earth or more can't be checked (the step fails with an evaluation error). Only the points are
+  checked with their coordinates swapped or their signs changed.
+- [`Validate.col_vals_geo_precision()`](`Validate.col_vals_geo_precision`) reads the coordinates
+  from each geography's WKT, rounded to 9 decimals, since BigQuery may not give back exactly the
+  coordinates it was given. A `min_decimals=` above 9 can't pass.
+- A geodesic measure (with `geodesic=True`) is BigQuery's own `ST_AREA()` or `ST_LENGTH()` (and
+  `ST_PERIMETER()`), which measure on a sphere, within about 1% of the WGS 84 ellipsoid. A planar
+  area or length (in degrees), [`geo.inscribed_radius()`](`pointblank.geo.inscribed_radius`), and
+  [`geo.clearance()`](`pointblank.geo.clearance`) are computed with shapely.
+- The checks across rows read the distinct geographies as WKB and check them with shapely, as they
+  do for a database without spatial functions.
+
+Wherever shapely checks a geography, it takes the edges to be straight in longitude and latitude,
+which differs from BigQuery's geodesics for long edges. A `GEOGRAPHY` has no Z or M, so
+[`Validate.col_vals_geo_type()`](`Validate.col_vals_geo_type`) finds only XY geographies.
+
+::: {.callout-note}
+The steps on BigQuery are tested by compiling their SQL for BigQuery, and haven't been run against
+a BigQuery database at present.
+:::
+
 ## In PySpark
 
 A PySpark DataFrame can hold geometries as WKB, in a `binary` column (as Spark reads the geometry

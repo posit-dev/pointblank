@@ -58,6 +58,11 @@ SQL = "sql"
 # The backends whose spatial types are checked in the database
 SQL_BACKENDS = ("duckdb", "postgres")
 
+# The backends whose spatial types are checked in the database by the checks of each row: those
+# of `SQL_BACKENDS`, and BigQuery, whose `GEOGRAPHY` is read as WKB (and computed with shapely)
+# for the checks across rows (see `with_geo_values()`)
+ROW_SQL_BACKENDS = (*SQL_BACKENDS, "bigquery")
+
 # The `ST_` functions that Ibis has no operation for, by name (the same on every backend in
 # `SQL_BACKENDS`)
 _SQL_FUNCTIONS = {
@@ -297,6 +302,16 @@ def geometry_kind(tbl: Any, column: str, *, step: str, format: str | None = None
     return kind
 
 
+def is_bigquery_geography(tbl: Any, column: Any) -> bool:
+    """Whether `column` of a table is a BigQuery `GEOGRAPHY` column (of an Ibis table)."""
+    nw_tbl = nw.from_native(tbl)
+    if not isinstance(column, str) or _native_kind(nw_tbl, column) != SQL:
+        return False
+    import ibis
+
+    return ibis.get_backend(nw_tbl.to_native()).name == "bigquery"
+
+
 # ---------------------------------------------------------------------------------------------
 # Decoding in memory
 # ---------------------------------------------------------------------------------------------
@@ -467,7 +482,8 @@ def with_geo_values(
     a spatial type, `compute_sql` gets the column's expression and the name of the backend, and
     gives an expression for each new column instead. When `sql_lookup` (given the Ibis table and
     the backend) is true, as for a function the database lacks, the spatial column is read as WKB
-    and computed with shapely, as a binary column is.
+    and computed with shapely, as a binary column is; a BigQuery `GEOGRAPHY` with no `compute_sql`
+    (that of a check across rows) always is.
 
     With `counted=True`, `compute` also gets the number of rows of each geometry it's given, for a
     check across rows: each is 1 for a table computed in place, and the number of rows of each
@@ -499,7 +515,10 @@ def with_geo_values(
         import ibis
 
         backend = ibis.get_backend(native).name
-        if backend in SQL_BACKENDS and sql_lookup is not None and sql_lookup(native, backend):
+        lookup = sql_lookup is not None and sql_lookup(native, backend)
+        if backend == "bigquery" and compute_sql is None:
+            lookup = True
+        if backend in ROW_SQL_BACKENDS and lookup:
             _check_step_columns(nw_tbl, [column], step, _WKB_COLUMN)
             wkb = _sql_wkb(native[column], backend)
             with_wkb = nw.from_native(native.mutate(**{_WKB_COLUMN: wkb}))
@@ -507,7 +526,7 @@ def with_geo_values(
                 with_wkb, _WKB_COLUMN, WKB, step, added, compute, counted, by
             )
             return results.drop(_WKB_COLUMN)
-        if compute_sql is None or backend not in SQL_BACKENDS:
+        if compute_sql is None or backend not in ROW_SQL_BACKENDS:
             raise StepEvaluationError(
                 f"{step}() can't check the geometry column {column!r} of a {backend} table."
             )
@@ -606,13 +625,17 @@ def _with_lookup_values(
 def sql_function(backend: str, name: str, output: Any) -> Any:
     """
     An `ST_` function that Ibis has no operation for (see `_SQL_FUNCTIONS`), for a geometry, as an
-    Ibis builtin function with the output type `output` (e.g., `"boolean"`).
+    Ibis builtin function with the output type `output` (e.g., `"boolean"`). BigQuery has no
+    `ST_XMin()` and the like, so its bounds are the fields of `ST_BOUNDINGBOX()` (Ibis's
+    `x_min()` and the like).
     """
     import ibis
     import ibis.expr.datatypes as dt
 
-    if backend not in SQL_BACKENDS:  # pragma: no cover
+    if backend not in ROW_SQL_BACKENDS:  # pragma: no cover
         raise StepEvaluationError(f"Geometry columns of {backend} tables can't be checked.")
+    if backend == "bigquery" and name != "is_empty":
+        return lambda geom: getattr(geom, name)().cast(output)
     # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
     return ibis.udf.scalar.builtin(
         lambda geom: None,

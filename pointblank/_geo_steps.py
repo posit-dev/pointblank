@@ -36,6 +36,7 @@ from pointblank._geo import (
     GEO_INSTALL_HINT,
     SQL,
     SQL_BACKENDS,
+    ROW_SQL_BACKENDS,
     Geometries,
     _is_missing,
     column_crs,
@@ -43,6 +44,7 @@ from pointblank._geo import (
     crs_label,
     geometries_as_text,
     geometry_kind,
+    is_bigquery_geography,
     require_shapely,
     sql_function,
     with_geo_values,
@@ -701,6 +703,8 @@ def _sql_valid_reason(expr: Any, backend: str, checks: ValidChecks) -> Any:
     import ibis
     import ibis.expr.datatypes as dt
 
+    if backend == "bigquery":
+        return _bigquery_valid_reason(expr, checks)
     expr = _sql_geometry(expr, backend)
     is_valid = _st("ST_IsValid", (dt.geometry,), dt.boolean)(expr)
     if backend == "postgres":
@@ -758,6 +762,34 @@ def _sql_valid_reason(expr: Any, backend: str, checks: ValidChecks) -> Any:
             )
         )
     return reasons[0] if len(reasons) == 1 else ibis.coalesce(*reasons)
+
+
+def _bigquery_valid_reason(expr: Any, checks: ValidChecks) -> Any:
+    """
+    The reason a BigQuery `GEOGRAPHY` fails `col_vals_geo_valid()`: only an empty one or one at
+    (0, 0) can, since a `GEOGRAPHY` is always valid and in range (BigQuery removes
+    self-intersections when it makes one), its edges are geodesics (so none jumps across the
+    antimeridian), and BigQuery orients its rings itself.
+    """
+    import ibis
+
+    is_empty = sql_function("bigquery", "is_empty", "boolean")(expr)
+    none = ibis.literal(None, type="string")
+    cases = []
+    if not checks.allow_empty:
+        cases.append((is_empty, ibis.literal("empty")))
+    if not checks.allow_null_island:
+        xmin, xmax, ymin, ymax = (
+            sql_function("bigquery", name, "float64")(expr)
+            for name in ("x_min", "x_max", "y_min", "y_max")
+        )
+        cases.append(
+            (
+                ~is_empty & (xmin == 0) & (xmax == 0) & (ymin == 0) & (ymax == 0),
+                ibis.literal("null_island"),
+            )
+        )
+    return ibis.cases(*cases, else_=none) if cases else none
 
 
 def _crs_area_box(crs: Any, step: str) -> tuple[float, float, float, float] | None:
@@ -861,6 +893,9 @@ def interrogate_geo_valid(
             format=config.get("format"),
         )
         missing = nw.col(column).is_null()
+        if is_bigquery_geography(nw_tbl, column):
+            # (for the note: only the empty geographies and those at (0, 0) were checked)
+            info["bigquery"] = True
         if checks.declared is not None:
             info["n_declared_orientation"] = _count(
                 results, nw.col(DECLARED_COLUMN).fill_null(False)
@@ -1217,18 +1252,29 @@ def _sql_in_region(
 
     For a region in each row, the cells of the regions of the column's keys are in one table, and
     each row is joined to the cells of its key's region (see `_sql_row_grids()`).
+
+    A BigQuery `GEOGRAPHY` is checked against the cells' pieces as geographies (see
+    `_geography_cells()`), and only a point is checked with its coordinates swapped (when its
+    longitude is a latitude) or with their signs changed.
     """
     import ibis
     import ibis.expr.datatypes as dt
 
     from pointblank._geo_region import WHOLE_REGION_KEY
 
-    geometry_of = _st("ST_GeomFromWKB", (dt.binary,), dt.geometry)
+    bigquery = backend == "bigquery"
+    geometry_of = _st("ST_GEOGFROMWKB" if bigquery else "ST_GeomFromWKB", (dt.binary,), dt.geometry)
     by_row = region.kind == "by_row"
     columns = list(native.columns)
+    geography_cells: dict[int, Any] = {}
 
     def cells(grid: dict[str, Any], prefix: str) -> Any:
-        table = ibis.memtable(grid["cells"])
+        data = grid["cells"]
+        if bigquery:
+            if id(data) not in geography_cells:
+                geography_cells[id(data)] = _geography_cells(data)
+            data = geography_cells[id(data)]
+        table = ibis.memtable(data)
         return table.select(
             **{
                 f"{prefix}x_": table.pb_cx_,
@@ -1240,7 +1286,16 @@ def _sql_in_region(
             }
         )
 
-    point = _st("ST_Point", (dt.float64, dt.float64), dt.geometry)
+    if bigquery:
+        geog_point = _st("ST_GEOGPOINT", (dt.float64, dt.float64), dt.geometry)
+
+        def point(x: Any, y: Any) -> Any:
+            # (BigQuery raises an error for a latitude outside [-90, 90], so it's clamped, and
+            # the keys of such a point are null, so that it joins no cell)
+            return geog_point(x, ibis.greatest(ibis.least(y, 90.0), -90.0))
+
+    else:
+        point = _st("ST_Point", (dt.float64, dt.float64), dt.geometry)
     covered_by = _st("ST_CoveredBy", (dt.geometry, dt.geometry), dt.boolean)
     whole = ibis.literal(WHOLE_REGION_KEY, type="int64")
 
@@ -1312,12 +1367,30 @@ def _sql_in_region(
             for name in ("x_min", "x_max", "y_min", "y_max")
         )
         bounds = (xmin, ymin, xmax, ymax)
-        flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(geometry)
-        variants = [
-            (geometry, keys(*bounds, step)),
-            (flipped, keys(ymin, xmin, ymax, xmax, step)),
-        ]
-        if backend == "postgres" or _duckdb_has_scale(native):
+        n_points = _st("ST_NUMPOINTS" if bigquery else "ST_NPoints", (dt.geometry,), dt.int64)
+        is_point = ~empty & (n_points(geometry) == 1)
+        no_key = ibis.literal(None, type="int64")
+
+        def point_keys(condition: Any, x: Any, y: Any) -> tuple[Any, Any]:
+            # (the keys of a point of x and y, null unless `condition`, so that it joins no cell)
+            kx, ky = keys(x, y, x, y, step)
+            return ibis.ifelse(condition, kx, no_key), ibis.ifelse(condition, ky, no_key)
+
+        if bigquery:
+            # (BigQuery has no `ST_FlipCoordinates()`, so only a point is checked with its
+            # coordinates swapped, if its longitude can be a latitude)
+            swappable = is_point & (xmin >= -90) & (xmin <= 90)
+            variants = [
+                (geometry, keys(*bounds, step)),
+                (point(ymin, xmin), point_keys(swappable, ymin, xmin)),
+            ]
+        else:
+            flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(geometry)
+            variants = [
+                (geometry, keys(*bounds, step)),
+                (flipped, keys(ymin, xmin, ymax, xmax, step)),
+            ]
+        if not bigquery and (backend == "postgres" or _duckdb_has_scale(native)):
             scale = _st("ST_Scale", (dt.geometry, dt.float64, dt.float64), dt.geometry)
             for fx, fy in _SIGN_FACTORS:
                 # (the bounds of the geometry with the signs changed)
@@ -1326,19 +1399,10 @@ def _sql_in_region(
                 changed = scale(geometry, ibis.literal(fx), ibis.literal(fy))
                 variants.append((changed, keys(x0, y0, x1, y1, step)))
         else:
-            # (without `ST_Scale()`, only a point is checked with the signs changed, as a point
-            # of its minimum x and y, which are its coordinates)
-            n_points = _st("ST_NPoints", (dt.geometry,), dt.int64)(geometry)
-            is_point = ~empty & (n_points == 1)
-            no_key = ibis.literal(None, type="int64")
+            # (without `ST_Scale()`, which BigQuery hasn't either, only a point is checked with
+            # the signs changed, as a point of its minimum x and y, which are its coordinates)
             for x, y in _sign_changes(xmin, ymin):
-                kx, ky = keys(x, y, x, y, step)
-                variants.append(
-                    (
-                        point(x, y),
-                        (ibis.ifelse(is_point, kx, no_key), ibis.ifelse(is_point, ky, no_key)),
-                    )
-                )
+                variants.append((point(x, y), point_keys(is_point, x, y)))
 
     grids = [grid] * len(variants)
     if margin_grid is not None:
@@ -1395,13 +1459,64 @@ def _sql_in_region(
     added = {STATUS_COLUMN: status}
     if by_row and region.of_countries and not isinstance(column, GeoPoint):
         # (the location of each geometry outside its region, for the note)
-        on_surface = _st("ST_PointOnSurface", (dt.geometry,), dt.geometry)(joined.pb_geo_g0_)
+        if bigquery:
+            # (BigQuery has no `ST_PointOnSurface()`: the point of the geometry closest to its
+            # centroid)
+            centroid = _st("ST_CENTROID", (dt.geometry,), dt.geometry)(joined.pb_geo_g0_)
+            on_surface = _st("ST_CLOSESTPOINT", (dt.geometry, dt.geometry), dt.geometry)(
+                joined.pb_geo_g0_, centroid
+            )
+        else:
+            on_surface = _st("ST_PointOnSurface", (dt.geometry,), dt.geometry)(joined.pb_geo_g0_)
         outside = status == "out"
         no_value = ibis.literal(None, type="float64")
         for name, coordinate in zip(LOCATION_COLUMNS, ("ST_X", "ST_Y")):
             value = _st(coordinate, (dt.geometry,), dt.float64)(on_surface)
             added[name] = ibis.ifelse(outside, value, no_value)
     return joined.select(*[joined[c] for c in columns], **added)
+
+
+# The longest edge (in degrees) of the pieces of a region checked on BigQuery (see
+# `_geography_cells()`)
+_GEOGRAPHY_SEGMENT = 0.1
+
+
+def _geography_cells(cells: Any) -> Any:
+    """
+    The cells of a region's grid (see `grid_cells()`) for BigQuery, whose edges are geodesics:
+    each piece and part of the boundary has its edges cut into ones of at most
+    `_GEOGRAPHY_SEGMENT` degrees, so that they follow the region's own (straight in longitude and
+    latitude). BigQuery takes a polygon to be the smaller of the two parts of the sphere that its
+    rings divide it into, so a piece of about half the sphere or more (by its area in an
+    equal-area projection) raises a `StepEvaluationError`.
+    """
+    import numpy as np
+    import pyarrow as pa
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    def segmentized(name: str) -> Any:
+        geoms = shapely.from_wkb(np.array(cells.column(name).to_pylist(), dtype=object))
+        return shapely.segmentize(geoms, _GEOGRAPHY_SEGMENT)
+
+    pieces = segmentized("pb_piece_")
+    # (the area of each piece on the unit sphere, in Lambert's cylindrical projection)
+    areas = shapely.area(
+        shapely.transform(
+            pieces, lambda c: np.column_stack([np.radians(c[:, 0]), np.sin(np.radians(c[:, 1]))])
+        )
+    )
+    if np.any(np.nan_to_num(areas) >= 0.95 * 2 * math.pi):
+        raise StepEvaluationError(
+            "col_vals_geo_in_region() can't check a BigQuery `GEOGRAPHY` column against a region "
+            "of about half the Earth or more, since BigQuery would take the rest of the Earth "
+            "for it: use a smaller region."
+        )
+    for name, geoms in (("pb_piece_", pieces), ("pb_edge_", segmentized("pb_edge_"))):
+        index = cells.schema.get_field_index(name)
+        cells = cells.set_column(index, name, pa.array(shapely.to_wkb(geoms), pa.binary()))
+    return cells
 
 
 def _sql_row_grids(native: Any, region: Any) -> tuple[Any, Any, Any]:
@@ -1624,7 +1739,7 @@ def interrogate_geo_in_region(
 
             native = nw_tbl.to_native()
             backend = ibis.get_backend(native).name
-            if backend not in SQL_BACKENDS:
+            if backend not in ROW_SQL_BACKENDS:
                 raise StepEvaluationError(
                     f"{step}() can't check the geometry column {column!r} of a {backend} table."
                 )
@@ -1889,6 +2004,10 @@ def _sql_geometry_dims(expr: Any, backend: str) -> tuple[Any, Any]:
 
     geometry = _sql_geometry(expr, backend)
     is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
+    if backend == "bigquery":
+        # (a `GEOGRAPHY` has no Z or M)
+        no_z = ibis.literal(None, type="string")
+        return ibis.cases((~is_empty, ibis.literal("xy")), else_=no_z), no_z
     # (DuckDB's `ST_ZMFlag()` and PostGIS's `ST_Zmflag()` give 0 for XY, 1 for XYM, 2 for XYZ,
     # and 3 for XYZM)
     flag = _st("ST_ZMFlag", (dt.geometry,), dt.int32)(geometry)
@@ -1912,12 +2031,12 @@ def _sql_type_name(geometry: Any, backend: str) -> Any:
     import ibis
 
     # (DuckDB gives `POLYGON`, as an enum that Ibis takes for text, so text functions fail on it and
-    # a cast is dropped; it can only be compared to the enum's own names. PostGIS gives
-    # `ST_Polygon`. Other types, like PostGIS's curves, are `unknown`)
+    # a cast is dropped; it can only be compared to the enum's own names. PostGIS and BigQuery
+    # give `ST_Polygon`. Other types, like PostGIS's curves, are `unknown`)
     found = geometry.geometry_type()
+    prefixed = backend in ("postgres", "bigquery")
     cases = [
-        (found == (f"ST_{name}" if backend == "postgres" else name.upper()), name.lower())
-        for name in GEO_TYPES
+        (found == (f"ST_{name}" if prefixed else name.upper()), name.lower()) for name in GEO_TYPES
     ]
     return ibis.cases(*cases, (found.notnull(), ibis.literal("unknown")))
 
@@ -2132,21 +2251,44 @@ def _sql_points(geometry: Any, backend: str) -> Any:
     )
 
 
+# A number of the WKT of a geometry (as BigQuery's `ST_ASTEXT()` writes it)
+_WKT_NUMBER = r"-?[0-9]+(?:[.][0-9]*)?(?:[eE][-+]?[0-9]+)?"
+
+# The decimals that the coordinates of a BigQuery `GEOGRAPHY` are rounded to before theirs are
+# counted (BigQuery keeps a geography's points as unit vectors, so the coordinates it gives back
+# may not be exactly those it was given)
+_GEOGRAPHY_DECIMALS = 9
+
+
 def _sql_geometry_decimals(expr: Any, backend: str, min_decimals: int) -> dict[str, Any]:
     import ibis
     import ibis.expr.datatypes as dt
 
     geometry = _sql_geometry(expr, backend)
     is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
-    x_of = _st("ST_X", (dt.geometry,), dt.float64)
-    y_of = _st("ST_Y", (dt.geometry,), dt.float64)
-    per_point = _sql_each(
-        _sql_points(geometry, backend),
-        backend,
-        lambda point: ibis.greatest(
-            _sql_decimals(x_of(point), min_decimals), _sql_decimals(y_of(point), min_decimals)
-        ),
-    )
+    if backend == "bigquery":
+        # (BigQuery has no `ST_Points()` or `ST_Dump()` of the vertices, so the coordinates are
+        # the numbers of the geography's WKT)
+        numbers = _st("REGEXP_EXTRACT_ALL", (dt.string, dt.string), dt.Array(value_type=dt.string))(
+            geometry.as_text(), ibis.literal(_WKT_NUMBER)
+        )
+        round_to = _st("ROUND", (dt.float64, dt.int64), dt.float64)
+        per_point = numbers.map(
+            lambda wkt_number: _sql_decimals(
+                round_to(wkt_number.cast("float64"), ibis.literal(_GEOGRAPHY_DECIMALS)),
+                min_decimals,
+            )
+        )
+    else:
+        x_of = _st("ST_X", (dt.geometry,), dt.float64)
+        y_of = _st("ST_Y", (dt.geometry,), dt.float64)
+        per_point = _sql_each(
+            _sql_points(geometry, backend),
+            backend,
+            lambda point: ibis.greatest(
+                _sql_decimals(x_of(point), min_decimals), _sql_decimals(y_of(point), min_decimals)
+            ),
+        )
     return {
         DECIMALS_COLUMN: ibis.cases((~is_empty, per_point.maxs())),
         UNUSABLE_COLUMN: ibis.cases((is_empty, ibis.literal("empty"))),
@@ -2629,6 +2771,8 @@ def interrogate_geo_not_stacked(
                 compute=lambda geometries: _geometry_keys(geometries, decimals),
                 compute_sql=lambda expr, backend: _sql_geometry_keys(expr, backend, decimals),
                 format=format,
+                # (BigQuery has no `ST_Normalize()` or `ST_ReducePrecision()`)
+                sql_lookup=lambda native, backend: backend == "bigquery",
             )
 
     count = nw.col(COUNT_COLUMN)
@@ -3711,6 +3855,11 @@ def _sql_geodesic(expr: Any, backend: str, measure: str) -> Any:
     import ibis
     import ibis.expr.datatypes as dt
 
+    if backend == "bigquery":
+        # (BigQuery measures a geography on a sphere)
+        if measure == "area":
+            return expr.area()
+        return expr.length() + expr.perimeter()
     if backend == "postgres":
         # (the length and the perimeter of a geography are each of all the parts of a
         # collection, so they're given its lines and its polygons apart)
@@ -3809,7 +3958,8 @@ def _sql_measures(expr: Any, backend: str, measure: str, geodesic: bool = False)
         value = ibis.ifelse(
             is_empty, none, geometry.area() if measure == "area" else geometry.n_points()
         )
-    if measure == "area":
+    if measure == "area" and backend != "bigquery":
+        # (a BigQuery `GEOGRAPHY` is always valid, and BigQuery has no `ST_ISVALID()`)
         is_valid = _st("ST_IsValid", (dt.geometry,), dt.boolean)(geometry)
         cases.append((~is_valid, ibis.literal("invalid")))
     flag = ibis.cases(*cases, else_=ibis.literal(None, type="string"))
@@ -3844,7 +3994,12 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
 
     def sql_lookup(native: Any, backend: str) -> bool:
         # (DuckDB has no `ST_MinimumClearance()`, and DuckDB 1.2 no `ST_MaximumInscribedCircle()`,
-        # so their geometries are measured with shapely)
+        # so their geometries are measured with shapely. BigQuery has neither, and measures only
+        # on the sphere, so its planar areas and lengths, in degrees, are shapely's too)
+        if backend == "bigquery":
+            return kind in ("inscribed_radius", "clearance") or (
+                kind in ("area", "length") and not geodesic
+            )
         if backend != "duckdb":
             return False
         return kind == "clearance" or (
@@ -3872,5 +4027,6 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
         "geodesic": geodesic,
         "has_crs": crs is not None,
         "crs": crs_label(crs),
+        "bigquery": is_bigquery_geography(nw_tbl, measure.column),
     }
     return results.drop(_MEASURE_FLAG), info

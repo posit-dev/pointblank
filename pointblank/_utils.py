@@ -1091,7 +1091,8 @@ def _ibis_geometry_as_wkb(table: Any) -> Any:
     An Ibis table with its geometry columns as WKB (binary), for collecting its rows.
 
     On DuckDB, that's done with `ST_AsWKB()`, since a cast to `BLOB` gives DuckDB's own geometry
-    format before version 1.5.
+    format before version 1.5, and on BigQuery with `ST_ASBINARY()`, since a `GEOGRAPHY` can't be
+    cast to `BYTES`.
     """
     import ibis
 
@@ -1099,7 +1100,13 @@ def _ibis_geometry_as_wkb(table: Any) -> Any:
     if not geometry_columns:
         return table
 
-    if ibis.get_backend(table).name == "duckdb":
+    backend = ibis.get_backend(table).name
+    if backend == "bigquery":
+
+        def as_wkb(column: Any) -> Any:
+            return column.as_binary()
+
+    elif backend == "duckdb":
         import ibis.expr.datatypes as dt
 
         # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
