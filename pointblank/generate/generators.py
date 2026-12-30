@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Callable, cast
 
 from pointblank._utils import _is_lib_present
 from pointblank.countries import LocaleGenerator
-from pointblank.field import Field, GeoField
+from pointblank.field import DurationField, Field, GeoField
 from pointblank.generate.base import GeneratorConfig
 from pointblank.generate.geometry import generate_geometry
 from pointblank.generate.regex import generate_from_regex
@@ -322,35 +322,16 @@ def _generate_duration(field: Field, rng: random.Random, generator: Any | None =
     min_duration = getattr(field, "min_duration", None)
     max_duration = getattr(field, "max_duration", None)
 
-    # Parse min_duration
-    if isinstance(min_duration, str):
-        # Parse "HH:MM:SS" format
-        parts = min_duration.split(":")
-        if len(parts) == 3:
-            hours, minutes, seconds = map(float, parts)
-            min_d = timedelta(hours=hours, minutes=minutes, seconds=seconds)
-        elif len(parts) == 2:
-            minutes, seconds = map(float, parts)
-            min_d = timedelta(minutes=minutes, seconds=seconds)
-        else:
-            min_d = timedelta(seconds=0)
-    else:
-        min_d = min_duration
-
-    # Parse max_duration
-    if isinstance(max_duration, str):
-        # Parse "HH:MM:SS" format
-        parts = max_duration.split(":")
-        if len(parts) == 3:
-            hours, minutes, seconds = map(float, parts)
-            max_d = timedelta(hours=hours, minutes=minutes, seconds=seconds)
-        elif len(parts) == 2:
-            minutes, seconds = map(float, parts)
-            max_d = timedelta(minutes=minutes, seconds=seconds)
-        else:
-            max_d = timedelta(days=30)
-    else:
-        max_d = max_duration
+    min_d = (
+        DurationField._parse_duration(min_duration)
+        if isinstance(min_duration, str)
+        else min_duration
+    )
+    max_d = (
+        DurationField._parse_duration(max_duration)
+        if isinstance(max_duration, str)
+        else max_duration
+    )
 
     # Default duration range
     min_d, max_d = _fill_bounds(min_d, max_d, timedelta(seconds=0), timedelta(days=30))

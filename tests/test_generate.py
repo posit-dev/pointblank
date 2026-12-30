@@ -359,6 +359,27 @@ class TestGenerateColumnDuration:
         for v in values:
             assert min_dur <= v <= max_dur
 
+    def test_generate_duration_with_negative_string_bounds(self):
+        field = duration_field(min_duration="-01:30:00", max_duration="-00:45:00")
+        config = GeneratorConfig(n=50, seed=1)
+        values = generate_column(field, config)
+        lo = -timedelta(hours=1, minutes=30)
+        hi = -timedelta(minutes=45)
+        assert all(lo <= v <= hi for v in values)
+
+        field_mmss = duration_field(min_duration="-01:30", max_duration="-00:30")
+        values_mmss = generate_column(field_mmss, config)
+        assert all(
+            -timedelta(minutes=1, seconds=30) <= v <= -timedelta(seconds=30) for v in values_mmss
+        )
+
+    def test_generate_duration_rejects_invalid_single_bound(self):
+        # `duration_field()` rejects the string itself, so set it on the field afterward
+        field = duration_field()
+        field.min_duration = "invalid"
+        with pytest.raises(ValueError, match="Unable to parse duration string"):
+            generate_column(field, GeneratorConfig(n=1, seed=1))
+
     def test_generate_duration_different_fields_have_different_values(self):
         """Test that different duration fields generate different values."""
         from pointblank import Schema, generate_dataset

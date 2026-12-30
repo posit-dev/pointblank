@@ -614,9 +614,36 @@ class TestDurationFieldParsing:
         result = DurationField._parse_duration("30:00")
         assert result == timedelta(minutes=30)
 
+    def test_duration_field_parse_duration_with_negative_strings(self):
+        assert DurationField._parse_duration("-01:30:00") == -timedelta(hours=1, minutes=30)
+        assert DurationField._parse_duration("-00:45:00") == -timedelta(minutes=45)
+        assert DurationField._parse_duration("-01:30") == -timedelta(minutes=1, seconds=30)
+        assert DurationField._parse_duration("-00:30") == -timedelta(seconds=30)
+        field = duration_field(min_duration="-00:45:00", max_duration="-00:15:00")
+        assert field.min_duration == "-00:45:00"
+        assert field.max_duration == "-00:15:00"
+
+    def test_duration_field_parse_duration_rejects_embedded_signs_and_nonfinite(self):
+        for bad in (
+            "--00:30",
+            "--01:00:00",
+            "01:+30:00",
+            "01:-30:00",
+            "01:30:-05",
+            "nan:00:00",
+            "inf:00:00",
+        ):
+            with pytest.raises(ValueError, match="Unable to parse duration string"):
+                DurationField._parse_duration(bad)
+
     def test_duration_field_parse_duration_with_invalid_string(self):
         with pytest.raises(ValueError, match="Unable to parse duration string"):
             DurationField._parse_duration("invalid")
+
+    @pytest.mark.parametrize("bound", ["min_duration", "max_duration"])
+    def test_duration_field_rejects_invalid_single_bound(self, bound):
+        with pytest.raises(ValueError, match="Unable to parse duration string"):
+            duration_field(**{bound: "1:2:3:4"})
 
     def test_duration_field_parse_duration_with_nonnumeric_parts(self):
         with pytest.raises(ValueError, match="Unable to parse duration string"):
