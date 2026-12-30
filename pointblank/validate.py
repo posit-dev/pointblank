@@ -36291,10 +36291,24 @@ def _create_text_rows_complete(
     return text
 
 
+def _create_text_count_not_equal(lang: str, count_text: str, values_text: str, type_: str) -> str:
+    """Create the text of a count step with `inverse=True` (`ROWS` or `COLUMNS`, as in reports)."""
+    operators = COMPARISON_OPERATORS_AR if lang == "ar" else COMPARISON_OPERATORS
+
+    return EXPECT_FAIL_TEXT[f"agg_compare_{type_}_text"][lang].format(
+        agg_text=count_text,
+        operator=operators["col_vals_ne"],
+        values_text=values_text,
+    )
+
+
 def _create_text_row_count_match(lang: str, value: dict, for_failure: bool = False) -> str:
     type_ = _expect_failure_type(for_failure=for_failure)
 
     values_text = _prep_values_text(value["count"], lang=lang)
+
+    if value.get("inverse"):
+        return _create_text_count_not_equal(lang, "ROWS", values_text, type_)
 
     return EXPECT_FAIL_TEXT[f"row_count_match_n_{type_}_text"][lang].format(values_text=values_text)
 
@@ -36303,6 +36317,9 @@ def _create_text_col_count_match(lang: str, value: dict, for_failure: bool = Fal
     type_ = _expect_failure_type(for_failure=for_failure)
 
     values_text = _prep_values_text(value["count"], lang=lang)
+
+    if value.get("inverse"):
+        return _create_text_count_not_equal(lang, "COLUMNS", values_text, type_)
 
     return EXPECT_FAIL_TEXT[f"col_count_match_n_{type_}_text"][lang].format(values_text=values_text)
 

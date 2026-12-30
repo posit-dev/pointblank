@@ -27381,6 +27381,31 @@ def test_agg_autobrief_and_failure_text():
     assert failing.validation_info[0].failure_text == "SUM(`a`) should have been > `100`."
 
 
+def test_inverse_count_autobrief_and_failure_text():
+    tbl = pl.DataFrame({"a": [1, 2, 3]})
+
+    validation = (
+        Validate(tbl, thresholds=1)
+        .row_count_match(3, inverse=True)
+        .col_count_match(1, inverse=True)
+        .row_count_match(4)
+        .interrogate()
+    )
+    assert [(step.autobrief, step.failure_text) for step in validation.validation_info] == [
+        ("Expect that ROWS should be != `3`.", "ROWS should have been != `3`."),
+        ("Expect that COLUMNS should be != `1`.", "COLUMNS should have been != `1`."),
+        ("Expect that the row count is exactly `4`.", "The row count did not match `4`."),
+    ]
+
+    with pytest.raises(AssertionError, match="Step 1: Expect that ROWS should be != `3`."):
+        validation.assert_passing()
+
+    # The text is there in every language
+    for lang in REPORTING_LANGUAGES:
+        steps = Validate(tbl, lang=lang).row_count_match(4, inverse=True).interrogate()
+        assert "ROWS" in steps.validation_info[0].autobrief
+
+
 @pytest.mark.parametrize(
     "values, text",
     [
