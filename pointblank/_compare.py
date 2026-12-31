@@ -657,10 +657,8 @@ def _compare(
 
     from pointblank._utils import _arrow_string_views_as_strings
 
-    from pointblank._utils import _arrow_binary_views_as_binary
-
-    source = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(source))
-    target = _arrow_binary_views_as_binary(_arrow_string_views_as_strings(target))
+    source = _arrow_string_views_as_strings(source)
+    target = _arrow_string_views_as_strings(target)
     source, target = _arrow_decimal256_tables(source, target, column_map)
 
     src, tgt = _align_backends(nw.from_native(source), nw.from_native(target))
