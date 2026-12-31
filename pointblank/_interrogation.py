@@ -2270,12 +2270,21 @@ def _as_numpy_datetimes(series: Any) -> Any:
     return series if getattr(dtype, "kind", None) == "M" and not hasattr(dtype, "tz") else None
 
 
-def _with_joinable_datetimes(tbl_keys: Any, ref_keys: Any, columns: list[str]) -> tuple[Any, Any]:
+# The time units of datetimes, from the coarsest to the finest (each is 1000 of the one before)
+_TIME_UNITS = ("s", "ms", "us", "ns")
+
+
+def _with_joinable_datetimes(
+    tbl_keys: Any, ref_keys: Any, columns: list[str]
+) -> tuple[Any, Any, list[str]]:
     """
     Convert the date and datetime keys of two tables that are of different types, to join them.
 
     pandas can't join its own datetimes with `date` objects or with those of PyArrow, and Polars
-    and PyArrow can't join datetimes with different time units.
+    and PyArrow can't join datetimes with different time units. A cast to either unit can change
+    a key, though (the coarser one drops time, and the finer one can't hold dates far from 1970),
+    so those keys are joined as two integers: the ticks of the coarser unit, and the rest in ticks
+    of the finer one (which is 0 for the coarser keys). The columns to join on are returned too.
     """
     if tbl_keys.implementation.is_pandas():
         keys, refs = (t.to_native().copy(deep=False) for t in (tbl_keys, ref_keys))
@@ -2285,21 +2294,34 @@ def _with_joinable_datetimes(tbl_keys: Any, ref_keys: Any, columns: list[str]) -
             key, ref = _as_numpy_datetimes(keys[c]), _as_numpy_datetimes(refs[c])
             if key is not None and ref is not None:
                 keys[c], refs[c] = key, ref
-        return nw.from_native(keys), nw.from_native(refs)
+        return nw.from_native(keys), nw.from_native(refs), columns
 
     schema, ref_schema = tbl_keys.collect_schema(), ref_keys.collect_schema()
-    casts = [
-        nw.col(c).cast(nw.Datetime("us", schema[c].time_zone))
-        for c in columns
-        if isinstance(schema[c], nw.Datetime)
-        and isinstance(ref_schema[c], nw.Datetime)
-        and schema[c].time_unit != ref_schema[c].time_unit
-        and schema[c].time_zone == ref_schema[c].time_zone
-    ]
-    if not casts:
-        return tbl_keys, ref_keys
-    # (keys that are only a few nanoseconds apart can be the same now)
-    return tbl_keys.with_columns(*casts), ref_keys.with_columns(*casts).unique()
+    on = list(columns)
+    tbl_exprs: list[nw.Expr] = []
+    ref_exprs: list[nw.Expr] = []
+    for i, c in enumerate(columns):
+        dtype, ref_dtype = schema[c], ref_schema[c]
+        if not (
+            isinstance(dtype, nw.Datetime)
+            and isinstance(ref_dtype, nw.Datetime)
+            and dtype.time_unit != ref_dtype.time_unit
+            and dtype.time_zone == ref_dtype.time_zone
+        ):
+            continue
+        rest = f"__pb_rest_{i}__"
+        on.append(rest)
+        unit, ref_unit = _TIME_UNITS.index(dtype.time_unit), _TIME_UNITS.index(ref_dtype.time_unit)
+        factor = 1000 ** abs(unit - ref_unit)
+        for exprs, finer in ((tbl_exprs, unit > ref_unit), (ref_exprs, ref_unit > unit)):
+            ticks = nw.col(c).cast(nw.Int64)
+            if finer:
+                exprs += [(ticks // factor).alias(c), (ticks % factor).alias(rest)]
+            else:
+                exprs += [ticks, nw.lit(0, dtype=nw.Int64).alias(rest)]
+    if not tbl_exprs:
+        return tbl_keys, ref_keys, on
+    return tbl_keys.with_columns(*tbl_exprs), ref_keys.with_columns(*ref_exprs), on
 
 
 def interrogate_in_table(
@@ -2421,13 +2443,13 @@ def interrogate_in_table(
             for keys in (tbl_keys, ref_keys)
         )
 
-    tbl_keys, ref_keys = _with_joinable_datetimes(tbl_keys, ref_keys, columns)
+    tbl_keys, ref_keys, join_on = _with_joinable_datetimes(tbl_keys, ref_keys, columns)
 
     # A join doesn't have to keep the order of the rows (PyArrow's often doesn't), so they're put
     # back in the order of the table
     joined = (
         tbl_keys.with_row_index("__pb_row_index__")
-        .join(ref_keys, on=columns, how="left")
+        .join(ref_keys, on=join_on, how="left")
         .sort("__pb_row_index__")
     )
 
