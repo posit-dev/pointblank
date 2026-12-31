@@ -35031,11 +35031,16 @@ def _parse_max_age(
     import re
 
     # Pattern to find all number+unit pairs (supports compound expressions)
-    # Matches: "2 hours 15 minutes", "1day6h", "30 min", etc.
-    compound_pattern = r"(\d+(?:\.\d+)?)\s*([a-zA-Z]+)"
+    # Matches: "2 hours 15 minutes", "1day6h", "30 min", ".5 hours", "1,000 hours", etc.
+    # (a period right after a unit ends an abbreviation, so "1hr.30min." is 1 hour and 30 minutes
+    # rather than 1 hour and 0.30 minutes)
+    number = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|(?<![a-zA-Z])\.\d+"
+    compound_pattern = rf"({number})\s*([a-zA-Z]+)"
     matches = re.findall(compound_pattern, max_age_str)
 
-    if not matches:
+    # A digit outside of the pairs is a part of a number that wasn't read (as in "1,5 days" or
+    # "1 day 12"), so the total would be wrong without it
+    if not matches or re.search(r"\d", re.sub(compound_pattern, "", max_age_str)):
         raise ValueError(
             f"Invalid {param_name} format: '{max_age}'. Expected format like '24 hours', "
             f"'1 day', '30 minutes', '2 hours 15 minutes', etc."
@@ -35046,7 +35051,7 @@ def _parse_max_age(
     valid_units = ["seconds", "minutes", "hours", "days", "weeks"]
 
     for value_str, unit in matches:
-        value = float(value_str)
+        value = float(value_str.replace(",", ""))
 
         # Normalize the unit
         unit_lower = unit.lower()
