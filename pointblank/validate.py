@@ -39243,9 +39243,10 @@ def _create_local_threshold_note_html(thresholds: Thresholds, locale: str = "en"
                 )  # pragma: no cover
                 return f"&lt;{formatted}"  # pragma: no cover
             else:
-                # Use shared formatting function with drop_trailing_zeros
+                # Use shared formatting function with drop_trailing_zeros (and the three decimals of
+                # the thresholds in the header)
                 formatted = _format_number_safe(
-                    fraction, decimals=2, drop_trailing_zeros=True, locale=locale, df_lib=df_lib
+                    fraction, decimals=3, drop_trailing_zeros=True, locale=locale, df_lib=df_lib
                 )
                 return formatted
         elif count is not None:
@@ -39333,7 +39334,7 @@ def _create_local_threshold_note_text(thresholds: Thresholds) -> str:
             elif fraction < 0.01:  # pragma: no cover
                 return "<0.01"  # pragma: no cover
             else:
-                return f"{fraction:.2f}".rstrip("0").rstrip(".")
+                return f"{fraction:.3f}".rstrip("0").rstrip(".")
         elif count is not None:
             return str(count)
         else:
