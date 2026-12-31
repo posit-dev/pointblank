@@ -3990,6 +3990,13 @@ def _display_validation_result(
                     )
 
 
+def _write_extract_csv(rows: Any, filepath: Path) -> None:
+    """Save the rows of an extract, written as in the CSV files of the validation report."""
+    from pointblank.validate import _extract_as_csv
+
+    filepath.write_bytes(_extract_as_csv(rows).encode("utf-8"))
+
+
 def _show_extract_for_multi_check(
     validation: Any,
     check: str,
@@ -4072,18 +4079,7 @@ def _show_extract_for_multi_check(
                             write_rows = failing_rows.head(limit)
 
                         # Save to CSV
-                        if hasattr(write_rows, "write_csv"):
-                            # Polars
-                            write_rows.write_csv(str(filepath))
-                        elif hasattr(write_rows, "to_csv"):
-                            # Pandas
-                            write_rows.to_csv(str(filepath), index=False)
-                        else:
-                            # Try converting to pandas as fallback
-                            import pandas as pd
-
-                            pd_data = pd.DataFrame(write_rows)
-                            pd_data.to_csv(str(filepath), index=False)
+                        _write_extract_csv(write_rows, filepath)
 
                         rows_saved = len(write_rows) if hasattr(write_rows, "__len__") else limit
                         console.print(
@@ -4219,18 +4215,7 @@ def _show_extract_and_summary(
                                 write_rows = failing_rows.head(limit)
 
                             # Save to CSV
-                            if hasattr(write_rows, "write_csv"):
-                                # Polars
-                                write_rows.write_csv(str(filepath))
-                            elif hasattr(write_rows, "to_csv"):
-                                # Pandas
-                                write_rows.to_csv(str(filepath), index=False)
-                            else:
-                                # Try converting to pandas as fallback
-                                import pandas as pd
-
-                                pd_data = pd.DataFrame(write_rows)
-                                pd_data.to_csv(str(filepath), index=False)
+                            _write_extract_csv(write_rows, filepath)
 
                             rows_saved = (
                                 len(write_rows) if hasattr(write_rows, "__len__") else limit
@@ -5051,23 +5036,10 @@ def run(
                                     filepath = output_folder / filename
 
                                     # Use limit for CSV output
-                                    save_rows = failing_rows
-                                    if hasattr(failing_rows, "head") and len(failing_rows) > limit:
-                                        save_rows = failing_rows.head(limit)
+                                    save_rows = failing_rows[:limit]
 
                                     # Save to CSV
-                                    if hasattr(save_rows, "write_csv"):
-                                        # Polars
-                                        save_rows.write_csv(str(filepath))
-                                    elif hasattr(save_rows, "to_csv"):
-                                        # Pandas
-                                        save_rows.to_csv(str(filepath), index=False)
-                                    else:
-                                        # Try converting to pandas as fallback
-                                        import pandas as pd
-
-                                        pd_data = pd.DataFrame(save_rows)
-                                        pd_data.to_csv(str(filepath), index=False)
+                                    _write_extract_csv(save_rows, filepath)
 
                                     # Record the actual number of rows saved
                                     rows_saved = (

@@ -2757,6 +2757,22 @@ def _process_connection_string(data: Any) -> Any:
     return connect_to_table(data)
 
 
+def _extract_as_csv(extract: Any) -> str:
+    """Get the CSV text of an extract, with the values that a CSV file can't hold as text."""
+    extract_nw = nw.from_native(extract, pass_through=True)
+
+    # Ensure LazyFrames are collected first
+    if is_narwhals_lazyframe(extract_nw):  # pragma: no cover
+        extract_nw = extract_nw.collect()
+
+    # Geometries are written as full WKT, and other binary values as hex; the Polars CSV writer
+    # can't take durations or Python objects either
+    return _nested_columns_as_text(
+        geometry_columns_as_text(extract_nw, limit=None),
+        also=(nw.Duration, nw.Object) if extract_nw.implementation.is_polars() else (),
+    ).write_csv()
+
+
 def _process_csv_input(data: Any, lazy: bool = False) -> Any:
     """
     Process data parameter to handle CSV file inputs.
@@ -32494,17 +32510,8 @@ class Validate:
                 extract_upd.append("&mdash;")
                 continue
 
-            # Write the CSV text (ensure LazyFrames are collected first)
-            if is_narwhals_lazyframe(extract_nw):  # pragma: no cover
-                extract_nw = extract_nw.collect()
-            # (geometries as full WKT, and other binary values as hex; the Polars CSV writer
-            # can't take durations or Python objects either)
-            csv_text = _nested_columns_as_text(
-                geometry_columns_as_text(extract_nw, limit=None),
-                also=(nw.Duration, nw.Object) if extract_nw.implementation.is_polars() else (),
-            ).write_csv()
-
             # Use Base64 encoding to encode the CSV text
+            csv_text = _extract_as_csv(extract_nw)
             csv_text_encoded = base64.b64encode(csv_text.encode("utf-8")).decode("utf-8")
 
             output_file_name = f"extract_{format(step_num, '04d')}.csv"
