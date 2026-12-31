@@ -35549,6 +35549,14 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type in ["col_vals_increasing", "col_vals_decreasing"]:
+        return _create_text_sequence(
+            assertion_type=assertion_type,
+            lang=lang,
+            column=column,
+            for_failure=for_failure,
+        )
+
     if assertion_type == "col_vals_str_len":
         return _create_text_str_len(
             lang=lang,
@@ -36220,6 +36228,17 @@ def _create_text_within_spec(
     return EXPECT_FAIL_TEXT[f"within_spec_{type_}_text"][lang].format(
         column_text=_prep_column_text(column=column),
         values_text=_prep_values_text(values["spec"], lang=lang),
+    )
+
+
+def _create_text_sequence(
+    assertion_type: str, lang: str, column: str, for_failure: bool = False
+) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+    direction = assertion_type.removeprefix("col_vals_")
+
+    return EXPECT_FAIL_TEXT[f"{direction}_{type_}_text"][lang].format(
+        column_text=_prep_column_text(column=column)
     )
 
 
