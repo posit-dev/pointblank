@@ -1066,12 +1066,12 @@ def _month_day_nano_text(value: Any) -> str | None:
     if nanos or not parts:
         sign = "-" if nanos < 0 else ""
         nanos = abs(nanos)
-        seconds, rem = divmod(nanos, 1_000_000_000)
-        hours, rem = divmod(seconds, 3600)
-        minutes, secs = divmod(rem, 60)
+        seconds, fraction = divmod(nanos, 1_000_000_000)
+        hours, rest = divmod(seconds, 3600)
+        minutes, secs = divmod(rest, 60)
         clock = f"{sign}{hours:02d}:{minutes:02d}:{secs:02d}"
-        if rem:
-            clock += f".{rem:09d}".rstrip("0")
+        if fraction:
+            clock += f".{fraction:09d}".rstrip("0")
         parts.append(clock)
     return " ".join(parts)
 
