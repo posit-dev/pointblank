@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 
 import narwhals as nw
 import pandas as pd
@@ -598,6 +599,32 @@ def test_composite_key_decimal_float_mismatch():
 
     assert v.n_passed(i=1, scalar=True) == 2
     assert v.n_failed(i=1, scalar=True) == 1
+
+
+@pytest.mark.parametrize("composite", [False, True])
+@pytest.mark.parametrize("decimals_in_ref", [False, True])
+def test_pandas_decimal_keys_match_numbers_as_written(decimals_in_ref, composite):
+    """pandas compares a `Decimal` with the exact binary value of a float (`1.1` isn't 11/10)."""
+    decimals = [Decimal("1.10"), Decimal("2.5"), None, Decimal("0.35"), Decimal("7")]
+    floats = [1.1, 2.6, None, 0.35, 7.0]
+    values, ref_values = (floats, decimals) if decimals_in_ref else (decimals, floats)
+    # (the second key is a pair of an integer and a `Decimal` column)
+    tbl = pd.DataFrame({"k": values, "n": range(5)})
+    ref = pd.DataFrame({"k": ref_values, "n": [Decimal(i) for i in range(5)]})
+    columns = ["k", "n"] if composite else "k"
+
+    v = (
+        pb.Validate(data=tbl)
+        .col_vals_in_table(columns=columns, ref_table=ref, ref_column=columns)
+        .interrogate()
+    )
+
+    assert v.validation_info[0].eval_error is None
+    assert v.n_passed(i=1, scalar=True) == 3
+    assert v.get_data_extracts(i=1, frame=True)["n"].tolist() == [1, 2]
+    passed = v.get_sundered_data("pass")["k"]
+    assert passed.dtype == tbl["k"].dtype
+    assert passed.tolist() == [values[0], values[3], values[4]]
 
 
 def test_composite_key_cast_does_not_change_table():
