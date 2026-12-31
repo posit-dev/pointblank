@@ -269,12 +269,12 @@ class ODCSAdapter(ContractAdapter):
     def _parse_schema_object(
         self, obj: dict[str, Any]
     ) -> tuple[
-        list[tuple[str, str | None]],
+        list[tuple[str, str | list[str] | None]],
         list[MappedConstraint],
         list[str],
         int,
     ]:
-        columns: list[tuple[str, str | None]] = []
+        columns: list[tuple[str, str | list[str] | None]] = []
         constraints: list[MappedConstraint] = []
         warnings: list[str] = []
         total_constraints = 0
@@ -360,12 +360,12 @@ class ODCSAdapter(ContractAdapter):
     def _parse_table(
         self, table_def: dict[str, Any]
     ) -> tuple[
-        list[tuple[str, str | None]],
+        list[tuple[str, str | list[str] | None]],
         list[MappedConstraint],
         list[str],
         int,
     ]:
-        columns: list[tuple[str, str | None]] = []
+        columns: list[tuple[str, str | list[str] | None]] = []
         constraints: list[MappedConstraint] = []
         warnings: list[str] = []
         total_constraints = 0
