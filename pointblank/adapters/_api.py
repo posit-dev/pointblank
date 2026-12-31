@@ -88,18 +88,17 @@ def import_contract(source: Any, *, format: str | None = None, **kwargs: Any) ->
     `~~pointblank.Validate.col_vals_in_set()`, `pattern` to
     `~~pointblank.Validate.col_vals_regex()`, `minLength`/`maxLength` to
     `~~pointblank.Validate.col_vals_str_len()`, and `const` to
-    `~~pointblank.Validate.col_vals_eq()`.
-    The `format` values `email`, `uri`, `ipv4`, and `ipv6` map to
-    `~~pointblank.Validate.col_vals_within_spec()`; other formats (such as `date`) produce a
-    warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
-    that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
-    `$schema` is recorded as the source version.
+    `~~pointblank.Validate.col_vals_eq()`. The `format` values `email`, `uri`, `ipv4`, and `ipv6`
+    map to `~~pointblank.Validate.col_vals_within_spec()`; other formats (such as `date`) produce
+    a warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read
+    as that schema with nulls allowed. The `title` and `description` keywords are kept as metadata
+    and `$schema` is recorded as the source version.
     - **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`), a
     Data Resource (with a `schema`, or the path of its file relative to the document), or a Data
     Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
     `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `enum`, and
-    `pattern` are mapped, and a
-    `primaryKey` becomes `~~pointblank.Validate.col_vals_not_null()` on each key column plus
+    `pattern` are mapped, and a `primaryKey` becomes
+    `~~pointblank.Validate.col_vals_not_null()` on each key column plus
     `~~pointblank.Validate.rows_distinct()` over all of them. Each of the `uniqueKeys` becomes a
     `~~pointblank.Validate.rows_distinct()` step, and the `categories` of a field and the `email`
     and `uri` formats of a string field are mapped as well. Foreign keys produce a warning.
@@ -398,9 +397,9 @@ def export_contract(
     `~~pointblank.Validate.col_vals_in_set()` becomes a `validValues` quality rule,
     `~~pointblank.Validate.col_vals_regex()` becomes the `pattern` option,
     `~~pointblank.Validate.col_vals_str_len()` becomes the `minLength`/`maxLength` options, and the
-    comparison steps
-    and `~~pointblank.Validate.col_vals_between()` become the `minimum`/`maximum` options (with
-    `exclusiveMinimum`/`exclusiveMaximum` set for a bound that isn't inclusive).
+    comparison steps and `~~pointblank.Validate.col_vals_between()` become the
+    `minimum`/`maximum` options (with `exclusiveMinimum`/`exclusiveMaximum` set for a bound that
+    isn't inclusive).
 
     Any other step, along with thresholds, actions, and owner information, isn't exported. Neither
     is a step that doesn't check the table's values as they are: one with `pre=`, `segments=`, or
