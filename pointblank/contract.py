@@ -535,7 +535,8 @@ class Contract:
     `~~pointblank.Validate.col_vals_null`, `~~pointblank.Validate.col_vals_not_null`,
     `~~pointblank.Validate.col_vals_blank`, `~~pointblank.Validate.col_vals_not_blank`,
     `~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_str_len`,
-    `~~pointblank.Validate.col_vals_within_spec`, `~~pointblank.Validate.col_vals_expr`, and `~~pointblank.Validate.col_vals_sql`
+    `~~pointblank.Validate.col_vals_within_spec`, `~~pointblank.Validate.col_vals_expr`, and
+    `~~pointblank.Validate.col_vals_sql`
     -  column-level checks: `~~pointblank.Validate.col_exists` and
       `~~pointblank.Validate.col_pct_null`
     -  table-level checks: `~~pointblank.Validate.col_schema_match`,
