@@ -9854,6 +9854,37 @@ def test_value_with_a_time_zone_on_a_column_without_one_is_an_eval_error(backend
     assert validation.n_passed(i=2, scalar=True) == 2
 
 
+@pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pyarrow"])
+def test_columns_with_and_without_a_time_zone_are_an_eval_error(backend) -> None:
+    naive_times = [time.replace(tzinfo=None) for time in _NEW_YORK_TIMES]
+    tbl = pl.DataFrame({"naive": naive_times}).with_columns(
+        ts=pl.col("naive").dt.replace_time_zone("UTC")
+    )
+    ref = tbl.select("naive")
+    if backend == "lazy":
+        tbl = tbl.lazy()
+    elif backend != "polars":
+        tbl, ref = (
+            getattr(t, f"to_{'arrow' if backend == 'pyarrow' else backend}")() for t in (tbl, ref)
+        )
+
+    validation = (
+        Validate(data=tbl)
+        .col_vals_ne(columns="ts", value=col("naive"))
+        .col_vals_eq(columns="naive", value=col("ts"))
+        .col_vals_between(columns="ts", left=col("naive"), right=col("ts"))
+        .col_vals_in_table(columns="ts", ref_table=ref, ref_column="naive")
+        .col_vals_ge(columns="ts", value=datetime.date(2024, 1, 1))
+        .interrogate()
+    )
+
+    for step in validation.validation_info[:4]:
+        assert step.eval_error is True
+        assert "only one of them has a time zone" in step.notes["eval_error"]["text"]
+    # (the later steps are still run)
+    assert validation.n_passed(i=5, scalar=True) == len(naive_times)
+
+
 def test_time_zones_in_comparisons_on_duckdb() -> None:
     con = ibis.duckdb.connect()
 
