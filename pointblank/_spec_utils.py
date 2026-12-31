@@ -5,8 +5,11 @@ import re
 
 def regex_email() -> str:
     """Regex pattern for email validation."""
+    # Dots in the local part have to be between other characters, so it can't start or end with a
+    # dot or have two in a row
+    atom = r"[a-zA-Z0-9!#$%&'*+\/=?^_`{|}~-]+"
     # Requires at least one dot in the domain part
-    return r"^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+    return rf"^{atom}(?:\.{atom})*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{{0,61}}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{{0,61}}[a-zA-Z0-9])?)+$"
 
 
 def regex_url() -> str:

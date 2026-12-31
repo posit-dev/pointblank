@@ -134,6 +134,9 @@ EMAIL_INVALID = [
     "test",
     "@test.com",
     "mail@example",
+    ".mail@example.com",
+    "mail.@example.com",
+    "first..last@example.com",
 ]
 
 URL_VALID = [
