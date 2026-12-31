@@ -489,10 +489,11 @@ Geospatial check
   that the polygons form a valid **coverage**, `~~pointblank.Validate.col_vals_geo_not_dangling()`
   that the lines of a network have no **dangle**, `~~pointblank.Validate.col_vals_geo_noded()`
   that they're **noded** (or, with `at="ends"`, meet only at their ends), and
-  `~~pointblank.Validate.col_vals_geo_not_isolated()` that a point isn't an **isolated point**.
-  Measures such as `geo.area()` are checked with the comparison methods. See also **antimeridian**,
-  **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**.
-  [Learn more](../advanced-validation/geospatial-data.qmd).
+  `~~pointblank.Validate.col_vals_geo_not_isolated()` that a geometry isn't an **isolated point**
+  (or an isolated line or polygon). Measures such as `geo.area()` are checked with the comparison
+  methods. The **step report** of a check of rows has a map of the failing rows. See also
+  **antimeridian**, **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and
+  **WKT and WKB**. [Learn more](../advanced-validation/geospatial-data.qmd).
 
 Global settings
 : Default settings that apply to every validation in your Python session, changed with
@@ -547,7 +548,8 @@ Isolated point
   valid point in a valid country, so no check of the row alone finds it.
   `~~pointblank.Validate.col_vals_geo_not_isolated()` fails each row with fewer than `min_rows=`
   other rows within `max_distance=` of its point (rows at the same location count as each other's
-  neighbours). See also **stacked location**. [Learn
+  neighbours). A line or a polygon can be isolated too, such as a parcel in the wrong **CRS**:
+  two geometries are near when their closest parts are. See also **stacked location**. [Learn
   more](../advanced-validation/geospatial-data.qmd#isolated-points).
 
 JSON report
@@ -625,7 +627,8 @@ Node (noded)
   cross, or a road can end on another that has no vertex there.
   `~~pointblank.Validate.col_vals_geo_noded()` fails the rows whose line meets another away from
   its own vertices, or, with `at="ends"` (for a routing graph, whose edges join only at their
-  ends), away from its ends. See also **dangle** and **geospatial check**. [Learn
+  ends), away from its ends. A line that crosses or runs back over itself where it has no vertex
+  fails too, though it's a valid geometry. See also **dangle** and **geospatial check**. [Learn
   more](../advanced-validation/geospatial-data.qmd#unnoded-crossings).
 
 Null flavor
@@ -973,8 +976,9 @@ Step bundle
 
 Step report
 : A detailed view of a single **validation step**, showing what it checked and, where it makes
-  sense, the rows that failed. You get one with `Validate.get_step_report()`. See also **validation
-  report**. [Learn more](../post-interrogation/step-reports.qmd).
+  sense, the rows that failed. You get one with `Validate.get_step_report()`. The step report of a
+  **geospatial check** has a map of the failing rows too. See also **validation report**. [Learn
+  more](../post-interrogation/step-reports.qmd).
 
 Structured missingness
 : See **coded missing value**.

@@ -38,6 +38,14 @@ sphere, and the checks across rows read the geographies as WKB and check
 them with shapely. The BigQuery checks are tested by compiling their SQL
 only, and haven't been run against BigQuery itself.
 
+For a PySpark WKB (`binary`) or WKT (`string`) column, the geo checks
+run on the executors in pandas UDFs, so the executors need shapely
+(2.1.1 or later) and pointblank installed. The checks across rows pair
+the nearby geometries by a grid join in Spark, but
+`col_vals_geo_coverage()`, which needs all the polygons at once,
+collects its distinct polygons to the driver. A Spark Connect session
+collects the distinct geometries.
+
 ## Connecting to databases
 
 Use `pb.connect_to_table()` with a connection string. Append

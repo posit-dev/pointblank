@@ -111,7 +111,7 @@ skills/write-validation/
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`; `match_vertices=False` for only overlaps and gaps) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
 | Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
-| No points far from all the others | `col_vals_geo_not_isolated` (`max_distance=`, `min_rows=`) |
+| No rows far from all the others   | `col_vals_geo_not_isolated` (`max_distance=`, `min_rows=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -345,9 +345,12 @@ bbox (`pip install "pointblank[geo]"`). The step report's
 `pb_reason_` column says why each row failed (e.g., a
 self-intersection and where it is), and the note of an in-region step
 counts the failing points that would pass with latitude and longitude
-swapped, or with the sign of a coordinate changed. DuckDB and
-PostGIS tables are checked in the database; other backends collect
-the distinct values. In a `Schema`, a geometry
+swapped, or with the sign of a coordinate changed. The step report
+has a map of the failing rows under its header. DuckDB and PostGIS
+tables are checked in the database, and so is a BigQuery `GEOGRAPHY`
+(but for the checks across rows, which read it as WKB). PySpark
+DataFrames are checked on the executors (which need shapely); other
+backends collect the distinct values. In a `Schema`, a geometry
 column's type is `"geometry"` (any CRS) or `"geometry[EPSG:4326]"`.
 
 ### Reusable bundles of steps

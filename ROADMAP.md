@@ -4,27 +4,6 @@
 
 High-priority features that build on existing infrastructure.
 
-### Geospatial Validation Follow-Ons
-
-Points and geometries can be checked for validity, for being inside a region (a bounding box, a
-country, land, a polygon, a table of polygons, or a region given in each row, such as the country
-of a customer's address), for their type, and for the CRS of their column, on GeoPandas, Polars,
-pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped coordinates and lost
-signs are counted in the notes. Faults in valid geometry are checked too: jumps across the
-antimeridian, the winding order, coordinates outside the CRS's area of use, unexpected Z and M
-values, slivers and spikes, rounded coordinates, many rows at one location (geocoder fallbacks),
-and GPS tracks that move faster than they can. Rows are checked against each other as well: for
-overlapping polygons, polygons that don't form a valid coverage (or leave narrow gaps, whether or
-not their vertices match), near copies, lines that stop just short of (or just past) another in a
-network, lines that cross with no vertex where they cross, and points far from all the others.
-What's left builds on these checks.
-
-- Isolated geometries other than points, and lines that cross themselves
-- Maps of the failing rows in step reports
-- Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
-  `GEOGRAPHY` columns
-- Geometry columns in `DataScan`, `col_summary_tbl()`, and `generate_dataset()`
-
 ### Distribution and Correlation Checks
 
 Smaller checks on the shape of a column, and on how two columns relate.
@@ -107,6 +86,17 @@ results as evidence of quality. The descriptions in it are still written by hand
 - More output formats (HTML, PDF, Quarto)
 - Customizable documentation templates
 - Incremental documentation updates
+
+### Geospatial Validation Follow-Ons
+
+The geospatial checks run on GeoPandas, Polars, pandas, PyArrow, GeoParquet files, DuckDB,
+PostGIS, BigQuery, and PySpark, and their step reports have maps of the failing rows. What's left
+builds on them.
+
+- Points that must be at sea, such as ships' positions
+- The spatial functions of Sedona and Spark 4 for PySpark, and the checks across rows in BigQuery
+  SQL
+- Geometry in a projected CRS, and GeoPandas output, from `generate_dataset()`
 
 ### Full Pipeline Integration Framework
 
