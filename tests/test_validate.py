@@ -27593,6 +27593,44 @@ def test_inverse_count_autobrief_and_failure_text():
 
 
 @pytest.mark.parametrize(
+    "count, tol, inverse, target",
+    [
+        (6, 1, False, "== `6` (±1)"),
+        (20, 0.1, False, "== `20` (±2)"),
+        (9, (1, 2), False, "== `9` (-1, +2)"),
+        (6, (0, 2), False, "== `6` (-0, +2)"),
+        (6, 1, True, "!= `6` (±1)"),
+    ],
+)
+def test_row_count_match_text_has_the_tolerance(count, tol, inverse, target):
+    tbl = pl.DataFrame({"a": [1, 2, 3, 4, 5]})
+    validation = (
+        Validate(tbl, thresholds=1).row_count_match(count, tol=tol, inverse=inverse).interrogate()
+    )
+    step = validation.validation_info[0]
+
+    assert step.autobrief == f"Expect that ROWS should be {target}."
+    assert step.failure_text == (None if step.all_passed else f"ROWS should have been {target}.")
+
+
+@pytest.mark.parametrize("tol", [0, 0.1, (0, 0)])
+def test_row_count_match_text_is_exact_without_a_tolerance(tol):
+    # A relative tolerance of 10% allows no difference from 5 rows
+    tbl = pl.DataFrame({"a": [1, 2, 3, 4, 5]})
+    validation = Validate(tbl).row_count_match(5, tol=tol).interrogate()
+
+    assert validation.validation_info[0].autobrief == ("Expect that the row count is exactly `5`.")
+
+
+@pytest.mark.parametrize("lang", REPORTING_LANGUAGES)
+def test_row_count_match_text_has_the_tolerance_in_every_language(lang):
+    tbl = pl.DataFrame({"a": [1, 2, 3, 4, 5]})
+    validation = Validate(tbl, lang=lang).row_count_match(6, tol=1).interrogate()
+
+    assert "`6` (±1)" in validation.validation_info[0].autobrief
+
+
+@pytest.mark.parametrize(
     "values, text",
     [
         ([datetime.timedelta(minutes=5), None], b"0:05:00"),
