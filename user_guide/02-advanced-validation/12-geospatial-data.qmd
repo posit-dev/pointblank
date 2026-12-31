@@ -294,7 +294,7 @@ small cross.
 Each of the steps that checks rows has a map, all but
 [`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) (the measures of `pb.geo` are
 checked by comparison steps, which have none). Geometries in a projected CRS have a scale bar in
-the units of the CRS rather than the country boundaries, and longitudes are shifted to [0, 360)
+the units of the CRS rather than the country boundaries, and longitudes are shifted to \[0, 360)
 when that's narrower, as for tracks across the Pacific. The map is a static SVG image, so it's kept
 when the report is saved as HTML. Use `header="{title}{details}"` to leave it out:
 
