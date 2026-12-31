@@ -524,9 +524,6 @@ the corrected transformation runs anyway:</p>
 )
 
 <span class="hl-function-builtin">print</span>(<span class="hl-variable">result</span>.<span class="hl-property">get_report</span>())</code></pre></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>UserWarning: Contract &#39;raw_customers&#39; (source) violated: validation has failing steps.</code></pre>
-</div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Pipeline Boundary Validation Results
 ========================================
@@ -544,6 +541,9 @@ Target Boundary: PASSED
   Test units failed: 0
 
 Overall: FAILED</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>UserWarning: Contract &#39;raw_customers&#39; (source) violated: validation has failing steps.</code></pre>
 </div>
 </div>
 <p>The summary from <a href="PipelineResult.html#pointblank.PipelineResult.get_report" class="gdls-link"><code>get_report()</code></a> shows that the

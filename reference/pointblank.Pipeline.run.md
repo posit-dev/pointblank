@@ -170,10 +170,6 @@ print(result.get_report())
 ```
 
 ```
-UserWarning: Contract 'raw_customers' (source) violated: validation has failing steps.
-```
-
-```
 Pipeline Boundary Validation Results
 ========================================
 
@@ -190,6 +186,10 @@ Target Boundary: PASSED
   Test units failed: 0
 
 Overall: FAILED
+```
+
+```
+UserWarning: Contract 'raw_customers' (source) violated: validation has failing steps.
 ```
 
 The summary from [`get_report()`](PipelineResult.md#pointblank.PipelineResult.get_report) shows that the
