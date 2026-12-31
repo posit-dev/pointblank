@@ -27514,6 +27514,43 @@ def test_within_spec_autobrief_and_failure_text():
         assert "`code`" in info.failure_text and "`postal_code[CA]`" in info.failure_text
 
 
+@pytest.mark.parametrize("direction", ["increasing", "decreasing"])
+def test_increasing_decreasing_autobrief_and_failure_text(direction):
+    tbl = pl.DataFrame({"a": [1, 3, 2]})
+
+    def step(**kwargs):
+        validation = Validate(tbl, thresholds=1, **kwargs)
+        return getattr(validation, f"col_vals_{direction}")("a", brief=True).interrogate()
+
+    info = step().validation_info[0]
+    assert info.autobrief == f"Expect that values in `a` should be {direction}."
+    assert info.failure_text == (
+        f"Exceedance of failed test units where values in `a` should have been {direction}."
+    )
+
+    with pytest.raises(AssertionError, match=f"Step 1: Expect that .* should be {direction}"):
+        step().assert_passing()
+
+    # The report has the brief too
+    assert f"should be {direction}" in step().get_tabular_report().as_raw_html()
+
+
+def test_increasing_decreasing_autobrief_in_all_languages():
+    tbl = pl.DataFrame({"a": [1, 3, 2]})
+
+    for lang in REPORTING_LANGUAGES:
+        validation = (
+            Validate(tbl, thresholds=1, lang=lang)
+            .col_vals_increasing("a")
+            .col_vals_decreasing("a")
+            .interrogate()
+        )
+        increasing, decreasing = validation.validation_info
+        for text in ("autobrief", "failure_text"):
+            assert "`a`" in getattr(increasing, text) and "`a`" in getattr(decreasing, text)
+            assert getattr(increasing, text) != getattr(decreasing, text)
+
+
 def test_agg_autobrief_and_failure_text():
     tbl = pl.DataFrame({"a": [1, 2, 3]})
 
