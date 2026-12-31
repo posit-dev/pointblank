@@ -698,8 +698,8 @@ creates a `version: 2` document with models and column-level `data_tests` (and a
 `dbt_utils.unique_combination_of_columns` test on the model for a
 `~~pointblank.Validate.rows_distinct()` step over several columns). ODCS export creates a v3.0.2
 document with the table as a `schema` object whose `properties` hold the column types, `required`
-and `unique` flags, `logicalTypeOptions` for bounds, patterns, and lengths, and `validValues` quality rules
-for sets. All formats can be fed directly into tools that consume those standards.
+and `unique` flags, `logicalTypeOptions` for bounds, patterns, and lengths, and `validValues`
+quality rules for sets. All formats can be fed directly into tools that consume those standards.
 
 Only the steps that each format can express are exported, and the others are left out. A step with
 `pre=`, `segments=`, or `missing=`, or one that isn't active, doesn't check the values of the table
