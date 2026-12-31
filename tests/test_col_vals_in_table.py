@@ -657,6 +657,47 @@ def test_composite_key_time_units(backend, unit, ref_unit):
     assert v.n_passed(i=1, scalar=True) == 1
 
 
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("unit, ref_unit", [("ns", "us"), ("us", "ns"), ("ns", "ms")])
+def test_composite_key_time_units_are_exact(backend, unit, ref_unit):
+    """A key isn't found in a reference table that only has it to within a time unit."""
+    # (the first key of the table in nanoseconds is a nanosecond after the other table's)
+    df = pl.DataFrame({"k": [datetime.datetime(2024, 1, 1)] * 2, "n": [1, 2]})
+    off_by_one = df.with_columns(
+        pl.col("k").cast(pl.Datetime("ns")) + pl.duration(nanoseconds=pl.Series([1, 0]))
+    )
+    tbl, ref = (
+        off_by_one if u == "ns" else df.with_columns(pl.col("k").cast(pl.Datetime(u)))
+        for u in (unit, ref_unit)
+    )
+
+    v = (
+        pb.Validate(data=_to_backend(tbl, backend))
+        .col_vals_in_table(["k", "n"], ref_table=_to_backend(ref, backend), ref_column=["k", "n"])
+        .interrogate()
+    )
+
+    assert v.validation_info[0].eval_error is None
+    assert v.n_passed(i=1, scalar=True) == 1
+
+
+@pytest.mark.parametrize("backend", ["polars", "pyarrow"])
+def test_composite_key_time_units_far_dates(backend):
+    """A date that nanoseconds can't hold (after 2262) is still a key that can be looked for."""
+    days = [datetime.datetime(3000, 1, 1), datetime.datetime(2024, 1, 1)]
+    tbl = pl.DataFrame({"k": days, "n": [1, 2]}).with_columns(pl.col("k").cast(pl.Datetime("us")))
+    ref = pl.DataFrame({"k": days[1:], "n": [2]}).with_columns(pl.col("k").cast(pl.Datetime("ns")))
+
+    v = (
+        pb.Validate(data=_to_backend(tbl, backend))
+        .col_vals_in_table(["k", "n"], ref_table=_to_backend(ref, backend), ref_column=["k", "n"])
+        .interrogate()
+    )
+
+    assert v.validation_info[0].eval_error is None
+    assert v.n_passed(i=1, scalar=True) == 1  # (the 2024 key)
+
+
 @pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pyarrow", "duckdb"])
 def test_composite_key_results_are_on_their_rows(backend):
     """The joins of PyArrow, which DuckDB tables are collected to, change the order of the rows."""
