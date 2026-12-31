@@ -226,7 +226,7 @@ class FrictionlessAdapter(ContractAdapter):
         self, table_schema: dict[str, Any], source_path: str | None = None
     ) -> ContractImport:
         """Parse a Frictionless Table Schema dict into a ContractImport."""
-        columns: list[tuple[str, str | None]] = []
+        columns: list[tuple[str, str | list[str] | None]] = []
         constraints: list[MappedConstraint] = []
         warnings: list[str] = []
         metadata: dict[str, Any] = {}

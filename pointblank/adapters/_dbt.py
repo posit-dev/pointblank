@@ -213,7 +213,7 @@ class DbtAdapter(ContractAdapter):
     def _parse_model(
         self, model_def: dict[str, Any], source_path: str | None = None
     ) -> ContractImport:
-        columns: list[tuple[str, str | None]] = []
+        columns: list[tuple[str, str | list[str] | None]] = []
         constraints: list[MappedConstraint] = []
         warnings: list[str] = []
         metadata: dict[str, Any] = {}

@@ -146,8 +146,9 @@ class ContractImport:
         of a JSON Schema). Otherwise `None` or an empty string.
     columns
         The columns found in the source, as a list of `(name, dtype)` tuples. The `dtype` is a
-        Pointblank type name such as `"Int64"` or `"String"`, or `None` when the source doesn't give
-        a type that maps to one.
+        Pointblank type name such as `"Int64"` or `"String"`, a list of type names when the source
+        allows any of several types, or `None` when the source doesn't give a type that maps to
+        one.
     constraints
         The translated rules, as a list of `MappedConstraint` objects, in the order in which they
         become validation steps.
@@ -266,7 +267,7 @@ class ContractImport:
     source_format: str
     source_path: str | None = None
     source_version: str | None = None
-    columns: list[tuple[str, str | None]] = field(default_factory=list)
+    columns: list[tuple[str, str | list[str] | None]] = field(default_factory=list)
     constraints: list[MappedConstraint] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -1210,7 +1211,9 @@ def _is_keyword_name(name: Any) -> bool:
     )
 
 
-def _schema_columns(columns: list[tuple[str, str | None]]) -> list[tuple[str] | tuple[str, str]]:
+def _schema_columns(
+    columns: list[tuple[str, str | list[str] | None]],
+) -> list[tuple[str] | tuple[str, str | list[str]]]:
     """The columns for a schema check, or an empty list if no column has a type.
 
     A column without a type is in the schema by its name alone, so it's still one of the table's

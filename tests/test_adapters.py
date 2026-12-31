@@ -3478,6 +3478,79 @@ class TestImportedRules:
         ]
         assert any("'never'" in w for w in result.warnings)
 
+    @pytest.mark.parametrize(
+        "json_type, dtype",
+        [
+            (["string"], "String"),
+            (["null", "integer"], "Int64"),
+            (["integer", "number"], ["Int64", "Float64"]),
+            (["number", "integer", "null"], ["Float64", "Int64"]),
+            (["string", "string"], "String"),
+            (["null"], None),
+            ([], None),
+            (["array", "null"], None),
+        ],
+    )
+    def test_json_schema_type_lists(self, json_type, dtype):
+        schema = {"type": "object", "properties": {"x": {"type": json_type}}}
+        _, result = _import_methods(schema, "json_schema")
+        assert result.columns == [("x", dtype)]
+        assert result.warnings == []
+
+    @pytest.mark.parametrize("json_type", [["integer", "string"], ["string", "null", "integer"]])
+    def test_json_schema_several_types(self, json_type):
+        schema = {
+            "type": "object",
+            "required": ["code"],
+            "properties": {
+                "id": {"type": "integer"},
+                "code": {"type": json_type, "enum": [7, "A1"]},
+            },
+        }
+        methods, result = _import_methods(schema, "json_schema")
+        dtypes = ["String", "Int64"] if json_type[0] == "string" else ["Int64", "String"]
+        assert result.columns == [("id", "Int64"), ("code", dtypes)]
+        assert result.warnings == []
+        assert ("col_vals_not_null" in [method for method, _ in methods]) is (
+            "null" not in json_type
+        )
+
+        # A column of either type has the right schema, and one of another type doesn't
+        for values, passed in (([7, 7], True), (["A1", "A1"], True), ([7.5, 7.5], False)):
+            validation = result.to_validate(
+                pl.DataFrame({"id": [1, 2], "code": values})
+            ).interrogate()
+            step = validation.validation_info[0]
+            assert step.assertion_type == "col_schema_match"
+            assert step.all_passed is passed
+
+    def test_json_schema_integer_or_number_takes_either_column(self):
+        # (an integer is also a number, so a column of either dtype matches the schema)
+        schema = {"type": "object", "properties": {"x": {"type": ["integer", "number"]}}}
+        _, result = _import_methods(schema, "json_schema")
+
+        for values in ([1, 2], [1.5, 2.0]):
+            validation = result.to_validate(pl.DataFrame({"x": values})).interrogate()
+            assert validation.all_passed()
+
+    def test_json_schema_type_with_no_dtype_is_a_warning(self):
+        schema = {"type": "object", "properties": {"x": {"type": ["array", "string"]}}}
+        _, result = _import_methods(schema, "json_schema")
+
+        assert result.columns == [("x", None)]
+        assert result.warnings == [
+            "Column 'x': JSON Schema type ['array', 'string'] allows a type with no Pointblank "
+            "dtype, so the type of the column isn't checked."
+        ]
+        assert result.coverage < 1.0
+
+    def test_json_schema_type_list_round_trips(self):
+        schema = {"type": "object", "properties": {"x": {"type": ["integer", "number"]}}}
+        _, result = _import_methods(schema, "json_schema")
+
+        exported = export_contract(result.to_contract(), format="json_schema")
+        assert exported["properties"]["x"] == {"type": ["integer", "number"]}
+
     def test_unread_keywords_are_warnings(self):
         schema = {
             "type": "object",

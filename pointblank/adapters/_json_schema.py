@@ -197,7 +197,7 @@ class JSONSchemaAdapter(ContractAdapter):
         self, schema_doc: dict[str, Any], source_path: str | None = None
     ) -> ContractImport:
         """Parse a JSON Schema dict into a ContractImport."""
-        columns: list[tuple[str, str | None]] = []
+        columns: list[tuple[str, str | list[str] | None]] = []
         constraints: list[MappedConstraint] = []
         warnings: list[str] = []
         metadata: dict[str, Any] = {}
@@ -263,10 +263,22 @@ class JSONSchemaAdapter(ContractAdapter):
                 dtype = _JSON_SCHEMA_TYPE_MAP.get(prop_type)
                 nullable = nullable or prop_type == "null"
             elif isinstance(prop_type, list):
-                # Union type like ["string", "null"] — use the non-null type
-                non_null = [t for t in prop_type if t != "null"]
-                if non_null:
-                    dtype = _JSON_SCHEMA_TYPE_MAP.get(non_null[0])
+                # Union type like ["string", "null"]: a column of any of the non-null types is
+                # valid, so several types become a list of dtypes, any of which the column can
+                # have (e.g., `["Int64", "Float64"]` for `["integer", "number"]`)
+                non_null = list(dict.fromkeys(t for t in prop_type if t != "null"))
+                dtypes = [_JSON_SCHEMA_TYPE_MAP.get(t) for t in non_null]
+                known = [d for d in dtypes if d is not None]
+                if len(dtypes) == 1:
+                    dtype = dtypes[0]
+                elif dtypes and len(known) == len(dtypes):
+                    dtype = known
+                elif dtypes:
+                    total_constraints += 1
+                    warnings.append(
+                        f"Column '{prop_name}': JSON Schema type {prop_type} allows a type with no "
+                        f"Pointblank dtype, so the type of the column isn't checked."
+                    )
                 nullable = nullable or "null" in prop_type
 
             columns.append((prop_name, dtype))
@@ -426,9 +438,11 @@ class JSONSchemaAdapter(ContractAdapter):
             for col_name, col_dtype in contract.schema.columns:
                 prop: dict[str, Any] = {}
                 if col_dtype:
-                    json_type = _pb_dtype_to_json_type(str(col_dtype))
-                    if json_type:
-                        prop["type"] = json_type
+                    # (a list of dtypes, any of which the column can have, is a list of types)
+                    dtypes = col_dtype if isinstance(col_dtype, list) else [col_dtype]
+                    json_types = list(dict.fromkeys(_pb_dtype_to_json_type(str(d)) for d in dtypes))
+                    if None not in json_types:
+                        prop["type"] = json_types[0] if len(json_types) == 1 else json_types
                 properties[col_name] = prop
 
         # From the contract's Steps
