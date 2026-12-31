@@ -405,6 +405,68 @@ def template_data(tmp_path):
     return path
 
 
+def _many_failures(folder):
+    # 600 failing rows, which is more than an interrogation extracts by default
+    data = folder / "many.csv"
+    pl.DataFrame({"a": range(600)}).write_csv(data)
+    (folder / "plan.yaml").write_text(
+        f"tbl: {data}\nsteps:\n- col_vals_lt:\n    columns: a\n    value: 0\n"
+    )
+    plan = f"pb.Validate({str(data)!r}).col_vals_lt('a', 0)"
+    (folder / "plan.py").write_text(f"import pointblank as pb\nvalidation = {plan}\n")
+    (folder / "done.py").write_text(f"import pointblank as pb\nvalidation = {plan}.interrogate()\n")
+    check = ["--check", "col-vals-lt", "--column", "a", "--value", "0"]
+    return {
+        "one check": ["validate", data, *check],
+        "two checks": ["validate", data, *check, "--check", "rows-complete"],
+        "yaml": ["run", folder / "plan.yaml"],
+        "yaml, other data": ["run", folder / "plan.yaml", "--data", data],
+        "script": ["run", folder / "plan.py"],
+        "script, other data": ["run", folder / "done.py", "--data", data],
+        "interrogated in the script": ["run", folder / "done.py"],
+    }
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["one check", "two checks", "yaml", "yaml, other data", "script", "script, other data"],
+)
+def test_limit_can_save_more_than_500_failing_rows(tmp_path, command):
+    folder = tmp_path / "extracts"
+    args = _many_failures(tmp_path)[command]
+
+    # Before, no more than 500 rows were saved
+    result = _invoke(*args, "--show-extract", "--write-extract", folder, "--limit", 1000)
+    assert pl.read_csv(folder / "step_01_col_vals_lt.csv").height == 600
+    assert "step_01_col_vals_lt.csv: 600 rows" in result.output
+    assert re.search(r"Showing first 10 of 600 (failing )?rows", result.output)
+
+    # Fewer rows can be saved than are shown
+    result = _invoke(*args, "--show-extract", "--write-extract", folder, "--limit", 5)
+    assert pl.read_csv(folder / "step_01_col_vals_lt.csv").height == 5
+    assert "step_01_col_vals_lt.csv: 5 of 600 rows" in result.output
+    assert re.search(r"Showing first 10 of 600 (failing )?rows", result.output)
+
+
+def test_saved_rows_of_a_script_that_interrogates_are_counted_among_all(tmp_path):
+    # The script chose how many rows are extracted, so no more than those can be saved
+    args = _many_failures(tmp_path)["interrogated in the script"]
+    result = _invoke(*args, "--write-extract", tmp_path / "extracts", "--limit", 1000)
+    assert "step_01_col_vals_lt.csv: 500 of 600 rows" in result.output
+
+
+def test_run_shows_more_than_10_failing_rows_of_a_pyarrow_table(tmp_path):
+    script = tmp_path / "script.py"
+    script.write_text(
+        "import pointblank as pb\nimport pyarrow as pa\n"
+        "validation = pb.Validate(pa.table({'a': range(30)})).col_vals_lt('a', 0).interrogate()\n"
+    )
+    # Before: "Could not extract failing rows: 'pyarrow.lib.Table' object has no attribute 'head'"
+    result = _invoke("run", script, "--show-extract")
+    assert "Showing first 10 of 30 failing rows" in result.output
+    assert "Could not extract" not in result.output
+
+
 def test_make_template_yaml_examples_run(tmp_path, template_data):
     path = tmp_path / "validation.yaml"
     _invoke("make-template", path)
