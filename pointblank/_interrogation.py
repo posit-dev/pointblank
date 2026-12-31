@@ -987,6 +987,23 @@ def _modify_datetime_compare_val(tgt_column: Any, compare_val: Any) -> Any:
     return compare_expr
 
 
+def _is_later_that_day(compare: Any, compare_val: Any) -> bool:
+    """
+    Check whether a value is a datetime that `_modify_datetime_compare_val()` turned into its date,
+    and isn't at midnight.
+
+    A date is midnight when it's compared with a datetime, so the date of such a value is before the
+    value, and the next date is after it. So none is equal to it, and with the date in its place, the
+    rows with that date have to count as being before it.
+    """
+    return (
+        isinstance(compare, datetime.datetime)
+        and isinstance(compare_val, datetime.date)
+        and not isinstance(compare_val, datetime.datetime)
+        and compare.time() != datetime.time()
+    )
+
+
 def _in_column_time_zone(value: datetime.datetime, tgt_column: Any) -> datetime.datetime:
     """
     A datetime value in the time zone of the datetime column that it's compared with.
@@ -1919,6 +1936,10 @@ def interrogate_between(
     _check_comparable(nw_tbl, column, high)
     low_val = _safe_modify_datetime_compare_val(nw_tbl, column, low_val)
     high_val = _safe_modify_datetime_compare_val(nw_tbl, column, high_val)
+    inclusive = (
+        inclusive[0] and not _is_later_that_day(low, low_val),
+        inclusive[1] or _is_later_that_day(high, high_val),
+    )
     low_val = _align_decimal_compare_val(nw_tbl, column, low_val)
     high_val = _align_decimal_compare_val(nw_tbl, column, high_val)
     low_tgt, low_val = _comparison_sides(nw_tbl, column, low, low_val)
@@ -2015,6 +2036,10 @@ def interrogate_outside(
     _check_comparable(nw_tbl, column, high)
     low_val = _safe_modify_datetime_compare_val(nw_tbl, column, low_val)
     high_val = _safe_modify_datetime_compare_val(nw_tbl, column, high_val)
+    inclusive = (
+        inclusive[0] and not _is_later_that_day(low, low_val),
+        inclusive[1] or _is_later_that_day(high, high_val),
+    )
     low_val = _align_decimal_compare_val(nw_tbl, column, low_val)
     high_val = _align_decimal_compare_val(nw_tbl, column, high_val)
     low_tgt, low_val = _comparison_sides(nw_tbl, column, low, low_val)
@@ -3536,6 +3561,9 @@ def _interrogate_comparison_base(
     assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
     _check_comparable(nw_tbl, column, compare)
     compare_expr = _safe_modify_datetime_compare_val(nw_tbl, column, compare_expr)
+    is_later = _is_later_that_day(compare, compare_expr)
+    if is_later:
+        operator = {"ge": "gt", "lt": "le"}.get(operator, operator)
     compare_expr = _align_decimal_compare_val(nw_tbl, column, compare_expr)
 
     compared_columns = (
@@ -3559,8 +3587,12 @@ def _interrogate_comparison_base(
         comparison = column_expr <= compare_expr
     elif operator == "eq":
         comparison = column_expr == compare_expr
+        if is_later:
+            comparison = comparison & False
     elif operator == "ne":
         comparison = column_expr != compare_expr
+        if is_later:
+            comparison = comparison | True
     else:
         raise ValueError(  # pragma: no cover
             f"Invalid operator: {operator}. Must be one of: 'gt', 'ge', 'lt', 'le', 'eq', 'ne'"

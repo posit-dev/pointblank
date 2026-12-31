@@ -9991,6 +9991,45 @@ def test_pyspark_timestamp_ntz_compared_with_nat_does_not_pass() -> None:
         validation.interrogate()
 
 
+@pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pandas_pyarrow", "pyarrow"])
+@pytest.mark.parametrize(
+    "value", ["2024-03-02 12:00:00", datetime.datetime(2024, 3, 2, 0, 0, 0, 1)]
+)
+def test_date_column_compared_with_a_time_of_day(backend, value) -> None:
+    # A date is midnight, so 2024-03-02 is before a later time of that day, and not equal to it
+    dates = [datetime.date(2024, 3, day) for day in (1, 2, 3)] + [None]
+    tbl = pl.DataFrame({"date": dates})
+    if backend == "lazy":
+        tbl = tbl.lazy()
+    elif backend == "pandas":
+        tbl = pd.DataFrame({"date": dates})
+    elif backend == "pandas_pyarrow":
+        tbl = tbl.to_pandas(use_pyarrow_extension_array=True)
+    elif backend == "pyarrow":
+        tbl = tbl.to_arrow()
+
+    first, last = "2024-03-01", "2024-03-03"
+    validation = (
+        Validate(data=tbl)
+        .col_vals_gt(columns="date", value=value)
+        .col_vals_ge(columns="date", value=value)
+        .col_vals_lt(columns="date", value=value)
+        .col_vals_le(columns="date", value=value)
+        .col_vals_eq(columns="date", value=value)
+        .col_vals_ne(columns="date", value=value)
+    )
+    for inclusive in [(True, True), (False, False)]:
+        validation = (
+            validation.col_vals_between(columns="date", left=value, right=last, inclusive=inclusive)
+            .col_vals_between(columns="date", left=first, right=value, inclusive=inclusive)
+            .col_vals_outside(columns="date", left=value, right=last, inclusive=inclusive)
+            .col_vals_outside(columns="date", left=first, right=value, inclusive=inclusive)
+        )
+    validation = validation.interrogate()
+
+    assert list(validation.n_passed().values()) == [1, 1, 2, 2, 0, 3, 1, 2, 2, 1, 0, 1, 3, 2]
+
+
 @pytest.mark.parametrize("tbl_fixture", TBL_TRUE_DATES_TIMES_LIST)
 def test_date_validation_fixed_datetime_date_col(request, tbl_fixture) -> None:
     tbl = request.getfixturevalue(tbl_fixture)
