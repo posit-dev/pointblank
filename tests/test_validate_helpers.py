@@ -1028,6 +1028,23 @@ class TestFormatTimedelta:
     def test_boundary_exactly_one_week(self):
         assert _format_timedelta(datetime.timedelta(weeks=1)) == "1w"
 
+    @pytest.mark.parametrize(
+        "td, expected",
+        [
+            (datetime.timedelta(days=8), "8d"),
+            (datetime.timedelta(days=10), "10d"),
+            (datetime.timedelta(days=10, hours=5, minutes=30), "10d 5.5h"),
+            (datetime.timedelta(days=30), "30d"),
+            (datetime.timedelta(days=-10), "-10d"),
+        ],
+    )
+    def test_not_whole_weeks(self, td, expected):
+        assert _format_timedelta(td) == expected
+
+    def test_hours_rounded_up_to_a_day(self):
+        assert _format_timedelta(datetime.timedelta(days=2, seconds=-10)) == "2d"
+        assert _format_timedelta(datetime.timedelta(weeks=1, seconds=-10)) == "1w"
+
     def test_negative(self):
         assert _format_timedelta(datetime.timedelta(hours=-2)) == "-2.0h"
         assert _format_timedelta(datetime.timedelta(seconds=-30)) == "-30.0s"

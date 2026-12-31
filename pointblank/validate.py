@@ -35259,7 +35259,8 @@ def _format_timedelta(td: datetime.timedelta) -> str:
     Returns
     -------
     str
-        A human-readable string like "24 hours", "2 days 5 hours", etc.
+        A human-readable string like `"5.0h"`, `"2d 5.0h"`, or `"2w"` (weeks are only used for a
+        whole number of them, so 10 days is `"10d"`).
     """
     total_seconds = td.total_seconds()
 
@@ -35275,17 +35276,17 @@ def _format_timedelta(td: datetime.timedelta) -> str:
     elif total_seconds < 86400:
         val = round(total_seconds / 3600, 1)
         return f"{val}h"
-    elif total_seconds < 604800:
-        # For days, show "xd yh" format for better readability
-        days = int(total_seconds // 86400)
-        remaining_hours = round((total_seconds % 86400) / 3600, 1)
-        if remaining_hours == 0:
+    else:
+        # For days, show "xd yh" format for better readability (the hours are rounded before they're
+        # split into days, so that the rest of a day can't become `24.0h`)
+        days, remaining_hours = divmod(round(total_seconds / 3600, 1), 24)
+        days, remaining_hours = int(days), round(remaining_hours, 1)
+        if remaining_hours != 0:
+            return f"{days}d {remaining_hours}h"
+        elif days % 7 != 0:
             return f"{days}d"
         else:
-            return f"{days}d {remaining_hours}h"
-    else:
-        val = round(total_seconds / 604800)
-        return f"{val}w"
+            return f"{days // 7}w"
 
 
 def _text_check_columns(columns: Any) -> list[str]:
