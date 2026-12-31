@@ -4,7 +4,7 @@ A declarative boundary contract for pipeline data.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L406-L1512)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L407-L1514)
 
 ```python
 Contract(
@@ -159,8 +159,9 @@ These validation methods can be used in a contract's steps:
   [col\_vals\_increasing](Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing), [col\_vals\_decreasing](Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing),
   [col\_vals\_null](Validate.col_vals_null.md#pointblank.Validate.col_vals_null), [col\_vals\_not\_null](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null),
   [col\_vals\_blank](Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank), [col\_vals\_not\_blank](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank),
-  [col\_vals\_regex](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), [col\_vals\_within\_spec](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec),
-  [col\_vals\_expr](Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr), and [col\_vals\_sql](Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)
+  [col\_vals\_regex](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), [col\_vals\_str\_len](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len),
+  [col\_vals\_within\_spec](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec), [col\_vals\_expr](Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr), and
+  [col\_vals\_sql](Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)
 * column-level checks: [col\_exists](Validate.col_exists.md#pointblank.Validate.col_exists) and
    [col\_pct\_null](Validate.col_pct_null.md#pointblank.Validate.col_pct_null)
 * table-level checks: [col\_schema\_match](Validate.col_schema_match.md#pointblank.Validate.col_schema_match),

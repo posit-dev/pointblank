@@ -4,7 +4,7 @@ Read a contract from a YAML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1241-L1405)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1243-L1407)
 
 ```python
 Contract.from_yaml(

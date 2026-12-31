@@ -4,7 +4,7 @@ Get a detailed report for a single validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32849-L33386)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32854-L33391)
 
 ```python
 Validate.get_step_report(
@@ -157,9 +157,9 @@ Pacific).
 
 A map of a geometry column needs shapely, and one of a `pb.geo.point()` is drawn without it
 (but with no country boundaries). The geometries of an in-memory table are all drawn (up to
-5,000 other rows, sampled if there are more). For a DuckDB or PostGIS table, the map's
-bounds are computed in the database, which sends only the rows in the map; other lazy
-tables send their first 10,000 rows.
+5,000 other rows, sampled if there are more). For the spatial column of a DuckDB, PostGIS,
+or BigQuery table, the map's bounds are computed in the database, which sends only the
+rows in the map; other lazy tables send their first 10,000 rows.
 
 ## Examples
 

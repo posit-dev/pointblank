@@ -189,7 +189,8 @@ A field of a struct column is given by its path (`columns="address.country"`,
 for at least one element) in `columns=`. A point made from longitude and
 latitude columns is `pb.geo.point(lon="lon", lat="lat")`, and the measures
 of a geometry column are `pb.geo.area()`, `length()`, `n_points()`, `x()`,
-and `y()` (`geodesic=True` gives areas and lengths in metres).
+`y()`, `inscribed_radius()`, and `clearance()` (`geodesic=True` gives
+areas and lengths in metres).
 
 ### Thresholds and actions
 
@@ -608,6 +609,14 @@ sphere, and the checks across rows read the geographies as WKB and check
 them with shapely. The BigQuery checks are tested by compiling their SQL
 only, and haven't been run against BigQuery itself.
 
+For a PySpark WKB (`binary`) or WKT (`string`) column, the geo checks
+run on the executors in pandas UDFs, so the executors need shapely
+(2.1.1 or later) and pointblank installed. The checks across rows pair
+the nearby geometries by a grid join in Spark, but
+`col_vals_geo_coverage()`, which needs all the polygons at once,
+collects its distinct polygons to the driver. A Spark Connect session
+collects the distinct geometries.
+
 ## Connecting to databases
 
 Use `pb.connect_to_table()` with a connection string. Append
@@ -907,17 +916,18 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 ```
 
 `columns` is a geometry column (GeoPandas, WKB, WKT with
-`format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or PostGIS geometry)
-or a `pb.geo.point()`. `region` is a bbox `(xmin, ymin, xmax, ymax)`,
-an ISO country code (`"CA"` or `"CAN"`) or a list of them, `"land"`
-(every country), WKT, GeoJSON, a `.geojson` path, a shapely geometry,
-or a table of polygons (a geometry passes when it's in any of them).
-`region=pb.col("country")` is a region in each row: the country of
-each row's code, or, with `ref_table=` (a table of polygons) and
-`ref_column=` (its column of keys), the polygons of each row's key; a
-code or key with no region fails its row, and the note pairs the
-country given with the country found. `dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
-(without it, the note flags geometries whose Z values are all 0). The
+`format="wkt"`, GeoArrow, GeoParquet, a DuckDB or PostGIS geometry, or
+a BigQuery `GEOGRAPHY`) or a `pb.geo.point()`. `region` is a bbox
+`(xmin, ymin, xmax, ymax)`, an ISO country code (`"CA"` or `"CAN"`) or
+a list of them, `"land"` (every country), WKT, GeoJSON, a `.geojson`
+path, a shapely geometry, or a table of polygons (a geometry passes
+when it's in any of them). `region=pb.col("country")` is a region in
+each row: the country of each row's code, or, with `ref_table=` (a
+table of polygons) and `ref_column=` (its column of keys), the
+polygons of each row's key; a code or key with no region fails its
+row, and the note pairs the country given with the country found.
+`dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"` (without it, the note
+flags geometries whose Z values are all 0). The
 measures `pb.geo.area()`, `length()`, `n_points()`, `x()`, `y()`,
 `inscribed_radius()` (slivers: half the width of a thin polygon), and
 `clearance()` (spikes and near-duplicate vertices) go in `columns=` of
@@ -986,20 +996,38 @@ away from a vertex of its own: a crossing or a T-junction with no
 vertex there, or a stretch shared with another line (copies share all
 of theirs). With `at="ends"`, lines may meet only at their ends, as in
 a routing graph. Other parts of a multiline count as other lines, and
-non-lines count as missing. `pb_reason_` has where the line first
-meets another (or the length of the stretch it shares); fix it with
-shapely's `node()` or `ST_Node()` (DuckDB 1.5 and PostGIS). DuckDB
-and PostGIS tables are checked in the database.
-`col_vals_geo_not_isolated()` fails the rows whose point has fewer
+non-lines count as missing. A line that crosses or runs back over
+itself where it has no vertex fails too (it's valid, so
+`col_vals_geo_valid()` passes it), but a ring, which meets itself at
+its ends, doesn't. `pb_reason_` has where the line first meets
+another (or the length of the stretch it shares), or, if it meets no
+other line, where it crosses itself; fix it with shapely's `node()`
+or `ST_Node()` (DuckDB 1.5 and PostGIS). DuckDB and PostGIS tables
+are checked in the database.
+`col_vals_geo_not_isolated()` fails the rows whose geometry has fewer
 than `min_rows` (default 1) other rows within `max_distance` (in the
 CRS's units, above 0), such as a customer geocoded to a town of the
-same name in another country. Rows at the same location count as each
-other's neighbours. Only points are checked: other geometries count as
-missing. `pb_reason_` has the number of rows near the point (e.g.,
+same name in another country, or a parcel in the wrong CRS. Rows at
+the same location count as each other's neighbours. Lines and
+polygons are near when their closest parts are (a shared edge is a
+distance of 0), and invalid polygons are made valid first.
+`pb_reason_` has the number of rows near the geometry (e.g.,
 `isolated: 1 row within 0.5, needs 3`), and the note lists up to 5
-failing locations with their countries. It's a grid join in the
-table's own backend, so it works on every backend and on millions of
-rows.
+failing locations with their countries. Points are compared by a grid
+join in the table's own backend, so they work on every backend and on
+millions of rows; other geometries are paired by a spatial index
+(DuckDB and PostGIS tables in the database).
+The step report of each of these steps (but `col_geo_crs_match()`)
+has a map of the failing rows, a static SVG under the header (leave
+it out with `header="{title}{details}"`); a far-off row is a marker
+at the map's edge, with its distance.
+DuckDB and PostGIS tables are checked in the database, and so is a
+BigQuery `GEOGRAPHY` (always valid, with geodesic edges), but for the
+checks across rows, which read it as WKB and use shapely (the
+BigQuery SQL is tested by compiling it, not against BigQuery). A
+PySpark WKB or WKT column is checked on the executors, which need
+shapely and pointblank installed; `col_vals_geo_coverage()` collects
+its distinct polygons to the driver.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
@@ -1334,7 +1362,7 @@ skills/write-validation/
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`; `match_vertices=False` for only overlaps and gaps) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
 | Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
-| No points far from all the others | `col_vals_geo_not_isolated` (`max_distance=`, `min_rows=`) |
+| No rows far from all the others   | `col_vals_geo_not_isolated` (`max_distance=`, `min_rows=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -1568,9 +1596,12 @@ bbox (`pip install "pointblank[geo]"`). The step report's
 `pb_reason_` column says why each row failed (e.g., a
 self-intersection and where it is), and the note of an in-region step
 counts the failing points that would pass with latitude and longitude
-swapped, or with the sign of a coordinate changed. DuckDB and
-PostGIS tables are checked in the database; other backends collect
-the distinct values. In a `Schema`, a geometry
+swapped, or with the sign of a coordinate changed. The step report
+has a map of the failing rows under its header. DuckDB and PostGIS
+tables are checked in the database, and so is a BigQuery `GEOGRAPHY`
+(but for the checks across rows, which read it as WKB). PySpark
+DataFrames are checked on the executors (which need shapely); other
+backends collect the distinct values. In a `Schema`, a geometry
 column's type is `"geometry"` (any CRS) or `"geometry[EPSG:4326]"`.
 
 ### Reusable bundles of steps
@@ -2801,7 +2832,7 @@ forms:
 | `gap_width`, `match_vertices` | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width, unless `match_vertices` is `false`), e.g. `0`, and whether neighbours must share the vertices of their edges (`true`, the default) or only not overlap or border a gap (`false`) (`col_vals_geo_coverage`) |
 | `tolerance`      | The distance from a line within which an end that doesn't touch it dangles, in the units of the CRS, e.g. `1` (`col_vals_geo_not_dangling`) |
 | `at`             | Where lines may meet each other: `vertices` (the default) or `ends` (`col_vals_geo_noded`) |
-| `max_distance`, `min_rows` | The distance within which other rows' points count as near, in the units of the CRS, e.g. `0.5`, and the fewest other rows that must be that near (`1`, the default) (`col_vals_geo_not_isolated`) |
+| `max_distance`, `min_rows` | The distance within which other rows' geometries count as near, in the units of the CRS, e.g. `0.5`, and the fewest other rows that must be that near (`1`, the default) (`col_vals_geo_not_isolated`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

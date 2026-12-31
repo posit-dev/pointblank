@@ -4,7 +4,7 @@ Import a contract or schema written in another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L300)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L302)
 
 ```python
 import_contract(
@@ -104,17 +104,19 @@ a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_val
   [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)/[col\_vals\_lt()](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt) (in draft 4, where
   they're `true` or `false`, they make `minimum`/`maximum` exclusive), `enum` to
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set), `pattern` to
-  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), and `const` to [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq).
-  The `format` values `email`, `uri`, `ipv4`, and `ipv6` map to
-  [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec); other formats (such as `date`) produce a
-  warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
-  that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
-  `$schema` is recorded as the source version.
+  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), `minLength`/`maxLength` to
+  [col\_vals\_str\_len()](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len), and `const` to
+  [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq). The `format` values `email`, `uri`, `ipv4`, and `ipv6`
+  map to [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec); other formats (such as `date`) produce
+  a warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read
+  as that schema with nulls allowed. The `title` and `description` keywords are kept as metadata
+  and `$schema` is recorded as the source version.
 * **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`), a
   Data Resource (with a `schema`, or the path of its file relative to the document), or a Data
   Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
-  `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
-  `primaryKey` becomes [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column plus
+  `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `enum`, and
+  `pattern` are mapped, and a `primaryKey` becomes
+  [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column plus
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them. Each of the `uniqueKeys` becomes a
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step, and the `categories` of a field and the `email`
   and `uri` formats of a string field are mapped as well. Foreign keys produce a warning.
@@ -154,7 +156,7 @@ their extensions.
 ## Coverage And Warnings
 
 Not every rule in an external format can be expressed as a Pointblank validation step. When an
-adapter finds a rule it can't translate (such as `minLength` in a JSON Schema), it adds a
+adapter finds a rule it can't translate (such as `multipleOf` in a JSON Schema), it adds a
 message to `warnings` and leaves the rule out. The `coverage` value is the share of the rules
 that were translated, so `1.0` means nothing was dropped. Parts of a document that aren't rules
 for the data (such as a description or examples) are skipped without a warning. A rule that

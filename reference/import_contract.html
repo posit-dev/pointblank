@@ -174,7 +174,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L300" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L302" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -285,17 +285,19 @@ allows <code>null</code>), <code>minimum</code>/<code>maximum</code> to
 <a href="Validate.col_vals_gt.html#pointblank.Validate.col_vals_gt" class="gdls-link gdls-code">col_vals_gt()</a>/<a href="Validate.col_vals_lt.html#pointblank.Validate.col_vals_lt" class="gdls-link gdls-code">col_vals_lt()</a> (in draft 4, where
 they’re <code>true</code> or <code>false</code>, they make <code>minimum</code>/<code>maximum</code> exclusive), <code>enum</code> to
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a>, <code>pattern</code> to
-<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a>, and <code>const</code> to <a href="Validate.col_vals_eq.html#pointblank.Validate.col_vals_eq" class="gdls-link gdls-code">col_vals_eq()</a>.
-The <code>format</code> values <code>email</code>, <code>uri</code>, <code>ipv4</code>, and <code>ipv6</code> map to
-<a href="Validate.col_vals_within_spec.html#pointblank.Validate.col_vals_within_spec" class="gdls-link gdls-code">col_vals_within_spec()</a>; other formats (such as <code>date</code>) produce a
-warning. A property given as <code>anyOf</code> (or <code>oneOf</code>) of a schema and <code>{&quot;type&quot;: &quot;null&quot;}</code> is read as
-that schema with nulls allowed. The <code>title</code> and <code>description</code> keywords are kept as metadata and
-<code>$schema</code> is recorded as the source version.</li>
+<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a>, <code>minLength</code>/<code>maxLength</code> to
+<a href="Validate.col_vals_str_len.html#pointblank.Validate.col_vals_str_len" class="gdls-link gdls-code">col_vals_str_len()</a>, and <code>const</code> to
+<a href="Validate.col_vals_eq.html#pointblank.Validate.col_vals_eq" class="gdls-link gdls-code">col_vals_eq()</a>. The <code>format</code> values <code>email</code>, <code>uri</code>, <code>ipv4</code>, and <code>ipv6</code>
+map to <a href="Validate.col_vals_within_spec.html#pointblank.Validate.col_vals_within_spec" class="gdls-link gdls-code">col_vals_within_spec()</a>; other formats (such as <code>date</code>) produce
+a warning. A property given as <code>anyOf</code> (or <code>oneOf</code>) of a schema and <code>{&quot;type&quot;: &quot;null&quot;}</code> is read
+as that schema with nulls allowed. The <code>title</code> and <code>description</code> keywords are kept as metadata
+and <code>$schema</code> is recorded as the source version.</li>
 <li><strong>Frictionless Table Schema</strong> (<code>&quot;frictionless&quot;</code>): a standalone Table Schema (with <code>fields</code>), a
 Data Resource (with a <code>schema</code>, or the path of its file relative to the document), or a Data
 Package (with <code>resources</code>). The field constraints <code>required</code>, <code>unique</code>, <code>minimum</code>,
-<code>maximum</code>, <code>exclusiveMinimum</code>, <code>exclusiveMaximum</code>, <code>enum</code>, and <code>pattern</code> are mapped, and a
-<code>primaryKey</code> becomes <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> on each key column plus
+<code>maximum</code>, <code>exclusiveMinimum</code>, <code>exclusiveMaximum</code>, <code>minLength</code>, <code>maxLength</code>, <code>enum</code>, and
+<code>pattern</code> are mapped, and a <code>primaryKey</code> becomes
+<a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> on each key column plus
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> over all of them. Each of the <code>uniqueKeys</code> becomes a
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> step, and the <code>categories</code> of a field and the <code>email</code>
 and <code>uri</code> formats of a string field are mapped as well. Foreign keys produce a warning.</li>
@@ -336,7 +338,7 @@ their extensions.</p>
 <section id="coverage-and-warnings" class="section level2 doc-coverage-and-warnings">
 <h2 class="doc-coverage-and-warnings anchored" data-anchor-id="coverage-and-warnings">Coverage And Warnings</h2>
 <p>Not every rule in an external format can be expressed as a Pointblank validation step. When an
-adapter finds a rule it can’t translate (such as <code>minLength</code> in a JSON Schema), it adds a
+adapter finds a rule it can’t translate (such as <code>multipleOf</code> in a JSON Schema), it adds a
 message to <code>warnings</code> and leaves the rule out. The <code>coverage</code> value is the share of the rules
 that were translated, so <code>1.0</code> means nothing was dropped. Parts of a document that aren’t rules
 for the data (such as a description or examples) are skipped without a warning. A rule that

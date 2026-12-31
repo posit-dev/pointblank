@@ -729,8 +729,8 @@ another?
     brief: "Roads meet at junctions"   # OPTIONAL: Step description
 ```
 
-[col\_vals\_geo\_noded](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded): do any lines cross or touch another away from their
-vertices?
+[col\_vals\_geo\_noded](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded): do any lines cross or touch another (or themselves)
+away from their vertices?
 
 ```yaml
 - col_vals_geo_noded:
@@ -741,15 +741,16 @@ vertices?
     brief: "Streets meet at nodes"     # OPTIONAL: Step description
 ```
 
-[col\_vals\_geo\_not\_isolated](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated): is any point far from all the others?
+[col\_vals\_geo\_not\_isolated](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated): is any geometry (or point) far from all the
+others?
 
 ```yaml
 - col_vals_geo_not_isolated:
-    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Point geometry column(s), or a point
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
     max_distance: 0.5                  # REQUIRED: Distance within which rows are near, in CRS units
     min_rows: 1                        # OPTIONAL: Fewest other rows that must be near (default: 1)
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
-    na_pass: false                     # OPTIONAL: Pass NULL (and empty) points
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Customers aren't alone"    # OPTIONAL: Step description
 ```
 

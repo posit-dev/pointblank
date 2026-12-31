@@ -3135,8 +3135,9 @@ These validation methods can be used in a contract's steps:
 `~~pointblank.Validate.col_vals_increasing`, `~~pointblank.Validate.col_vals_decreasing`,
 `~~pointblank.Validate.col_vals_null`, `~~pointblank.Validate.col_vals_not_null`,
 `~~pointblank.Validate.col_vals_blank`, `~~pointblank.Validate.col_vals_not_blank`,
-`~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_within_spec`,
-`~~pointblank.Validate.col_vals_expr`, and `~~pointblank.Validate.col_vals_sql`
+`~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_str_len`,
+`~~pointblank.Validate.col_vals_within_spec`, `~~pointblank.Validate.col_vals_expr`, and
+`~~pointblank.Validate.col_vals_sql`
 -  column-level checks: `~~pointblank.Validate.col_exists` and
   `~~pointblank.Validate.col_pct_null`
 -  table-level checks: `~~pointblank.Validate.col_schema_match`,
@@ -3450,7 +3451,7 @@ the plan runs when you call [`interrogate()`](`pointblank.Validate.interrogate`)
 Use this method instead of [`validate()`](`pointblank.Contract.validate`) when you want to
 do something with the plan before it runs. Most often that's adding checks that are local
 to one use of the data, or ones a contract can't express, such as
-[`col_vals_str_len()`](`pointblank.Validate.col_vals_str_len`) or
+[`col_vals_in_table()`](`pointblank.Validate.col_vals_in_table`) or
 [`specially()`](`pointblank.Validate.specially`). You can also attach
 [`Actions`](`pointblank.Actions`) and final actions this way, or combine the contract with
 a reusable [`Steps`](`pointblank.Steps`) library via
@@ -7525,17 +7526,19 @@ allows `null`), `minimum`/`maximum` to
 `~~pointblank.Validate.col_vals_gt()`/`~~pointblank.Validate.col_vals_lt()` (in draft 4, where
 they're `true` or `false`, they make `minimum`/`maximum` exclusive), `enum` to
 `~~pointblank.Validate.col_vals_in_set()`, `pattern` to
-`~~pointblank.Validate.col_vals_regex()`, and `const` to `~~pointblank.Validate.col_vals_eq()`.
-The `format` values `email`, `uri`, `ipv4`, and `ipv6` map to
-`~~pointblank.Validate.col_vals_within_spec()`; other formats (such as `date`) produce a
-warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
-that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
-`$schema` is recorded as the source version.
+`~~pointblank.Validate.col_vals_regex()`, `minLength`/`maxLength` to
+`~~pointblank.Validate.col_vals_str_len()`, and `const` to
+`~~pointblank.Validate.col_vals_eq()`. The `format` values `email`, `uri`, `ipv4`, and `ipv6`
+map to `~~pointblank.Validate.col_vals_within_spec()`; other formats (such as `date`) produce
+a warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read
+as that schema with nulls allowed. The `title` and `description` keywords are kept as metadata
+and `$schema` is recorded as the source version.
 - **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`), a
 Data Resource (with a `schema`, or the path of its file relative to the document), or a Data
 Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
-`maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
-`primaryKey` becomes `~~pointblank.Validate.col_vals_not_null()` on each key column plus
+`maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `enum`, and
+`pattern` are mapped, and a `primaryKey` becomes
+`~~pointblank.Validate.col_vals_not_null()` on each key column plus
 `~~pointblank.Validate.rows_distinct()` over all of them. Each of the `uniqueKeys` becomes a
 `~~pointblank.Validate.rows_distinct()` step, and the `categories` of a field and the `email`
 and `uri` formats of a string field are mapped as well. Foreign keys produce a warning.
@@ -7575,7 +7578,7 @@ their extensions.
 ## Coverage And Warnings {.doc-coverage-and-warnings}
 
 Not every rule in an external format can be expressed as a Pointblank validation step. When an
-adapter finds a rule it can't translate (such as `minLength` in a JSON Schema), it adds a
+adapter finds a rule it can't translate (such as `multipleOf` in a JSON Schema), it adds a
 message to `warnings` and leaves the rule out. The `coverage` value is the share of the rules
 that were translated, so `1.0` means nothing was dropped. Parts of a document that aren't rules
 for the data (such as a description or examples) are skipped without a warning. A rule that
@@ -7819,6 +7822,7 @@ become `exclusiveMinimum`/`exclusiveMaximum`, and `~~pointblank.Validate.col_val
 sets both bounds (as exclusive ones where `inclusive=` says so).
 `~~pointblank.Validate.col_vals_in_set()` becomes `enum`,
 `~~pointblank.Validate.col_vals_regex()` becomes `pattern`,
+`~~pointblank.Validate.col_vals_str_len()` becomes `minLength`/`maxLength`,
 `~~pointblank.Validate.col_vals_eq()` becomes `const`, and
 `~~pointblank.Validate.col_vals_within_spec()` becomes a `format` for the `email`, `url`,
 `ipv4`, and `ipv6` specs.
@@ -7827,7 +7831,8 @@ sets both bounds (as exclusive ones where `inclusive=` says so).
 `~~pointblank.Validate.rows_distinct()` on one column becomes `unique`, the comparison steps
 and `~~pointblank.Validate.col_vals_between()` become `minimum`/`maximum` and
 `exclusiveMinimum`/`exclusiveMaximum`, `~~pointblank.Validate.col_vals_in_set()` becomes
-`enum`, and `~~pointblank.Validate.col_vals_regex()` becomes `pattern`.
+`enum`, `~~pointblank.Validate.col_vals_regex()` becomes `pattern`, and
+`~~pointblank.Validate.col_vals_str_len()` becomes `minLength`/`maxLength`.
 - **dbt** (`"dbt"`): a `version: 2` document with one model named after the contract.
 `~~pointblank.Validate.col_vals_not_null()`, `~~pointblank.Validate.rows_distinct()`, and
 `~~pointblank.Validate.col_vals_in_set()` become the generic tests `not_null`, `unique`, and
@@ -7843,9 +7848,11 @@ version of the contract or `Validate` object (or `"1.0.0"`), and its `status` is
 `~~pointblank.Validate.col_vals_not_null()` sets `required`,
 `~~pointblank.Validate.rows_distinct()` on one column sets `unique`,
 `~~pointblank.Validate.col_vals_in_set()` becomes a `validValues` quality rule,
-`~~pointblank.Validate.col_vals_regex()` becomes the `pattern` option, and the comparison steps
-and `~~pointblank.Validate.col_vals_between()` become the `minimum`/`maximum` options (with
-`exclusiveMinimum`/`exclusiveMaximum` set for a bound that isn't inclusive).
+`~~pointblank.Validate.col_vals_regex()` becomes the `pattern` option,
+`~~pointblank.Validate.col_vals_str_len()` becomes the `minLength`/`maxLength` options, and the
+comparison steps and `~~pointblank.Validate.col_vals_between()` become the
+`minimum`/`maximum` options (with `exclusiveMinimum`/`exclusiveMaximum` set for a bound that
+isn't inclusive).
 
 Any other step, along with thresholds, actions, and owner information, isn't exported. Neither
 is a step that doesn't check the table's values as they are: one with `pre=`, `segments=`, or
@@ -8185,7 +8192,7 @@ the adapter class would also implement
 
 :   Export a contract using a registered adapter.
 
-ContractImport(source_format: str, source_path: str | None = None, source_version: str | None = None, columns: list[tuple[str, str | None]] = list(), constraints: list[MappedConstraint] = list(), metadata: dict[str, Any] = dict(), warnings: list[str] = list(), coverage: float = 1.0)
+ContractImport(source_format: str, source_path: str | None = None, source_version: str | None = None, columns: list[tuple[str, str | list[str] | None]] = list(), constraints: list[MappedConstraint] = list(), metadata: dict[str, Any] = dict(), warnings: list[str] = list(), coverage: float = 1.0)
 
 The result of importing a contract or schema from another format.
 
@@ -8237,11 +8244,12 @@ constructor with the parameters below.
 :   The version of the source format, when the document states one (e.g., the `$schema` URL
     of a JSON Schema). Otherwise `None` or an empty string.
 
-`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[tuple](`tuple`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link} | None\]\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [list()]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[tuple](`tuple`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None\]\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [list()]{.doc-parameter-default}`</code>`{=html}
 
 :   The columns found in the source, as a list of `(name, dtype)` tuples. The `dtype` is a
-    Pointblank type name such as `"Int64"` or `"String"`, or `None` when the source doesn't give
-    a type that maps to one.
+    Pointblank type name such as `"Int64"` or `"String"`, a list of type names when the source
+    allows any of several types, or `None` when the source doesn't give a type that maps to
+    one.
 
 `<code>`{=html}[constraints]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[MappedConstraint](`pointblank.adapters._base.MappedConstraint`){.gd-type-link}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [list()]{.doc-parameter-default}`</code>`{=html}
 
@@ -33033,9 +33041,9 @@ Pacific).
 
 A map of a geometry column needs shapely, and one of a `pb.geo.point()` is drawn without it
 (but with no country boundaries). The geometries of an in-memory table are all drawn (up to
-5,000 other rows, sampled if there are more). For a DuckDB or PostGIS table, the map's
-bounds are computed in the database, which sends only the rows in the map; other lazy
-tables send their first 10,000 rows.
+5,000 other rows, sampled if there are more). For the spatial column of a DuckDB, PostGIS,
+or BigQuery table, the map's bounds are computed in the database, which sends only the
+rows in the map; other lazy tables send their first 10,000 rows.
 
 ## Examples {.doc-examples}
 
@@ -69551,6 +69559,47 @@ The same two zones fail. The geodesic areas are also the true ones: the Lambert 
 shapes rather than areas, and makes the zones up to 6% larger than they are. A geodesic
 length is measured in the same way, with `pb.geo.length("geometry", geodesic=True)`.
 
+## Maps in Step Reports
+
+The step reports above have a map of the failing rows under their header. Here's the report of the
+depots' check against Canada:
+
+```{python}
+(
+    pb.Validate(data=depots, tbl_name="depots")
+    .col_vals_geo_in_region(columns=point, region="CA")
+    .interrogate()
+    .get_step_report(i=1)
+)
+```
+
+The failing rows are in red, with the row numbers of those shown in the table, and the other rows
+are in grey, over the country boundaries. Burlington (row 8) is on the map, just across the border
+in Vermont. The map covers the bulk of the table, so that a row far from the others doesn't shrink
+them to a dot: such a row is a marker at the map's edge that points towards it, with its distance
+from the map. London (row 13), in western China, is 10,045 km off its east edge, and Kingston and
+Sherbrooke (rows 18 and 36), in Antarctica, share a marker to the south. Where a reason names a
+location, such as the point where the Kingston zone's outline crosses itself, the location is a
+small cross.
+
+Each of the steps that checks rows has a map, all but
+[`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) (the measures of `pb.geo` are
+checked by comparison steps, which have none). Geometries in a projected CRS have a scale bar in
+the units of the CRS rather than the country boundaries, and longitudes are shifted to \[0, 360)
+when that's narrower, as for tracks across the Pacific. The map is a static SVG image, so it's kept
+when the report is saved as HTML. Use `header="{title}{details}"` to leave it out:
+
+```python
+validation.get_step_report(i=1, header="{title}{details}")
+```
+
+A map of a geometry column needs shapely, and one of a [`geo.point()`](`pointblank.geo.point`) is
+drawn without it (but with no country boundaries). The geometries of a table in memory are all
+drawn, with up to 5,000 other rows (sampled if there are more). For the spatial column of a
+DuckDB, PostGIS, or BigQuery table, the map's bounds are computed in the database, which sends only
+the rows in the map; other database tables (and a `geo.point()` in any database) and PySpark
+DataFrames send their first 10,000 rows.
+
 ## Checking the CRS
 
 A geometry column's CRS says what its coordinates mean: longitude and latitude in WGS 84
@@ -70896,8 +70945,6 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-- isolated geometries other than points, such as a polygon far from all the others;
-- lines that cross themselves, which are valid (shapely's `is_simple()` finds them);
 - points that must be at sea, such as ships' positions (the land's coasts have a margin, so a ship
   in a harbour is on land);
 - the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
@@ -79828,8 +79875,8 @@ another?
     brief: "Roads meet at junctions"   # OPTIONAL: Step description
 ```
 
-`~~pointblank.Validate.col_vals_geo_noded`: do any lines cross or touch another away from their
-vertices?
+`~~pointblank.Validate.col_vals_geo_noded`: do any lines cross or touch another (or themselves)
+away from their vertices?
 
 ```yaml
 - col_vals_geo_noded:
@@ -79840,15 +79887,16 @@ vertices?
     brief: "Streets meet at nodes"     # OPTIONAL: Step description
 ```
 
-`~~pointblank.Validate.col_vals_geo_not_isolated`: is any point far from all the others?
+`~~pointblank.Validate.col_vals_geo_not_isolated`: is any geometry (or point) far from all the
+others?
 
 ```yaml
 - col_vals_geo_not_isolated:
-    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Point geometry column(s), or a point
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
     max_distance: 0.5                  # REQUIRED: Distance within which rows are near, in CRS units
     min_rows: 1                        # OPTIONAL: Fewest other rows that must be near (default: 1)
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
-    na_pass: false                     # OPTIONAL: Pass NULL (and empty) points
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Customers aren't alone"    # OPTIONAL: Step description
 ```
 
@@ -83895,12 +83943,13 @@ of the table) or for the whole array, with the schema of its rows as the `items`
 | `exclusiveMinimum: true` / `exclusiveMaximum: true` (draft 4) | Makes `minimum` / `maximum` exclusive |
 | `enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
+| `minLength` / `maxLength` (of a string) | `~~pointblank.Validate.col_vals_str_len()` |
 | `format: "email"` | `col_vals_within_spec(spec="email")` |
 | `format: "uri"` | `col_vals_within_spec(spec="url")` |
 | `format: "ipv4"` / `"ipv6"` | `col_vals_within_spec(spec="ipv4"/"ipv6")` |
 | `const` | `~~pointblank.Validate.col_vals_eq()` |
 | `required` (array of field names) | `~~pointblank.Validate.col_vals_not_null()` |
-| Other keywords (`minLength`, `format: "date"`, `allOf`, ...) | ⚠ Warning |
+| Other keywords (`multipleOf`, `format: "date"`, `allOf`, ...) | ⚠ Warning |
 
 A `required` property whose type allows `null` (such as `"type": ["string", "null"]`) doesn't get a
 not-null step, and a property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is
@@ -83961,12 +84010,13 @@ with explicit support for column types, constraints, and primary/foreign keys.
 | `constraints.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `constraints.enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `constraints.pattern` | `~~pointblank.Validate.col_vals_regex()`, with the pattern anchored to the whole value |
+| `constraints.minLength` / `maxLength` (of a string) | `~~pointblank.Validate.col_vals_str_len()` |
 | `categories` | `~~pointblank.Validate.col_vals_in_set()` |
 | `format: "email"` / `"uri"` (in a `string` field) | `col_vals_within_spec(spec="email"/"url")` |
 | `primaryKey` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
 | `uniqueKeys` | `~~pointblank.Validate.rows_distinct()` over the columns of each key |
 | `foreignKeys` | ⚠ Warning (cross-table not yet supported) |
-| Other constraints and formats (`minLength`, `format: "uuid"`, ...) | ⚠ Warning |
+| Other constraints and formats (`jsonSchema`, `format: "uuid"`, ...) | ⚠ Warning |
 
 **Importing a standalone Table Schema:**
 
@@ -84164,10 +84214,11 @@ list of tables and each table has a list of `columns`.
 | `logicalTypeOptions.minimum` / `maximum` | `~~pointblank.Validate.col_vals_ge()` / `~~pointblank.Validate.col_vals_le()` |
 | `logicalTypeOptions.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `logicalTypeOptions.pattern` | `~~pointblank.Validate.col_vals_regex()` |
+| `logicalTypeOptions.minLength` / `maxLength` | `~~pointblank.Validate.col_vals_str_len()` |
 | Library quality rule `validValues` | `~~pointblank.Validate.col_vals_in_set()` |
 | Library quality rule `nullValues` (allowing none) | `~~pointblank.Validate.col_vals_not_null()` |
 | Library quality rule `duplicateCount` (allowing none) | `~~pointblank.Validate.rows_distinct()` |
-| Other options and quality rules (`maxLength`, SQL rules, ...) | ⚠ Warning |
+| Other options and quality rules (`multipleOf`, SQL rules, ...) | ⚠ Warning |
 
 **Constraint mapping (v2):**
 
@@ -84180,7 +84231,7 @@ list of tables and each table has a list of `columns`.
 | `enum` / `values` | `~~pointblank.Validate.col_vals_in_set()` |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
 | `minimum` / `maximum` | `~~pointblank.Validate.col_vals_ge()` / `~~pointblank.Validate.col_vals_le()` |
-| `minLength` / `maxLength` | ⚠ Warning (no direct equivalent) |
+| `minLength` / `maxLength` | `~~pointblank.Validate.col_vals_str_len()` |
 | Custom checks / SodaCL | ⚠ Warning (no automatic mapping) |
 
 **Importing an ODCS v3 contract:**
@@ -84409,8 +84460,8 @@ creates a `version: 2` document with models and column-level `data_tests` (and a
 `dbt_utils.unique_combination_of_columns` test on the model for a
 `~~pointblank.Validate.rows_distinct()` step over several columns). ODCS export creates a v3.0.2
 document with the table as a `schema` object whose `properties` hold the column types, `required`
-and `unique` flags, `logicalTypeOptions` for bounds and patterns, and `validValues` quality rules
-for sets. All formats can be fed directly into tools that consume those standards.
+and `unique` flags, `logicalTypeOptions` for bounds, patterns, and lengths, and `validValues`
+quality rules for sets. All formats can be fed directly into tools that consume those standards.
 
 Only the steps that each format can express are exported, and the others are left out. A step with
 `pre=`, `segments=`, or `missing=`, or one that isn't active, doesn't check the values of the table
@@ -89516,10 +89567,11 @@ Geospatial check
   that the polygons form a valid **coverage**, `~~pointblank.Validate.col_vals_geo_not_dangling()`
   that the lines of a network have no **dangle**, `~~pointblank.Validate.col_vals_geo_noded()`
   that they're **noded** (or, with `at="ends"`, meet only at their ends), and
-  `~~pointblank.Validate.col_vals_geo_not_isolated()` that a point isn't an **isolated point**.
-  Measures such as `geo.area()` are checked with the comparison methods. See also **antimeridian**,
-  **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**.
-  [Learn more](../advanced-validation/geospatial-data.qmd).
+  `~~pointblank.Validate.col_vals_geo_not_isolated()` that a geometry isn't an **isolated point**
+  (or an isolated line or polygon). Measures such as `geo.area()` are checked with the comparison
+  methods. The **step report** of a check of rows has a map of the failing rows. See also
+  **antimeridian**, **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and
+  **WKT and WKB**. [Learn more](../advanced-validation/geospatial-data.qmd).
 
 Global settings
 : Default settings that apply to every validation in your Python session, changed with
@@ -89574,7 +89626,8 @@ Isolated point
   valid point in a valid country, so no check of the row alone finds it.
   `~~pointblank.Validate.col_vals_geo_not_isolated()` fails each row with fewer than `min_rows=`
   other rows within `max_distance=` of its point (rows at the same location count as each other's
-  neighbours). See also **stacked location**. [Learn
+  neighbours). A line or a polygon can be isolated too, such as a parcel in the wrong **CRS**:
+  two geometries are near when their closest parts are. See also **stacked location**. [Learn
   more](../advanced-validation/geospatial-data.qmd#isolated-points).
 
 JSON report
@@ -89652,7 +89705,8 @@ Node (noded)
   cross, or a road can end on another that has no vertex there.
   `~~pointblank.Validate.col_vals_geo_noded()` fails the rows whose line meets another away from
   its own vertices, or, with `at="ends"` (for a routing graph, whose edges join only at their
-  ends), away from its ends. See also **dangle** and **geospatial check**. [Learn
+  ends), away from its ends. A line that crosses or runs back over itself where it has no vertex
+  fails too, though it's a valid geometry. See also **dangle** and **geospatial check**. [Learn
   more](../advanced-validation/geospatial-data.qmd#unnoded-crossings).
 
 Null flavor
@@ -90000,8 +90054,9 @@ Step bundle
 
 Step report
 : A detailed view of a single **validation step**, showing what it checked and, where it makes
-  sense, the rows that failed. You get one with `Validate.get_step_report()`. See also **validation
-  report**. [Learn more](../post-interrogation/step-reports.qmd).
+  sense, the rows that failed. You get one with `Validate.get_step_report()`. The step report of a
+  **geospatial check** has a map of the failing rows too. See also **validation report**. [Learn
+  more](../post-interrogation/step-reports.qmd).
 
 Structured missingness
 : See **coded missing value**.

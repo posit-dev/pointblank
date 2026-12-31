@@ -419,10 +419,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     that the polygons form a valid **coverage**, [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
     that the lines of a network have no **dangle**, [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)
     that they're **noded** (or, with `at="ends"`, meet only at their ends), and
-     [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) that a point isn't an **isolated point**.
-    Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods. See also **antimeridian**,
-     **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**.
-    [Learn more](../advanced-validation/geospatial-data.md).
+     [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) that a geometry isn't an **isolated point**
+    (or an isolated line or polygon). Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison
+    methods. The **step report** of a check of rows has a map of the failing rows. See also
+     **antimeridian**, **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and
+     **WKT and WKB**. [Learn more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with
      `pb.config()`. They control what the **validation report** includes (for example, the header,
@@ -469,7 +470,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     valid point in a valid country, so no check of the row alone finds it.
      [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) fails each row with fewer than `min_rows=`
     other rows within `max_distance=` of its point (rows at the same location count as each other's
-    neighbours). See also **stacked location**. [Learn
+    neighbours). A line or a polygon can be isolated too, such as a parcel in the wrong **CRS**:
+    two geometries are near when their closest parts are. See also **stacked location**. [Learn
     more](../advanced-validation/geospatial-data.md#isolated-points).
 * JSON report
   - The validation results as JSON text, which other programs can read. You get it with
@@ -535,7 +537,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     cross, or a road can end on another that has no vertex there.
      [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded) fails the rows whose line meets another away from
     its own vertices, or, with `at="ends"` (for a routing graph, whose edges join only at their
-    ends), away from its ends. See also **dangle** and **geospatial check**. [Learn
+    ends), away from its ends. A line that crosses or runs back over itself where it has no vertex
+    fails too, though it's a valid geometry. See also **dangle** and **geospatial check**. [Learn
     more](../advanced-validation/geospatial-data.md#unnoded-crossings).
 * Null flavor
   - A standard code from the HL7 and **CDISC** standards that says why a value is missing. For
@@ -835,8 +838,9 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     See also **composable steps**. [Learn more](../advanced-validation/rag-checks.md).
 * Step report
   - A detailed view of a single **validation step**, showing what it checked and, where it makes
-    sense, the rows that failed. You get one with [Validate.get\_step\_report()](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report). See also **validation
-    report**. [Learn more](../post-interrogation/step-reports.md).
+    sense, the rows that failed. You get one with [Validate.get\_step\_report()](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report). The step report of a
+     **geospatial check** has a map of the failing rows too. See also **validation report**. [Learn
+    more](../post-interrogation/step-reports.md).
 * Structured missingness
   - See **coded missing value**.
 * Sundering

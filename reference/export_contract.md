@@ -4,7 +4,7 @@ Export a Pointblank validation or contract to another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L303-L494)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L305-L500)
 
 ```python
 export_contract(
@@ -86,6 +86,7 @@ its `tbl_name=`. Each built-in adapter translates these checks:
   sets both bounds (as exclusive ones where `inclusive=` says so).
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`,
   [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`,
+  [col\_vals\_str\_len()](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len) becomes `minLength`/`maxLength`,
   [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq) becomes `const`, and
   [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec) becomes a `format` for the `email`, `url`,
   `ipv4`, and `ipv6` specs.
@@ -94,7 +95,8 @@ its `tbl_name=`. Each built-in adapter translates these checks:
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) on one column becomes `unique`, the comparison steps
   and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between) become `minimum`/`maximum` and
   `exclusiveMinimum`/`exclusiveMaximum`, [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes
-  `enum`, and [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`.
+  `enum`, [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`, and
+  [col\_vals\_str\_len()](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len) becomes `minLength`/`maxLength`.
 * **dbt** (`"dbt"`): a `version: 2` document with one model named after the contract.
   [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null), [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct), and
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) become the generic tests `not_null`, `unique`, and
@@ -110,9 +112,11 @@ its `tbl_name=`. Each built-in adapter translates these checks:
   [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) sets `required`,
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) on one column sets `unique`,
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes a `validValues` quality rule,
-  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes the `pattern` option, and the comparison steps
-  and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between) become the `minimum`/`maximum` options (with
-  `exclusiveMinimum`/`exclusiveMaximum` set for a bound that isn't inclusive).
+  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes the `pattern` option,
+  [col\_vals\_str\_len()](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len) becomes the `minLength`/`maxLength` options, and the
+  comparison steps and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between) become the
+  `minimum`/`maximum` options (with `exclusiveMinimum`/`exclusiveMaximum` set for a bound that
+  isn't inclusive).
 
 Any other step, along with thresholds, actions, and owner information, isn't exported. Neither
 is a step that doesn't check the table's values as they are: one with `pre=`, `segments=`, or

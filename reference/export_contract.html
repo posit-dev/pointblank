@@ -164,7 +164,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L303-L494" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L305-L500" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">export_contract</span>(</span>
@@ -259,6 +259,7 @@ become <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, and <a href=
 sets both bounds (as exclusive ones where <code>inclusive=</code> says so).
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes <code>enum</code>,
 <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>,
+<a href="Validate.col_vals_str_len.html#pointblank.Validate.col_vals_str_len" class="gdls-link gdls-code">col_vals_str_len()</a> becomes <code>minLength</code>/<code>maxLength</code>,
 <a href="Validate.col_vals_eq.html#pointblank.Validate.col_vals_eq" class="gdls-link gdls-code">col_vals_eq()</a> becomes <code>const</code>, and
 <a href="Validate.col_vals_within_spec.html#pointblank.Validate.col_vals_within_spec" class="gdls-link gdls-code">col_vals_within_spec()</a> becomes a <code>format</code> for the <code>email</code>, <code>url</code>,
 <code>ipv4</code>, and <code>ipv6</code> specs.</li>
@@ -267,7 +268,8 @@ sets both bounds (as exclusive ones where <code>inclusive=</code> says so).
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> on one column becomes <code>unique</code>, the comparison steps
 and <a href="Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a> become <code>minimum</code>/<code>maximum</code> and
 <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes
-<code>enum</code>, and <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>.</li>
+<code>enum</code>, <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>, and
+<a href="Validate.col_vals_str_len.html#pointblank.Validate.col_vals_str_len" class="gdls-link gdls-code">col_vals_str_len()</a> becomes <code>minLength</code>/<code>maxLength</code>.</li>
 <li><strong>dbt</strong> (<code>&quot;dbt&quot;</code>): a <code>version: 2</code> document with one model named after the contract.
 <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a>, <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a>, and
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> become the generic tests <code>not_null</code>, <code>unique</code>, and
@@ -283,9 +285,11 @@ version of the contract or <a href="Validate.html#pointblank.Validate" class="gd
 <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> sets <code>required</code>,
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> on one column sets <code>unique</code>,
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes a <code>validValues</code> quality rule,
-<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes the <code>pattern</code> option, and the comparison steps
-and <a href="Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a> become the <code>minimum</code>/<code>maximum</code> options (with
-<code>exclusiveMinimum</code>/<code>exclusiveMaximum</code> set for a bound that isn’t inclusive).</li>
+<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes the <code>pattern</code> option,
+<a href="Validate.col_vals_str_len.html#pointblank.Validate.col_vals_str_len" class="gdls-link gdls-code">col_vals_str_len()</a> becomes the <code>minLength</code>/<code>maxLength</code> options, and the
+comparison steps and <a href="Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a> become the
+<code>minimum</code>/<code>maximum</code> options (with <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code> set for a bound that
+isn’t inclusive).</li>
 </ul>
 <p>Any other step, along with thresholds, actions, and owner information, isn’t exported. Neither
 is a step that doesn’t check the table’s values as they are: one with <code>pre=</code>, <code>segments=</code>, or

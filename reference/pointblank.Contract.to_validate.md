@@ -4,7 +4,7 @@ Compile the contract into a validation plan for a table, without running it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L786-L903)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L788-L905)
 
 ```python
 Contract.to_validate(data)
@@ -19,7 +19,7 @@ the plan runs when you call [`interrogate()`](Validate.interrogate.md#pointblank
 Use this method instead of [`validate()`](pointblank.Contract.validate.md) when you want to
 do something with the plan before it runs. Most often that's adding checks that are local
 to one use of the data, or ones a contract can't express, such as
-[`col_vals_str_len()`](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len) or
+[`col_vals_in_table()`](Validate.col_vals_in_table.md#pointblank.Validate.col_vals_in_table) or
 [`specially()`](Validate.specially.md#pointblank.Validate.specially). You can also attach
 [`Actions`](Actions.md#pointblank.Actions) and final actions this way, or combine the contract with
 a reusable [`Steps`](Steps.md#pointblank.Steps) library via

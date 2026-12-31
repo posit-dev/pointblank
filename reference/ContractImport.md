@@ -4,7 +4,7 @@ The result of importing a contract or schema from another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L752)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L753)
 
 ```python
 ContractImport(
@@ -59,10 +59,11 @@ constructor with the parameters below.
 * `source_version: str | None = None`
   - The version of the source format, when the document states one (e.g., the `$schema` URL
     of a JSON Schema). Otherwise `None` or an empty string.
-* `columns: list[tuple[str, str | None]] = list()`
+* `columns: list[tuple[str, str | list[str] | None]] = list()`
   - The columns found in the source, as a list of `(name, dtype)` tuples. The `dtype` is a
-    Pointblank type name such as `"Int64"` or `"String"`, or `None` when the source doesn't give
-    a type that maps to one.
+    Pointblank type name such as `"Int64"` or `"String"`, a list of type names when the source
+    allows any of several types, or `None` when the source doesn't give a type that maps to
+    one.
 * `constraints: list[MappedConstraint] = list()`
   - The translated rules, as a list of [MappedConstraint](adapters.MappedConstraint.md#pointblank.adapters.MappedConstraint) objects, in the order in which they
     become validation steps.
@@ -220,7 +221,7 @@ Build a validation plan for a table from the imported rules.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L275-L395)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L276-L396)
 
 ```python
 to_validate(
@@ -337,7 +338,7 @@ Turn the imported rules into a reusable contract.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L397-L504)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L398-L505)
 
 ```python
 to_contract(
@@ -441,7 +442,7 @@ Write the imported rules as Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L506-L610)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L507-L611)
 
 ```python
 to_python()
@@ -525,7 +526,7 @@ Write the imported validation steps as a YAML configuration.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L612-L675)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L613-L676)
 
 ```python
 to_yaml()
@@ -613,7 +614,7 @@ Describe what was imported and what was left out.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L677-L744)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L678-L745)
 
 ```python
 summary()

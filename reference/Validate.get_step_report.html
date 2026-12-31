@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32849-L33386" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L32854-L33391" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">get_step_report</span>(</span>
@@ -326,9 +326,9 @@ distance. Longitudes are shifted to [0, 360) when that’s narrower (as for trac
 Pacific).</p>
 <p>A map of a geometry column needs shapely, and one of a <code>pb.geo.point()</code> is drawn without it
 (but with no country boundaries). The geometries of an in-memory table are all drawn (up to
-5,000 other rows, sampled if there are more). For a DuckDB or PostGIS table, the map’s
-bounds are computed in the database, which sends only the rows in the map; other lazy
-tables send their first 10,000 rows.</p>
+5,000 other rows, sampled if there are more). For the spatial column of a DuckDB, PostGIS,
+or BigQuery table, the map’s bounds are computed in the database, which sends only the
+rows in the map; other lazy tables send their first 10,000 rows.</p>
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>

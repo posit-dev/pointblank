@@ -1088,10 +1088,11 @@ two polygons share an area (an <strong>overlap</strong>), <a href="../../referen
 that the polygons form a valid <strong>coverage</strong>, <a href="../../reference/Validate.col_vals_geo_not_dangling.html#pointblank.Validate.col_vals_geo_not_dangling" class="gdls-link gdls-code">col_vals_geo_not_dangling()</a>
 that the lines of a network have no <strong>dangle</strong>, <a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link gdls-code">col_vals_geo_noded()</a>
 that they’re <strong>noded</strong> (or, with <code>at=&quot;ends&quot;</code>, meet only at their ends), and
- <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> that a point isn’t an <strong>isolated point</strong>.
-Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods. See also <strong>antimeridian</strong>,
- <strong>area of use</strong>, <strong>closing</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and WKB</strong>.
-<a href="../advanced-validation/geospatial-data.html">Learn more</a>.
+ <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> that a geometry isn’t an <strong>isolated point</strong>
+(or an isolated line or polygon). Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison
+methods. The <strong>step report</strong> of a check of rows has a map of the failing rows. See also
+ <strong>antimeridian</strong>, <strong>area of use</strong>, <strong>closing</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and
+ <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn more</a>.
 </dd>
 <dt>Global settings</dt>
 <dd>
@@ -1154,7 +1155,8 @@ another, such as a customer geocoded to a town of the same name in another count
 valid point in a valid country, so no check of the row alone finds it.
  <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> fails each row with fewer than <code>min_rows=</code>
 other rows within <code>max_distance=</code> of its point (rows at the same location count as each other’s
-neighbours). See also <strong>stacked location</strong>. <a href="../advanced-validation/geospatial-data.html#isolated-points">Learn
+neighbours). A line or a polygon can be isolated too, such as a parcel in the wrong <strong>CRS</strong>:
+two geometries are near when their closest parts are. See also <strong>stacked location</strong>. <a href="../advanced-validation/geospatial-data.html#isolated-points">Learn
 more</a>.
 </dd>
 <dt>JSON report</dt>
@@ -1244,7 +1246,8 @@ network can turn there. Two roads digitized one at a time can cross with no vert
 cross, or a road can end on another that has no vertex there.
  <a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link gdls-code">col_vals_geo_noded()</a> fails the rows whose line meets another away from
 its own vertices, or, with <code>at=&quot;ends&quot;</code> (for a routing graph, whose edges join only at their
-ends), away from its ends. See also <strong>dangle</strong> and <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#unnoded-crossings">Learn
+ends), away from its ends. A line that crosses or runs back over itself where it has no vertex
+fails too, though it’s a valid geometry. See also <strong>dangle</strong> and <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#unnoded-crossings">Learn
 more</a>.
 </dd>
 <dt>Null flavor</dt>
@@ -1638,8 +1641,9 @@ See also <strong>composable steps</strong>. <a href="../advanced-validation/rag-
 <dt>Step report</dt>
 <dd>
 A detailed view of a single <strong>validation step</strong>, showing what it checked and, where it makes
-sense, the rows that failed. You get one with <a href="../../reference/Validate.get_step_report.html#pointblank.Validate.get_step_report" class="gdls-link gdls-code">Validate.get_step_report()</a>. See also <strong>validation
-report</strong>. <a href="../post-interrogation/step-reports.html">Learn more</a>.
+sense, the rows that failed. You get one with <a href="../../reference/Validate.get_step_report.html#pointblank.Validate.get_step_report" class="gdls-link gdls-code">Validate.get_step_report()</a>. The step report of a
+ <strong>geospatial check</strong> has a map of the failing rows too. See also <strong>validation report</strong>. <a href="../post-interrogation/step-reports.html">Learn
+more</a>.
 </dd>
 <dt>Structured missingness</dt>
 <dd>
