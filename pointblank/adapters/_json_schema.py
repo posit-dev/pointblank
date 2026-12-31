@@ -8,6 +8,8 @@ from pointblank.adapters._base import ContractAdapter, ContractImport, MappedCon
 from pointblank.adapters._common import (
     _dtype_kind,
     _exportable_kwargs,
+    _length_constraints,
+    _set_lengths,
     _step_columns,
     _tighten_bound,
     _validate_step_kwargs,
@@ -392,9 +394,16 @@ class JSONSchemaAdapter(ContractAdapter):
                     )
                 )
 
-            # Any other keyword that constrains values (such as `minLength` or `multipleOf`)
+            # minLength, maxLength -> col_vals_str_len (they're only for strings)
+            lengths = {}
+            if prop_type is None or dtype == "String":
+                lengths = _length_constraints(prop_name, prop_schema)
+                total_constraints += len(lengths)
+                constraints.extend(lengths.values())
+
+            # Any other keyword that constrains values (such as `multipleOf`)
             for keyword in prop_schema:
-                if keyword not in _JSON_SCHEMA_READ_KEYWORDS:
+                if keyword not in _JSON_SCHEMA_READ_KEYWORDS and keyword not in lengths:
                     total_constraints += 1
                     warnings.append(
                         f"Column '{prop_name}': JSON Schema keyword '{keyword}' has no "
@@ -575,6 +584,8 @@ def _apply_step_to_properties(
                 _tighten_bound(properties[col], keyword, kwargs["right"])
         elif method == "col_vals_eq" and "value" in kwargs:
             properties[col]["const"] = kwargs["value"]
+        elif method == "col_vals_str_len":
+            _set_lengths(properties[col], kwargs)
 
 
 # The keyword for the bound of each comparison

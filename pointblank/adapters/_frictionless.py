@@ -10,6 +10,8 @@ from pointblank.adapters._common import (
     _deduplicated,
     _dtype_kind,
     _exportable_kwargs,
+    _length_constraints,
+    _set_lengths,
     _step_columns,
     _tighten_bound,
     _validate_step_kwargs,
@@ -354,9 +356,16 @@ class FrictionlessAdapter(ContractAdapter):
                         f"Pointblank equivalent — skipped."
                     )
 
-            # Any other constraint (such as `minLength`)
+            # minLength, maxLength (which can also be for the number of items of a list)
+            lengths = {}
+            if field_type in ("string", "any"):
+                lengths = _length_constraints(field_name, field_constraints)
+                total_constraints += len(lengths)
+                constraints.extend(lengths.values())
+
+            # Any other constraint (such as `jsonSchema`)
             for key in field_constraints:
-                if key not in _FRICTIONLESS_READ_CONSTRAINTS:
+                if key not in _FRICTIONLESS_READ_CONSTRAINTS and key not in lengths:
                     total_constraints += 1
                     warnings.append(
                         f"Column '{field_name}': Frictionless constraint '{key}' has no "
@@ -559,6 +568,8 @@ def _apply_step_to_fields(
             constraints["enum"] = kwargs["set"]
         elif method == "col_vals_regex" and "pattern" in kwargs:
             constraints["pattern"] = _match_whole_pattern(kwargs["pattern"], search=True)
+        elif method == "col_vals_str_len":
+            _set_lengths(constraints, kwargs)
 
 
 # The constraint for the bound of each comparison

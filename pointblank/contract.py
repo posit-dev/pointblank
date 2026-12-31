@@ -374,6 +374,7 @@ _VALID_VALIDATION_METHODS = frozenset(
         "col_vals_blank",
         "col_vals_not_blank",
         "col_vals_regex",
+        "col_vals_str_len",
         "col_vals_within_spec",
         "col_vals_expr",
         "col_vals_sql",
@@ -533,8 +534,9 @@ class Contract:
     `~~pointblank.Validate.col_vals_increasing`, `~~pointblank.Validate.col_vals_decreasing`,
     `~~pointblank.Validate.col_vals_null`, `~~pointblank.Validate.col_vals_not_null`,
     `~~pointblank.Validate.col_vals_blank`, `~~pointblank.Validate.col_vals_not_blank`,
-    `~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_within_spec`,
-    `~~pointblank.Validate.col_vals_expr`, and `~~pointblank.Validate.col_vals_sql`
+    `~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_str_len`,
+    `~~pointblank.Validate.col_vals_within_spec`, `~~pointblank.Validate.col_vals_expr`, and
+    `~~pointblank.Validate.col_vals_sql`
     -  column-level checks: `~~pointblank.Validate.col_exists` and
       `~~pointblank.Validate.col_pct_null`
     -  table-level checks: `~~pointblank.Validate.col_schema_match`,
@@ -795,7 +797,7 @@ class Contract:
         Use this method instead of [`validate()`](`pointblank.Contract.validate`) when you want to
         do something with the plan before it runs. Most often that's adding checks that are local
         to one use of the data, or ones a contract can't express, such as
-        [`col_vals_str_len()`](`pointblank.Validate.col_vals_str_len`) or
+        [`col_vals_in_table()`](`pointblank.Validate.col_vals_in_table`) or
         [`specially()`](`pointblank.Validate.specially`). You can also attach
         [`Actions`](`pointblank.Actions`) and final actions this way, or combine the contract with
         a reusable [`Steps`](`pointblank.Steps`) library via

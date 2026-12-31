@@ -68,6 +68,11 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _is_length(value: Any) -> bool:
+    """Whether a value is a length for `col_vals_str_len()`: a whole number of at least 0."""
+    return _is_number(value) and value >= 0 and value == int(value)
+
+
 def _is_plain_value(value: Any) -> bool:
     return isinstance(value, str) or isinstance(value, bool) or _is_number(value)
 
@@ -103,8 +108,10 @@ def _validate_step_kwargs(step_info: Any) -> dict[str, Any]:
     elif method in ("col_vals_in_set", "col_vals_not_in_set"):
         kwargs["set"] = values
     elif isinstance(values, dict):
-        # As for `col_vals_regex()` (`pattern=`, `inverse=`) and `col_vals_within_spec()`
-        kwargs.update({key: values[key] for key in ("pattern", "inverse", "spec") if key in values})
+        # As for `col_vals_regex()` (`pattern=`, `inverse=`), `col_vals_within_spec()`, and
+        # `col_vals_str_len()` (`min_val=`, `max_val=`)
+        keys = ("pattern", "inverse", "spec", "min_val", "max_val")
+        kwargs.update({key: values[key] for key in keys if key in values})
     elif values is not None:
         kwargs["value"] = values
 
@@ -154,7 +161,37 @@ def _exportable_kwargs(method: str, kwargs: dict[str, Any]) -> dict[str, Any] | 
     if isinstance(kwargs.get("spec"), str):
         exportable["spec"] = kwargs["spec"]
 
+    if method == "col_vals_str_len":
+        for key in ("min_val", "max_val"):
+            if _is_length(kwargs.get(key)):
+                exportable[key] = int(kwargs[key])
+
     return exportable
+
+
+# The keywords for the length of a string (the same in every format that has them), and the
+# arguments of `col_vals_str_len()` for them
+_LENGTH_KEYWORDS = {"minLength": "min_val", "maxLength": "max_val"}
+
+
+def _length_constraints(col_name: str, rules: dict[str, Any]) -> dict[str, MappedConstraint]:
+    """The checks for the `minLength` and `maxLength` among the rules of a column, by keyword."""
+    return {
+        keyword: MappedConstraint(
+            method="col_vals_str_len",
+            kwargs={"columns": col_name, argument: int(rules[keyword]), "na_pass": True},
+            source_description=f"{keyword}: {rules[keyword]}",
+        )
+        for keyword, argument in _LENGTH_KEYWORDS.items()
+        if _is_length(rules.get(keyword))
+    }
+
+
+def _set_lengths(rules: dict[str, Any], kwargs: dict[str, Any]) -> None:
+    """Write the bounds of a `col_vals_str_len()` step (the strictest ones, if there are more)."""
+    for (keyword, argument), strictest in zip(_LENGTH_KEYWORDS.items(), (max, min)):
+        if argument in kwargs:
+            rules[keyword] = strictest(rules.get(keyword, kwargs[argument]), kwargs[argument])
 
 
 def _with_nulls_allowed(values: list[Any]) -> list[Any]:

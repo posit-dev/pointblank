@@ -181,12 +181,13 @@ of the table) or for the whole array, with the schema of its rows as the `items`
 | `exclusiveMinimum: true` / `exclusiveMaximum: true` (draft 4) | Makes `minimum` / `maximum` exclusive |
 | `enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
+| `minLength` / `maxLength` (of a string) | `~~pointblank.Validate.col_vals_str_len()` |
 | `format: "email"` | `col_vals_within_spec(spec="email")` |
 | `format: "uri"` | `col_vals_within_spec(spec="url")` |
 | `format: "ipv4"` / `"ipv6"` | `col_vals_within_spec(spec="ipv4"/"ipv6")` |
 | `const` | `~~pointblank.Validate.col_vals_eq()` |
 | `required` (array of field names) | `~~pointblank.Validate.col_vals_not_null()` |
-| Other keywords (`minLength`, `format: "date"`, `allOf`, ...) | ⚠ Warning |
+| Other keywords (`multipleOf`, `format: "date"`, `allOf`, ...) | ⚠ Warning |
 
 A `required` property whose type allows `null` (such as `"type": ["string", "null"]`) doesn't get a
 not-null step, and a property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is
@@ -247,12 +248,13 @@ with explicit support for column types, constraints, and primary/foreign keys.
 | `constraints.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `constraints.enum` | `~~pointblank.Validate.col_vals_in_set()` |
 | `constraints.pattern` | `~~pointblank.Validate.col_vals_regex()`, with the pattern anchored to the whole value |
+| `constraints.minLength` / `maxLength` (of a string) | `~~pointblank.Validate.col_vals_str_len()` |
 | `categories` | `~~pointblank.Validate.col_vals_in_set()` |
 | `format: "email"` / `"uri"` (in a `string` field) | `col_vals_within_spec(spec="email"/"url")` |
 | `primaryKey` | `~~pointblank.Validate.col_vals_not_null()` on each key column + `~~pointblank.Validate.rows_distinct()` over all of them |
 | `uniqueKeys` | `~~pointblank.Validate.rows_distinct()` over the columns of each key |
 | `foreignKeys` | ⚠ Warning (cross-table not yet supported) |
-| Other constraints and formats (`minLength`, `format: "uuid"`, ...) | ⚠ Warning |
+| Other constraints and formats (`jsonSchema`, `format: "uuid"`, ...) | ⚠ Warning |
 
 **Importing a standalone Table Schema:**
 
@@ -450,10 +452,11 @@ list of tables and each table has a list of `columns`.
 | `logicalTypeOptions.minimum` / `maximum` | `~~pointblank.Validate.col_vals_ge()` / `~~pointblank.Validate.col_vals_le()` |
 | `logicalTypeOptions.exclusiveMinimum` / `exclusiveMaximum` | `~~pointblank.Validate.col_vals_gt()` / `~~pointblank.Validate.col_vals_lt()` |
 | `logicalTypeOptions.pattern` | `~~pointblank.Validate.col_vals_regex()` |
+| `logicalTypeOptions.minLength` / `maxLength` | `~~pointblank.Validate.col_vals_str_len()` |
 | Library quality rule `validValues` | `~~pointblank.Validate.col_vals_in_set()` |
 | Library quality rule `nullValues` (allowing none) | `~~pointblank.Validate.col_vals_not_null()` |
 | Library quality rule `duplicateCount` (allowing none) | `~~pointblank.Validate.rows_distinct()` |
-| Other options and quality rules (`maxLength`, SQL rules, ...) | ⚠ Warning |
+| Other options and quality rules (`multipleOf`, SQL rules, ...) | ⚠ Warning |
 
 **Constraint mapping (v2):**
 
@@ -466,7 +469,7 @@ list of tables and each table has a list of `columns`.
 | `enum` / `values` | `~~pointblank.Validate.col_vals_in_set()` |
 | `pattern` | `~~pointblank.Validate.col_vals_regex()` |
 | `minimum` / `maximum` | `~~pointblank.Validate.col_vals_ge()` / `~~pointblank.Validate.col_vals_le()` |
-| `minLength` / `maxLength` | ⚠ Warning (no direct equivalent) |
+| `minLength` / `maxLength` | `~~pointblank.Validate.col_vals_str_len()` |
 | Custom checks / SodaCL | ⚠ Warning (no automatic mapping) |
 
 **Importing an ODCS v3 contract:**
@@ -695,8 +698,8 @@ creates a `version: 2` document with models and column-level `data_tests` (and a
 `dbt_utils.unique_combination_of_columns` test on the model for a
 `~~pointblank.Validate.rows_distinct()` step over several columns). ODCS export creates a v3.0.2
 document with the table as a `schema` object whose `properties` hold the column types, `required`
-and `unique` flags, `logicalTypeOptions` for bounds and patterns, and `validValues` quality rules
-for sets. All formats can be fed directly into tools that consume those standards.
+and `unique` flags, `logicalTypeOptions` for bounds, patterns, and lengths, and `validValues`
+quality rules for sets. All formats can be fed directly into tools that consume those standards.
 
 Only the steps that each format can express are exported, and the others are left out. A step with
 `pre=`, `segments=`, or `missing=`, or one that isn't active, doesn't check the values of the table
