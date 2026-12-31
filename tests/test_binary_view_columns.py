@@ -41,3 +41,34 @@ def test_pandas_binary_view_matches_binary():
     view_result = pb.Validate(view).col_vals_eq("x", b"a").interrogate()
     plain_result = pb.Validate(plain).col_vals_eq("x", b"a").interrogate()
     assert view_result.n_passed(i=1, scalar=True) == plain_result.n_passed(i=1, scalar=True)
+
+
+@pytest.mark.parametrize("kind", ["binary_view", "fixed", "dictionary"])
+def test_schema_match_sees_the_binary_types_as_they_are(kind):
+    # (the other steps read these columns as `binary`, but the schema step checks the table's
+    # own column types, so a schema taken from the table still matches it)
+    tbl = _arrow_table(kind)
+
+    validation = (
+        pb.Validate(tbl).col_vals_regex("x", "a").col_schema_match(pb.Schema(tbl=tbl)).interrogate()
+    )
+    assert validation.validation_info[0].eval_error is None
+    assert validation.validation_info[1].eval_error is None
+    assert validation.validation_info[1].all_passed
+
+
+def test_view_cast_can_keep_the_binary_types():
+    from pointblank._utils import _arrow_string_views_as_strings
+
+    tbl = pa.table(
+        {
+            "s": pa.array(["a"], type=pa.string_view()),
+            "b": pa.array([b"ab"], type=pa.binary(2)),
+        }
+    )
+
+    assert _arrow_string_views_as_strings(tbl).schema.types == [pa.string(), pa.binary()]
+    assert _arrow_string_views_as_strings(tbl, binary=False).schema.types == [
+        pa.string(),
+        pa.binary(2),
+    ]
