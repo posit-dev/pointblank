@@ -36321,13 +36321,15 @@ def _create_text_rows_complete(
     return text
 
 
-def _create_text_count_not_equal(lang: str, count_text: str, values_text: str, type_: str) -> str:
-    """Create the text of a count step with `inverse=True` (`ROWS` or `COLUMNS`, as in reports)."""
+def _create_text_count_compare(
+    lang: str, count_text: str, comparison: str, values_text: str, type_: str
+) -> str:
+    """Create the text of a count step from a comparison (of `ROWS` or `COLUMNS`, as in reports)."""
     operators = COMPARISON_OPERATORS_AR if lang == "ar" else COMPARISON_OPERATORS
 
     return EXPECT_FAIL_TEXT[f"agg_compare_{type_}_text"][lang].format(
         agg_text=count_text,
-        operator=operators["col_vals_ne"],
+        operator=operators[comparison],
         values_text=values_text,
     )
 
@@ -36337,8 +36339,20 @@ def _create_text_row_count_match(lang: str, value: dict, for_failure: bool = Fal
 
     values_text = _prep_values_text(value["count"], lang=lang)
 
+    # The bounds of a baseline that wasn't resolved (there were too few earlier runs) aren't known
+    lower_tol, upper_tol = value.get("abs_tol_bounds") or (0, 0)
+    has_tolerance = lower_tol != 0 or upper_tol != 0
+
+    if has_tolerance:
+        tol_text = f"±{lower_tol}" if lower_tol == upper_tol else f"-{lower_tol}, +{upper_tol}"
+        values_text = f"{values_text} ({tol_text})"
+
     if value.get("inverse"):
-        return _create_text_count_not_equal(lang, "ROWS", values_text, type_)
+        return _create_text_count_compare(lang, "ROWS", "col_vals_ne", values_text, type_)
+
+    # The usual text says that the count is exact, which it isn't with a tolerance
+    if has_tolerance:
+        return _create_text_count_compare(lang, "ROWS", "col_vals_eq", values_text, type_)
 
     return EXPECT_FAIL_TEXT[f"row_count_match_n_{type_}_text"][lang].format(values_text=values_text)
 
@@ -36349,7 +36363,7 @@ def _create_text_col_count_match(lang: str, value: dict, for_failure: bool = Fal
     values_text = _prep_values_text(value["count"], lang=lang)
 
     if value.get("inverse"):
-        return _create_text_count_not_equal(lang, "COLUMNS", values_text, type_)
+        return _create_text_count_compare(lang, "COLUMNS", "col_vals_ne", values_text, type_)
 
     return EXPECT_FAIL_TEXT[f"col_count_match_n_{type_}_text"][lang].format(values_text=values_text)
 
