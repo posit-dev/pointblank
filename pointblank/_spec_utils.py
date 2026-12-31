@@ -15,7 +15,7 @@ def regex_email() -> str:
 def regex_url() -> str:
     """Regex pattern for URL validation."""
     # Simplified but comprehensive URL regex
-    return r"^(https?|ftp):\/\/[^\s/$.?#].[^\s]*$"
+    return r"^(https?|ftp):\/\/[^\s/$.?#][^\s]+$"
 
 
 def regex_phone() -> str:

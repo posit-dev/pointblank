@@ -149,6 +149,9 @@ URL_INVALID = [
     "http://",
     "foo.com",
     "http:// shouldfail.com",
+    "http://a b.com",
+    "http://a ",
+    "http://a\tb.com",
 ]
 
 IPV4_ADDRESS_VALID = [
