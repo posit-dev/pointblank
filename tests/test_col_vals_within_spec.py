@@ -1098,7 +1098,7 @@ def test_vin_validation_ibis_numeric_check_digit(backend, na_pass):
     assert set(failed["id"]) == expected_failed_ids
 
 
-# A valid value of each regex spec, which fails with a line break at its end
+# A valid value of each of these specs, which fails with a line break at its end
 LINE_BREAK_SPECS = {
     "ipv4": "1.2.3.4",
     "ipv6": "::1",
@@ -1107,6 +1107,8 @@ LINE_BREAK_SPECS = {
     "url": "https://a.co",
     "phone": "555 1234",
     "swift": "DEUTDEFF",
+    "vin": "1HGCM82633A004352",
+    "postal_code[US]": "12345",
 }
 
 

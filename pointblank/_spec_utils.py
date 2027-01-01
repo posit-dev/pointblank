@@ -869,7 +869,8 @@ def is_vin(x: str) -> bool:
     bool
         True if valid VIN, False otherwise.
     """
-    if not re.match(regex_vin(), x.upper()):
+    # (`fullmatch()` since `$` also matches before a final newline)
+    if not re.fullmatch(regex_vin(), x.upper()):
         return False
 
     x_lower = x.lower()
@@ -1088,8 +1089,9 @@ def check_postal_code(x: list[str], country: str) -> list[bool]:
         List of boolean values indicating validity.
     """
     pattern = regex_postal_code(country=country)
+    # (`fullmatch()` since `$` also matches before a final newline)
     return [
-        bool(re.match(pattern, str(val).upper()))
+        bool(re.fullmatch(pattern, str(val).upper()))
         if val is not None and (not isinstance(val, float) or val == val)
         else False
         for val in x
