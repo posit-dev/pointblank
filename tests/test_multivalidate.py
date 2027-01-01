@@ -228,6 +228,9 @@ def test_from_files_with_no_matches(tmp_path):
 
 
 def test_report_sections_and_summary_lines(three_runs):
+    for run in three_runs:
+        _set_time(run, 0)  # in 2026
+
     report = pb.MultiValidate(*three_runs, order="given").get_tabular_report()
     assert isinstance(report, MultiValidateReport)
 
@@ -324,6 +327,7 @@ def test_report_overview(three_runs):
 def test_report_of_runs_without_steps():
     # Runs without steps have no health score, in the overview and in their summary lines
     empty = pb.Validate(data=pl.DataFrame({"a": [1]}), tbl_name="empty").interrogate()
+    _set_time(empty, 0)  # in 2026
     html = pb.MultiValidate(empty).get_tabular_report().as_raw_html()
     overview, section = html.split("<details")
     assert "&mdash;" in overview
