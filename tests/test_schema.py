@@ -800,3 +800,40 @@ def test_col_schema_match_duckdb_relation(ibis_present):
         val_check = Validate(data=rel).col_vals_gt(columns="a", value=0).interrogate()
         assert val_check.n_passed(i=1, scalar=True) == 2
         assert val_check.n_failed(i=1, scalar=True) == 0
+
+
+@pytest.mark.parametrize("path_type", [str, pathlib.Path])
+@pytest.mark.parametrize("extension", ["csv", "parquet"])
+def test_schema_from_file_path(tmp_path, tbl_pl, extension, path_type):
+    file_path = tmp_path / f"tbl.{extension}"
+    getattr(tbl_pl, f"write_{extension}")(file_path)
+
+    schema = Schema(tbl=path_type(file_path))
+
+    assert schema.columns == Schema(tbl=tbl_pl).columns
+    assert schema.tbl_type == "polars"
+
+    validation = Validate(data=path_type(file_path)).col_schema_match(schema=schema).interrogate()
+    assert validation.all_passed()
+
+
+def test_schema_from_file_path_mismatch(tmp_path, tbl_pl):
+    file_path = tmp_path / "tbl.parquet"
+    tbl_pl.write_parquet(file_path)
+
+    validation = (
+        Validate(data=tbl_pl.rename({"z": "w"}))
+        .col_schema_match(schema=Schema(tbl=file_path))
+        .interrogate()
+    )
+    assert not validation.all_passed()
+
+
+def test_schema_from_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        Schema(tbl=tmp_path / "missing.parquet")
+
+
+def test_schema_from_unsupported_string():
+    with pytest.raises(ValueError, match="`tbl=` is the string 'table.jsonl'"):
+        Schema(tbl="table.jsonl")
