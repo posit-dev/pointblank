@@ -837,3 +837,21 @@ def test_schema_from_missing_file(tmp_path):
 def test_schema_from_unsupported_string():
     with pytest.raises(ValueError, match="`tbl=` is the string 'table.jsonl'"):
         Schema(tbl="table.jsonl")
+
+
+@pytest.mark.parametrize("infer_constraints", [True, False])
+def test_schema_from_table_with_a_file_path(tmp_path, tbl_pl, infer_constraints):
+    file_path = tmp_path / "tbl.parquet"
+    tbl_pl.write_parquet(file_path)
+
+    schema = Schema.from_table(file_path, infer_constraints=infer_constraints)
+    expected = Schema.from_table(tbl_pl, infer_constraints=infer_constraints)
+
+    assert [name for name, _ in schema.columns] == [name for name, _ in expected.columns]
+    if not infer_constraints:
+        assert schema.columns == expected.columns
+
+
+def test_schema_from_table_with_an_unsupported_string():
+    with pytest.raises(ValueError, match="`tbl=` is the string 'table.jsonl'"):
+        Schema.from_table("table.jsonl")
