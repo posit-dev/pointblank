@@ -133,38 +133,25 @@ def signatures(shingle_sets: list[set[int]], num_perm: int) -> list[tuple[int, .
     ]
 
 
+# How often a pair with a Jaccard similarity at the threshold may be missed
+_MAX_MISSED = 0.01
+
+
 @functools.lru_cache(maxsize=64)
 def lsh_params(threshold: float, num_perm: int) -> tuple[int, int]:
     """
-    Choose the number of bands and of rows per band for LSH, so that pairs with a Jaccard
-    similarity at the threshold are as likely to be missed as pairs below it are to be compared
-    (the false positives and false negatives are weighted equally, as in `datasketch`).
+    Choose the number of bands and of rows per band for LSH: the most rows with which a pair with a
+    Jaccard similarity at the threshold is missed at most 1% of the time (and a pair above it, less
+    often). Every candidate pair is confirmed with its exact similarity, so the pairs below the
+    threshold that fewer rows let through only take time, while a missed pair is never found.
+
+    With too few permutations for that, each band has one row, which misses the fewest pairs.
     """
-
-    def integrate(f: Any, low: float, high: float, steps: int = 100) -> float:
-        if high <= low:
-            return 0.0
-        width = (high - low) / steps
-        total = 0.5 * (f(low) + f(high))
-        total += sum(f(low + k * width) for k in range(1, steps))
-        return total * width
-
-    best = (1, num_perm)
-    best_error = float("inf")
-    for bands in range(1, num_perm + 1):
-        rows = num_perm // bands
-        if rows < 1:
-            break
-
-        def p_candidate(s: float, r: int = rows, b: int = bands) -> float:
-            return 1.0 - (1.0 - s**r) ** b
-
-        fp = integrate(p_candidate, 0.0, threshold)
-        fn = integrate(lambda s, f=p_candidate: 1.0 - f(s), threshold, 1.0)
-        error = fp + fn
-        if error < best_error - 1e-12:
-            best, best_error = (bands, rows), error
-    return best
+    for rows in range(num_perm, 1, -1):
+        bands = num_perm // rows
+        if (1.0 - threshold**rows) ** bands <= _MAX_MISSED:
+            return bands, rows
+    return num_perm, 1
 
 
 def jaccard(x: set[int], y: set[int]) -> float:
@@ -213,8 +200,8 @@ def near_duplicate_groups(
     groups texts whose sets of word n-grams have a Jaccard similarity of at least `threshold`:
     candidate pairs come from MinHash with LSH, and each candidate pair is confirmed with the
     exact Jaccard similarity of the n-grams, so no pair below the threshold is grouped (a pair
-    just above it can be missed, rarely). Groups are connected: if A is like B and B is like C,
-    then A, B, and C are one group.
+    just above it can be missed, about 1% of the time). Groups are connected: if A is like B and B
+    is like C, then A, B, and C are one group.
 
     Returns the group of each text (numbered from 0, in the order of their first text) and the
     number of candidate pairs that were compared.
