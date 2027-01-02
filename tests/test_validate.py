@@ -27049,6 +27049,46 @@ def test_data_freshness_daylight_saving_time() -> None:
     assert validation.n_passed(i=1, scalar=True) == 1
 
 
+@pytest.mark.parametrize(
+    "day, hours",
+    [
+        # In New York, noon to noon is 25 hours when daylight saving time ends, 23 when it starts
+        (datetime.date(2024, 11, 3), 25),
+        (datetime.date(2024, 3, 10), 23),
+    ],
+)
+@pytest.mark.parametrize("aware_data", [True, False])
+@pytest.mark.parametrize("aware_reference", [True, False])
+def test_data_freshness_daylight_saving_time_change(
+    aware_reference, aware_data, day, hours
+) -> None:
+    """The age counts the hour that daylight saving time adds or skips."""
+    new_york = ZoneInfo("America/New_York")
+    ref_time = datetime.datetime.combine(day, datetime.time(12))
+    data_time = ref_time - datetime.timedelta(days=1)
+
+    if aware_data:
+        data_time = data_time.replace(tzinfo=new_york)
+    if aware_reference:
+        ref_time = ref_time.replace(tzinfo=new_york)
+
+    validation = (
+        Validate(pl.DataFrame({"updated_at": [data_time]}))
+        .data_freshness(
+            column="updated_at",
+            max_age="24 hours",
+            reference_time=ref_time,
+            timezone="America/New_York",
+        )
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.val_info["age"] == datetime.timedelta(hours=hours)
+    assert step.val_info["reference_time"].hour == 12
+    assert step.all_passed is (hours <= 24)
+
+
 def test_data_freshness_very_small_max_age() -> None:
     """Test data_freshness() with very small max_age values."""
     ref_time = datetime.datetime(2024, 6, 15, 12, 0, 0)
