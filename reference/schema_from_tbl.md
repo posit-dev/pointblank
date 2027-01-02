@@ -4,7 +4,7 @@ Create a Schema from an existing table with inferred Field constraints.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1733-L1825)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1717-L1809)
 
 ```python
 schema_from_tbl(
