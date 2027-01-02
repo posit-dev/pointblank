@@ -35598,6 +35598,9 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type == "tbl_match":
+        return _create_text_tbl_match(lang=lang, for_failure=for_failure)
+
     if assertion_type == "rows_distinct":
         return _create_text_rows_distinct(
             lang=lang,
@@ -36309,6 +36312,12 @@ def _create_text_col_schema_match(lang: str, for_failure: bool) -> str:
     type_ = _expect_failure_type(for_failure=for_failure)
 
     return EXPECT_FAIL_TEXT[f"col_schema_match_{type_}_text"][lang]
+
+
+def _create_text_tbl_match(lang: str, for_failure: bool) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    return EXPECT_FAIL_TEXT[f"tbl_match_{type_}_text"][lang]
 
 
 def _create_text_rows_distinct(

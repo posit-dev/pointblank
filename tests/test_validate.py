@@ -27566,6 +27566,26 @@ def test_increasing_decreasing_autobrief_and_failure_text(direction):
     assert f"should be {direction}" in step().get_tabular_report().as_raw_html()
 
 
+def test_tbl_match_autobrief_and_failure_text():
+    tbl = pl.DataFrame({"a": [1, 2]})
+
+    def step(**kwargs):
+        validation = Validate(tbl, thresholds=1, **kwargs)
+        return validation.tbl_match(tbl.head(1), brief=True).interrogate()
+
+    info = step().validation_info[0]
+    assert info.autobrief == "Expect that the table matches the comparison table."
+    assert info.failure_text == ("Failure to validate that the table matches the comparison table.")
+
+    with pytest.raises(AssertionError, match="Step 1: Expect that the table matches"):
+        step().assert_passing()
+
+    for lang in REPORTING_LANGUAGES:
+        info = step(lang=lang).validation_info[0]
+        assert info.autobrief and info.failure_text
+        assert info.autobrief != info.failure_text
+
+
 def test_increasing_decreasing_autobrief_in_all_languages():
     tbl = pl.DataFrame({"a": [1, 3, 2]})
 
