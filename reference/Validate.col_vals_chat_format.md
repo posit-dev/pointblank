@@ -4,7 +4,7 @@ Validate whether column values are well-formed chat conversations.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18935-L19187)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18919-L19171)
 
 ```python
 Validate.col_vals_chat_format(
