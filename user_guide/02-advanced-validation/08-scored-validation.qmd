@@ -254,8 +254,11 @@ object), as does a function defined at the top level of a module, and `from_func
 to a lambda. Use `cache=False` to not keep the scores at all.
 
 When a scorer's model changes, give it a new version (`version=` in the adapters and in
-`from_function()`), so that the scores of the older model aren't used. To clear the scores kept in
-memory, use `pb.scorers.clear_cache()`; to clear a cache on disk, delete its directory.
+`from_function()`), so that the scores of the older model aren't used. A function without a version
+or a name of its own doesn't need one when you edit it (in a notebook, say): its rows are scored
+again when its code changes, or that of a function or constant of the same module that it uses. To
+clear the scores kept in memory, use `pb.scorers.clear_cache()`; to clear a cache on disk, delete its
+directory.
 
 ## Using the Scores
 
