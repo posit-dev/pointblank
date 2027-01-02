@@ -25950,6 +25950,30 @@ def test_conjointly_step_report_assertion() -> None:
 # =============================================================================
 
 
+def test_tbl_reconcile_autobrief_and_failure_text():
+    tbl = pl.DataFrame({"a": [1, 2]})
+
+    def step(**kwargs):
+        validation = Validate(tbl, thresholds=1, **kwargs)
+        return validation.tbl_reconcile(tbl.head(1), measures="a", brief=True).interrogate()
+
+    info = step().validation_info[0]
+    assert info.autobrief == (
+        "Expect that the aggregates of the table match those of the comparison table."
+    )
+    assert info.failure_text == (
+        "Failure to validate that the aggregates of the table match those of the comparison table."
+    )
+
+    with pytest.raises(AssertionError, match="Step 1: Expect that the aggregates of the table"):
+        step().assert_passing()
+
+    for lang in REPORTING_LANGUAGES:
+        info = step(lang=lang).validation_info[0]
+        assert info.autobrief and info.failure_text
+        assert info.autobrief != info.failure_text
+
+
 def test_data_freshness_recent_data() -> None:
     """Test that data_freshness() passes when data is within max_age."""
     df = pl.DataFrame(
