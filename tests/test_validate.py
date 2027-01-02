@@ -27545,6 +27545,19 @@ def test_within_spec_autobrief_and_failure_text():
         assert "`code`" in info.failure_text and "`postal_code[CA]`" in info.failure_text
 
 
+@pytest.mark.parametrize("inverse", [False, True])
+def test_regex_texts_show_the_pattern_in_every_language(inverse):
+    tbl = pl.DataFrame({"code": ["a1"]})
+    pattern = "^a1$" if inverse else "^z9$"
+
+    for lang in REPORTING_LANGUAGES:
+        validation = Validate(tbl, thresholds=1, lang=lang)
+        validation = validation.col_vals_regex("code", pattern, inverse=inverse).interrogate()
+        info = validation.validation_info[0]
+        assert "`code`" in info.autobrief and pattern in info.autobrief
+        assert "`code`" in info.failure_text and pattern in info.failure_text
+
+
 @pytest.mark.parametrize("direction", ["increasing", "decreasing"])
 def test_increasing_decreasing_autobrief_and_failure_text(direction):
     tbl = pl.DataFrame({"a": [1, 3, 2]})
