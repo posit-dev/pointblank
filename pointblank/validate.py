@@ -35517,6 +35517,9 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type == "col_vals_in_table":
+        return _create_text_in_table(lang=lang, columns=column, for_failure=for_failure)
+
     if assertion_type == "col_vals_null":
         return _create_text_null(
             lang=lang,
@@ -36171,6 +36174,16 @@ def _create_text_set(
         )
 
     return text
+
+
+def _create_text_in_table(lang: str, columns: str | list[str], for_failure: bool = False) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    return EXPECT_FAIL_TEXT[f"in_table_{type_}_text"][lang].format(
+        column_text=_prep_values_text(
+            values=[columns] if isinstance(columns, str) else columns, lang=lang, limit=3
+        )
+    )
 
 
 def _create_text_null(lang: str, column: str, not_: bool = False, for_failure: bool = False) -> str:

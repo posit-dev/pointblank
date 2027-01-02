@@ -27518,6 +27518,32 @@ def test_json_report_has_eval_error():
     assert [step["eval_error"] for step in report] == [True, False, False]
 
 
+def test_in_table_autobrief_and_failure_text():
+    tbl = pl.DataFrame({"a": [1, 2], "b": [3, 4]})
+
+    def step(columns, **kwargs):
+        validation = Validate(tbl, thresholds=1, **kwargs)
+        return validation.col_vals_in_table(
+            columns, ref_table=tbl.head(1), ref_column=columns
+        ).interrogate()
+
+    info = step("a").validation_info[0]
+    assert info.autobrief == "Expect that values in `a` should be in the reference table."
+    assert info.failure_text == (
+        "Exceedance of failed test units where values in `a` should have been in the "
+        "reference table."
+    )
+
+    with pytest.raises(AssertionError, match="Step 1: Expect that values in `a` should be in"):
+        step("a").assert_passing()
+
+    # A composite key shows all of its columns
+    for lang in REPORTING_LANGUAGES:
+        info = step(["a", "b"], lang=lang).validation_info[0]
+        for text in (info.autobrief, info.failure_text):
+            assert "`a`" in text and "`b`" in text
+
+
 def test_within_spec_autobrief_and_failure_text():
     tbl = pl.DataFrame({"code": ["K1A 0B1", "x"]})
 
