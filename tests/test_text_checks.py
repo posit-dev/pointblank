@@ -1,5 +1,6 @@
 import json
 import os
+import random
 
 import pandas as pd
 import polars as pl
@@ -201,6 +202,46 @@ def test_signatures_without_numpy_are_the_same(monkeypatch):
 def test_lsh_params(threshold, num_perm):
     bands, rows = _text.lsh_params(threshold, num_perm)
     assert bands >= 1 and rows >= 1 and bands * rows <= num_perm
+    # A pair at the threshold is rarely missed
+    assert (1 - threshold**rows) ** bands <= 0.01
+
+
+def test_lsh_params_with_few_permutations():
+    assert _text.lsh_params(0.1, 16) == (16, 1)
+
+
+@pytest.fixture(scope="module")
+def pairs_just_above_the_threshold():
+    # 200 pairs of texts of 60 words that differ in the last 6, so their 5-grams have a Jaccard
+    # similarity of 50 / 62 = 0.806
+    rng = random.Random(0)
+    vocabulary = [f"w{k}" for k in range(5000)]
+    texts = [rng.choices(vocabulary, k=60) for _ in range(200)]
+    changed = [t[:54] + rng.choices(vocabulary, k=6) for t in texts]
+    return [" ".join(t) for t in texts], [" ".join(t) for t in changed]
+
+
+def test_rows_near_distinct_finds_pairs_just_above_the_threshold(pairs_just_above_the_threshold):
+    texts, changed = pairs_just_above_the_threshold
+    tbl = pl.DataFrame({"text": texts + changed})
+
+    validation = pb.Validate(tbl).rows_near_distinct(columns="text", threshold=0.8).interrogate()
+
+    assert validation.n_failed(i=1, scalar=True) >= 0.95 * 400
+
+
+def test_rows_not_contaminated_finds_pairs_just_above_the_threshold(
+    pairs_just_above_the_threshold,
+):
+    texts, changed = pairs_just_above_the_threshold
+
+    validation = (
+        pb.Validate(pl.DataFrame({"text": changed}))
+        .rows_not_contaminated(columns="text", reference=texts, method="minhash", threshold=0.8)
+        .interrogate()
+    )
+
+    assert validation.n_failed(i=1, scalar=True) >= 0.95 * 200
 
 
 def test_near_duplicate_groups():
