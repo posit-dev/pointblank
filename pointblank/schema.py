@@ -49,8 +49,9 @@ class Schema:
         provided here, it will take precedence over any column arguments provided via `**kwargs`.
     tbl
         A DataFrame (Polars or Pandas), a PyArrow table, or an Ibis table object from which the
-        schema will be collected. Read the *Supported Input Table Types* section for details on
-        the supported table types.
+        schema will be collected. This can also be the path of a CSV or Parquet file, a GitHub URL
+        of one, or a database connection string. Read the *Supported Input Table Types* section for
+        details on the supported table types.
     **kwargs
         Individual column arguments that are in the form of `column=dtype` or
         `column=[dtype1, dtype2, ...]`. These will be ignored if the `columns=` parameter is not
@@ -78,6 +79,14 @@ class Schema:
     - Databricks table (`"databricks"`)*
     - BigQuery table (`"bigquery"`)*
     - Parquet table (`"parquet"`)*
+    - CSV files (string path or `pathlib.Path` object with `.csv` extension)
+    - Parquet files (string path, `pathlib.Path` object, glob pattern, directory with `.parquet`
+    extension, or partitioned dataset)
+    - GitHub URLs of CSV or Parquet files
+    - Database connection strings (e.g., `"duckdb:///path/to/file.ddb::table_name"`)
+
+    Files are read in the same way as in [`Validate`](`pointblank.Validate`), so a file's dtypes
+    are those of the DataFrame it's read into (Polars if available, otherwise Pandas).
 
     The table types marked with an asterisk need to be prepared as Ibis tables (with type of
     `ibis.expr.types.relations.Table`). Furthermore, using `Schema(tbl=)` with these types of tables
@@ -316,6 +325,13 @@ class Schema:
             raise ValueError(
                 "Only one of `columns`, `tbl`, or individual column arguments can be provided."
             )
+
+        if tbl is not None:
+            # Imported here since `pointblank.validate` imports this module
+            from pointblank.validate import _check_data_was_read, _process_data
+
+            tbl = _process_data(tbl)
+            _check_data_was_read(tbl, param="tbl")
 
         self.tbl = tbl
         if columns is not None or kwargs:
