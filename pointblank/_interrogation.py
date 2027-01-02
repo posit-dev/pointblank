@@ -5605,8 +5605,16 @@ def data_freshness(
                 # Remove timezone from reference for comparison
                 ref_time = ref_time.replace(tzinfo=None)
 
-        # Calculate the age
-        age = ref_time - max_datetime
+        # Calculate the age: subtracting datetimes that share a timezone (or have none) ignores its
+        # UTC offsets, which differ if daylight saving time starts or ends between the two, so the
+        # reference time is taken in UTC
+        start, end = max_datetime, ref_time
+        if timezone and not _is_datetime_aware(end):
+            tz = _get_tz_from_string(timezone)
+            start, end = start.replace(tzinfo=tz), end.replace(tzinfo=tz)
+        if _is_datetime_aware(end):
+            end = end.astimezone(datetime.timezone.utc)
+        age = end - start
         result["age"] = age
         result["reference_time"] = ref_time
 
