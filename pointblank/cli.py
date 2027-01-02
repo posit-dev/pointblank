@@ -2147,7 +2147,7 @@ def validate(
                     sys.exit(1)
 
             # Execute all validations
-            validation = validation.interrogate()
+            validation = validation.interrogate(extract_limit=_extract_limit(limit))
             all_passed = validation.all_passed()
 
             # Display completion message
@@ -3694,6 +3694,25 @@ def _extract_heading(check: str, column: str | None, value: Any) -> tuple[str, s
     return "[yellow]Extract of failing rows:[/yellow]", "failing row", ""
 
 
+# The most failing rows shown by `--show-extract`, whatever the `--limit` for the saved rows
+_EXTRACT_DISPLAY_LIMIT = 10
+
+
+def _extract_limit(limit: int) -> int:
+    """The `extract_limit=` with which an interrogation keeps enough rows for `--limit`."""
+    return max(limit, _EXTRACT_DISPLAY_LIMIT)
+
+
+def _n_failing_rows(failing_rows: Any, step_info: Any) -> int:
+    """The number of a step's failing rows, of which its extract can be a part."""
+    return max(len(failing_rows), step_info.n_failed or 0)
+
+
+def _saved_rows_text(n_saved: int, n_failed: int) -> str:
+    """How many of the failing rows were saved (e.g., '500 of 1,200 rows')."""
+    return f"{n_saved:,} rows" if n_saved >= n_failed else f"{n_saved:,} of {n_failed:,} rows"
+
+
 def _showing_rows_text(n: int, display_limit: int, noun: str, rest: str) -> str:
     """How many of the failing rows the extract shows (e.g., 'Showing all 2 duplicate rows')."""
     if n > display_limit:
@@ -4028,13 +4047,18 @@ def _show_extract_for_multi_check(
             if failing_rows is not None and len(failing_rows) > 0:
                 if show_extract:
                     # Always limit to 10 rows for display, regardless of limit option
-                    display_limit = 10
+                    display_limit = _EXTRACT_DISPLAY_LIMIT
                     if len(failing_rows) > display_limit:
                         display_rows = failing_rows.head(display_limit)
                     else:
                         display_rows = failing_rows
                     console.print(
-                        _showing_rows_text(len(failing_rows), display_limit, row_noun, row_rest)
+                        _showing_rows_text(
+                            _n_failing_rows(failing_rows, step_info),
+                            len(display_rows),
+                            row_noun,
+                            row_rest,
+                        )
                     )
 
                     # Create a preview table using pointblank's preview function
@@ -4089,7 +4113,10 @@ def _show_extract_for_multi_check(
                         console.print(
                             f"[green]✓[/green] Failing rows saved to folder: {escape(str(output_folder))}"
                         )
-                        console.print(f"[dim]  - {filename}: {rows_saved} rows[/dim]")
+                        rows_text = _saved_rows_text(
+                            rows_saved, _n_failing_rows(failing_rows, step_info)
+                        )
+                        console.print(f"[dim]  - {filename}: {rows_text}[/dim]")
                     except Exception as e:
                         console.print(
                             f"[yellow]Warning: Could not save failing rows: {escape(str(e))}[/yellow]"
@@ -4175,13 +4202,18 @@ def _show_extract_and_summary(
                 if failing_rows is not None and len(failing_rows) > 0:
                     if show_extract:
                         # Always limit to 10 rows for display, regardless of limit option
-                        display_limit = 10
+                        display_limit = _EXTRACT_DISPLAY_LIMIT
                         if len(failing_rows) > display_limit:
                             display_rows = failing_rows.head(display_limit)
                         else:
                             display_rows = failing_rows
                         console.print(
-                            _showing_rows_text(len(failing_rows), display_limit, row_noun, row_rest)
+                            _showing_rows_text(
+                                _n_failing_rows(failing_rows, step_info),
+                                len(display_rows),
+                                row_noun,
+                                row_rest,
+                            )
                         )
 
                         # Create a preview table using pointblank's preview function
@@ -4238,7 +4270,10 @@ def _show_extract_and_summary(
                             console.print(
                                 f"[green]✓[/green] Failing rows saved to folder: {escape(str(output_folder))}"
                             )
-                            console.print(f"[dim]  - {filename}: {rows_saved} rows[/dim]")
+                            rows_text = _saved_rows_text(
+                                rows_saved, _n_failing_rows(failing_rows, step_info)
+                            )
+                            console.print(f"[dim]  - {filename}: {rows_text}[/dim]")
                         except Exception as e:
                             console.print(
                                 f"[yellow]Warning: Could not save failing rows: {escape(str(e))}[/yellow]"
@@ -4755,7 +4790,7 @@ def run(
 
         if is_yaml_file:
             # Handle YAML configuration file
-            from pointblank.yaml import YAMLValidationError, YAMLValidator, yaml_interrogate
+            from pointblank.yaml import YAMLValidationError, YAMLValidator
 
             with console.status("[bold green]Running YAML validation..."):
                 try:
@@ -4779,7 +4814,7 @@ def run(
                         if cli_data is not None:
                             config["tbl"] = cli_data
 
-                        validation = YAMLValidator().execute_workflow(
+                        validation = YAMLValidator().build_validation(
                             config, allow_python=allow_python
                         )
 
@@ -4800,18 +4835,19 @@ def run(
                             # Note: We pass the CLI data object directly instead of a string
                             config["tbl"] = cli_data
 
-                            # Build and execute validation with modified config
-                            validation = validator.execute_workflow(
+                            # Build the validation with modified config
+                            validation = validator.build_validation(
                                 config, allow_python=allow_python
                             )
 
                         else:
                             # Use YAML config as-is
-                            validation = yaml_interrogate(
-                                validation_file, allow_python=allow_python
+                            validator = YAMLValidator()
+                            validation = validator.build_validation(
+                                validator.load_config(validation_file), allow_python=allow_python
                             )
 
-                    validations.append(validation)
+                    validations.append(validation.interrogate(extract_limit=_extract_limit(limit)))
 
                 except YAMLValidationError as e:
                     console.print(f"[red]YAML validation error:[/red] {escape(str(e))}")
@@ -4902,13 +4938,13 @@ def run(
                     # Re-interrogate with the new data (interrogation starts over from the steps
                     # as they were defined, so no results from the original data remain)
                     console.print("[cyan]Re-interrogating with new data...[/cyan]")
-                    validation.interrogate()
+                    validation.interrogate(extract_limit=_extract_limit(limit))
 
         # A validation that the script didn't interrogate has no results to report, so it's
         # interrogated here
         for validation in validations:
             if hasattr(validation, "time_start") and validation.time_start is None:
-                validation.interrogate()
+                validation.interrogate(extract_limit=_extract_limit(limit))
 
         # Process each validation
         overall_failed = False
@@ -4978,17 +5014,15 @@ def run(
                                 )
 
                                 # Always limit to 10 rows for display, regardless of limit option
-                                display_limit = 10
-                                if len(failing_rows) > display_limit:
-                                    display_rows = failing_rows.head(display_limit)
-                                    console.print(
-                                        f"[dim]Showing first {display_limit} of {len(failing_rows)} failing rows[/dim]"
+                                # (a slice, as a PyArrow table has no `head()`)
+                                display_limit = _EXTRACT_DISPLAY_LIMIT
+                                display_rows = failing_rows[:display_limit]
+                                n_failing = _n_failing_rows(failing_rows, step_info)
+                                console.print(
+                                    _showing_rows_text(
+                                        n_failing, len(display_rows), "failing row", ""
                                     )
-                                else:
-                                    display_rows = failing_rows
-                                    console.print(
-                                        f"[dim]Showing all {len(failing_rows)} failing rows[/dim]"
-                                    )
+                                )
 
                                 # Create a preview table using pointblank's preview function
                                 preview_table = pb.preview(
@@ -5073,7 +5107,10 @@ def run(
                                     rows_saved = (
                                         len(save_rows) if hasattr(save_rows, "__len__") else limit
                                     )
-                                    saved_files.append((filename, rows_saved))
+                                    n_failing = _n_failing_rows(failing_rows, step_info)
+                                    saved_files.append(
+                                        (filename, _saved_rows_text(rows_saved, n_failing))
+                                    )
 
                             except Exception as e:
                                 console.print(
@@ -5084,8 +5121,8 @@ def run(
                             console.print(
                                 f"[green]✓[/green] Failing rows saved to folder: {escape(str(output_folder))}"
                             )
-                            for filename, row_count in saved_files:
-                                console.print(f"[dim]  - {filename}: {row_count} rows[/dim]")
+                            for filename, rows_text in saved_files:
+                                console.print(f"[dim]  - {filename}: {rows_text}[/dim]")
                         else:
                             console.print(
                                 "[yellow]No failing rows could be extracted to save[/yellow]"
