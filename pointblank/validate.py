@@ -35626,6 +35626,9 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type == "tbl_reconcile":
+        return _create_text_tbl_reconcile(lang=lang, for_failure=for_failure)
+
     if assertion_type == "data_freshness":
         return _create_text_data_freshness(
             lang=lang,
@@ -36392,6 +36395,12 @@ def _create_text_col_count_match(lang: str, value: dict, for_failure: bool = Fal
         return _create_text_count_compare(lang, "COLUMNS", "col_vals_ne", values_text, type_)
 
     return EXPECT_FAIL_TEXT[f"col_count_match_n_{type_}_text"][lang].format(values_text=values_text)
+
+
+def _create_text_tbl_reconcile(lang: str, for_failure: bool = False) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    return EXPECT_FAIL_TEXT[f"tbl_reconcile_{type_}_text"][lang]
 
 
 def _create_text_data_freshness(
