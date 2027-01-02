@@ -1562,12 +1562,12 @@ def _assign_type_from_coltype(prof: ColumnProfile) -> None:
         prof.__class__ = _TypeMap.fetch_prof_map()[type_enum]
 
 
-def _compute_psi_numeric(
+def _numeric_bin_counts(
     baseline_vals: list[float],
     current_vals: list[float],
     n_bins: int = 10,
-) -> float | None:
-    """Compute PSI for numeric columns using quantile-based binning."""
+) -> tuple[list[int], list[int]] | None:
+    """Count the baseline and current values in bins by the quantiles of the baseline."""
     if len(baseline_vals) < n_bins or len(current_vals) < n_bins:
         return None
 
@@ -1604,8 +1604,38 @@ def _compute_psi_numeric(
             counts[min(max(j, 0), len(counts) - 1)] += 1
         return counts
 
-    base_counts = _bin_counts(baseline_vals, edges)
-    cur_counts = _bin_counts(current_vals, edges)
+    return _bin_counts(baseline_vals, edges), _bin_counts(current_vals, edges)
+
+
+def _compute_psi_numeric(
+    baseline_vals: list[float],
+    current_vals: list[float],
+    n_bins: int = 10,
+) -> float | None:
+    """Compute PSI for numeric columns using quantile-based binning."""
+    counts = _numeric_bin_counts(baseline_vals, current_vals, n_bins)
+    return None if counts is None else _psi_of_counts(*counts)
+
+
+def _compute_psi_categorical(
+    baseline_freqs: dict[Any, int],
+    current_freqs: dict[Any, int],
+) -> float | None:
+    """Compute PSI for categorical columns using frequency distributions."""
+    return _psi_of_counts(*_aligned_counts(baseline_freqs, current_freqs))
+
+
+def _aligned_counts(
+    baseline_freqs: dict[Any, int],
+    current_freqs: dict[Any, int],
+) -> tuple[list[int], list[int]]:
+    """Get the counts of every value of the baseline or the current data, in the same order."""
+    keys = list(baseline_freqs | current_freqs)
+    return [baseline_freqs.get(k, 0) for k in keys], [current_freqs.get(k, 0) for k in keys]
+
+
+def _psi_of_counts(base_counts: list[int], cur_counts: list[int]) -> float | None:
+    import math
 
     total_base = sum(base_counts)
     total_cur = sum(cur_counts)
@@ -1622,30 +1652,23 @@ def _compute_psi_numeric(
     return psi
 
 
-def _compute_psi_categorical(
-    baseline_freqs: dict[Any, int],
-    current_freqs: dict[Any, int],
-) -> float | None:
-    """Compute PSI for categorical columns using frequency distributions."""
+def _homogeneity_p_value(base_counts: list[int], cur_counts: list[int]) -> float:
+    """
+    Get the p-value of the chi-squared test of homogeneity: how likely counts that differ at least
+    this much are, if the two samples come from the same distribution.
+    """
     import math
 
-    all_keys = set(baseline_freqs) | set(current_freqs)
-    if not all_keys:
-        return None
-
-    total_base = sum(baseline_freqs.values())
-    total_cur = sum(current_freqs.values())
-    if total_base == 0 or total_cur == 0:
-        return None
-
-    eps = 1e-4
-    psi = 0.0
-    for key in all_keys:
-        p = max(baseline_freqs.get(key, 0) / total_base, eps)
-        q = max(current_freqs.get(key, 0) / total_cur, eps)
-        psi += (q - p) * math.log(q / p)
-
-    return psi
+    n_base, n_cur = sum(base_counts), sum(cur_counts)
+    pairs = [(b, c) for b, c in zip(base_counts, cur_counts) if b + c > 0]
+    df = len(pairs) - 1
+    if df < 1 or not n_base or not n_cur:
+        return 1.0
+    statistic = sum((b * n_cur - c * n_base) ** 2 / (n_base * n_cur * (b + c)) for b, c in pairs)
+    # The Wilson-Hilferty approximation: the cube root of a chi-squared value is nearly normal
+    spread = 2 / (9 * df)
+    z = ((statistic / df) ** (1 / 3) - (1 - spread)) / math.sqrt(spread)
+    return 0.5 * math.erfc(z / math.sqrt(2))
 
 
 def _compute_ks_statistic(

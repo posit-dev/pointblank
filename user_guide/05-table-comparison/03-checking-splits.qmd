@@ -106,8 +106,10 @@ The report has a row for each check, in three groups:
   split are much longer. By default, the columns checked are the numeric columns and those with few
   distinct values (which leaves out free text and identifiers); `drift_columns=` chooses others.
 
-PSI is noisy for small splits: with a few dozen rows, a split can show a moderate change from
-chance alone. It's most useful with at least a few hundred rows in each split.
+PSI is noisy for small splits: with a few dozen rows, it's often above 0.2 from chance alone. So a
+change only counts if chance gives one as large less than 1% of the time (by a chi-squared test).
+Otherwise there are too few rows to tell, and the report shows N/A next to the PSI. A small change is
+easier to find with at least a few hundred rows in each split.
 
 ## The Results
 

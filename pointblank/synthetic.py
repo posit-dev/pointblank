@@ -66,7 +66,8 @@ def check_synthetic(
     - **Fidelity.** The distribution of each column of `fidelity_columns=` in the synthetic data
       is compared with that in the seed, with the population stability index (PSI, from binned
       shares of the values) and, for a numeric column, the Kolmogorov-Smirnov (KS) statistic. A
-      PSI of at least 0.1 is a moderate change, and one of at least 0.2 is a major change. A
+      PSI of at least 0.1 is a moderate change, and one of at least 0.2 is a major change, if
+      chance alone gives one as large less than 1% of the time (by a chi-squared test). A
       change of at least 10 percentage points in the share of missing values of a column is an
       issue too.
     - **Diversity.** A generator can collapse to a few kinds of rows. The share of the rows that
@@ -258,7 +259,7 @@ class SyntheticCheck:
         A dictionary for each column of `fidelity_columns=`, with the PSI and (for a numeric
         column) the KS statistic and its p-value of the synthetic data, compared with the seed,
         the level of the change (`"stable"`, `"moderate"`, `"major"`, or `None` when there are
-        too few values), and the shares of missing values in each table.
+        too few values to tell), and the shares of missing values in each table.
     duplicates
         The number and share of the rows of each table that repeat an earlier row of the same
         table (on `columns=`).
