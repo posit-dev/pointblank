@@ -610,6 +610,56 @@ def test_text_in_brackets_is_not_markup(tmp_path, command, name):
     assert result.exit_code == expected.exit_code
 
 
+@pytest.fixture
+def nested_parquet(tmp_path):
+    # Columns that the CSV writer of Polars can't take
+    path = tmp_path / "nested.parquet"
+    pl.DataFrame(
+        {
+            "x": [1, 2, 3],
+            "tags": [["a", "b"], None, []],
+            "point": [{"lat": 1.5, "name": "é, f"}] + [{"lat": 2.5, "name": None}] * 2,
+            "took": [datetime.timedelta(seconds=90), None, None],
+        }
+    ).write_parquet(path)
+    return path
+
+
+@pytest.mark.parametrize("extra", [[], ["--check", "rows-complete"]])
+def test_failing_rows_with_nested_columns_are_saved(tmp_path, nested_parquet, extra):
+    # Before, these weren't saved: "CSV format does not support nested data"
+    result = _invoke(
+        "validate",
+        nested_parquet,
+        *["--check", "col-vals-gt", "--column", "x", "--value", 1, *extra],
+        *["--write-extract", tmp_path / "extracts"],
+    )
+    assert "step_01_col_vals_gt.csv" in result.output
+    assert (tmp_path / "extracts" / "step_01_col_vals_gt.csv").read_text(encoding="utf-8") == (
+        '_row_num_,x,tags,point,took\n1,1,"[""a"", ""b""]","{""lat"": 1.5, ""name"": ""é, f""}",0:01:30\n'
+    )
+
+
+@pytest.mark.parametrize("convert", ["", ".to_pandas()", ".to_arrow()"])
+def test_run_saves_failing_rows_with_nested_columns(tmp_path, nested_parquet, convert):
+    script = tmp_path / "script.py"
+    script.write_text(
+        "import pointblank as pb\nimport polars as pl\n"
+        f"tbl = pl.read_parquet({str(nested_parquet)!r}){convert}\n"
+        "validation = pb.Validate(tbl).col_vals_gt('x', 5).interrogate()\n"
+    )
+    # Before, no rows of a PyArrow table could be saved, with nested columns or without
+    result = _invoke("run", script, "--write-extract", tmp_path / "extracts", "--limit", 2)
+    assert "step_01_col_vals_gt.csv: 2 " in result.output
+    saved = pl.read_csv(tmp_path / "extracts" / "step_01_col_vals_gt.csv")
+    assert saved["x"].to_list() == [1, 2]
+    assert saved["tags"].to_list() == ['["a", "b"]', None]
+    assert saved["point"].to_list() == [
+        '{"lat": 1.5, "name": "é, f"}',
+        '{"lat": 2.5, "name": null}',
+    ]
+
+
 def test_plan_diff_with_text_in_brackets(capsys):
     lines = ["--- a[x]", "+++ b[x]", "@@ [x] @@", " c[x]", "-c[x]", "+c[/x]"]
     _print_unified_diff("\n".join(lines))
