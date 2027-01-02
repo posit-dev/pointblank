@@ -538,8 +538,10 @@ def _is_in(
 
     # NOTE: See https://docs.pola.rs/releases/upgrade/2/#make-coercion-casts-for-is_in-strict-instead-of-lossy
     if dtype.is_float():
-        # Compare as floats (an integer or `Decimal` value can't be checked against float data)
-        return nw.col(column).is_in([None if v is None else float(v) for v in values])
+        # Compare as floats (an integer or `Decimal` value can't be checked against float data);
+        # adding `0.0` turns `-0.0` into `0.0` on both sides, since PyArrow's `is_in()` tells them
+        # apart although they're equal
+        return (nw.col(column) + 0.0).is_in([None if v is None else float(v) + 0.0 for v in values])
 
     if dtype.is_integer() and not all(isinstance(v, numbers.Integral) for v in non_null):
         # A value can only ever match an integer if it is integral, so integral values are

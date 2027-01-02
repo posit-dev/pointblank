@@ -5750,6 +5750,37 @@ def test_col_vals_in_set_int_float_mismatch(tbl_type, x, set_values, n_in_set) -
         assert validation_not_in.n_passed(i=1, scalar=True) == len(x) - n_in_set
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pandas_pyarrow", "pyarrow", "duckdb"])
+def test_col_vals_in_set_negative_zero(tbl_type) -> None:
+    # `-0.0` (e.g., a small negative value rounded to `0`) is equal to `0`, so it's in a set with
+    # `0` (PyArrow's `is_in()` tells them apart)
+    x = [round(-0.004, 2), 0.0, 0.5, 1.0]
+    if tbl_type == "pandas_pyarrow":
+        tbl = pd.DataFrame({"x": pd.array(x, dtype="double[pyarrow]")})
+    elif tbl_type == "pyarrow":
+        tbl = pa.table({"x": x})
+    else:
+        tbl = pl.DataFrame({"x": x})
+        if tbl_type == "pandas":
+            tbl = tbl.to_pandas()
+        elif tbl_type == "duckdb":
+            tbl = ibis.memtable(tbl.to_pandas())
+
+    validation = (
+        Validate(tbl)
+        .col_vals_in_set(columns="x", set=[0, 0.5, 1])
+        .col_vals_not_in_set(columns="x", set=[0])
+        .col_vals_in_set(columns="x", set=[-0.0])
+        .interrogate()
+    )
+
+    assert [(step.n_passed, step.n_failed) for step in validation.validation_info] == [
+        (4, 0),
+        (2, 2),
+        (2, 2),
+    ]
+
+
 def test_schema_validation_with_case_sensitivity() -> None:
     tbl = pl.DataFrame({"Column_A": [1, 2, 3], "COLUMN_B": ["x", "y", "z"]})
 
