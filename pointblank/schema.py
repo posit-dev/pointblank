@@ -17,6 +17,16 @@ if TYPE_CHECKING:
 __all__ = ["Schema", "generate_dataset", "schema_from_tbl", "_check_schema_match"]
 
 
+def _read_tbl(tbl: Any) -> Any:
+    """Read a table given as a path, a GitHub URL or a connection string, as `Validate` does."""
+    # Imported here since `pointblank.validate` imports this module
+    from pointblank.validate import _check_data_was_read, _process_data
+
+    tbl = _process_data(tbl)
+    _check_data_was_read(tbl, param="tbl")
+    return tbl
+
+
 @dataclass
 class Schema:
     """Definition of a schema object.
@@ -327,11 +337,7 @@ class Schema:
             )
 
         if tbl is not None:
-            # Imported here since `pointblank.validate` imports this module
-            from pointblank.validate import _check_data_was_read, _process_data
-
-            tbl = _process_data(tbl)
-            _check_data_was_read(tbl, param="tbl")
+            tbl = _read_tbl(tbl)
 
         self.tbl = tbl
         if columns is not None or kwargs:
@@ -382,7 +388,8 @@ class Schema:
         ----------
         tbl
             A Polars DataFrame or LazyFrame, Pandas DataFrame, PyArrow table, PySpark DataFrame, or
-            Ibis table (DuckDB, SQLite, etc.).
+            Ibis table (DuckDB, SQLite, etc.). This can also be the path of a CSV or Parquet file, a
+            GitHub URL of one, or a database connection string, as in `Schema(tbl=...)`.
         infer_constraints
             When `True` (default), inspect values to infer min/max, uniqueness, null rates, etc.
             When `False`, behave like `Schema(tbl=df)` (dtype only).
@@ -425,6 +432,8 @@ class Schema:
         synthetic = schema.generate(n=100, seed=23)
         ```
         """
+        tbl = _read_tbl(tbl)
+
         if not infer_constraints:
             return cls(tbl=tbl)
 
@@ -1759,7 +1768,8 @@ def schema_from_tbl(
     ----------
     tbl
         A Polars DataFrame or LazyFrame, Pandas DataFrame, PyArrow table, PySpark DataFrame, or Ibis
-        table (DuckDB, SQLite, etc.).
+        table (DuckDB, SQLite, etc.). This can also be the path of a CSV or Parquet file, a GitHub
+        URL of one, or a database connection string, as in `Schema(tbl=...)`.
     infer_constraints
         When `True` (default), inspect values to infer min/max, uniqueness, null rates, etc. When
         `False`, behave like `Schema(tbl=df)` (dtype only).
