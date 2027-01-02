@@ -19,6 +19,8 @@ __all__ = ["check_splits", "SplitCheck"]
 # The PSI from which a change in distribution is moderate, and from which it's major
 PSI_MODERATE = 0.1
 PSI_MAJOR = 0.2
+# A change in distribution only counts if chance alone gives one as large less often than this
+MAX_CHANCE = 0.01
 # The most distinct values of a column that isn't numeric for it to be checked for drift by
 # default (and of a numeric label for it to be checked as categories)
 MAX_CATEGORIES = 50
@@ -65,7 +67,9 @@ def check_splits(
     - **Drift.** The distribution of each column of `drift_columns=` in each split is compared
       with that in the first split, with the population stability index (PSI, from binned
       shares of the values) and, for a numeric column, the Kolmogorov-Smirnov (KS) statistic. A
-      PSI of at least 0.1 is a moderate change, and one of at least 0.2 is a major change.
+      PSI of at least 0.1 is a moderate change, and one of at least 0.2 is a major change. In a
+      small split, the PSI can be that large from chance alone, so a change only counts if chance
+      gives one as large less than 1% of the time (by a chi-squared test).
 
     The splits can be tables of any kind that Pointblank can validate (or the paths of files).
     The columns that are checked are read into memory, so a split in a database is read in full.
@@ -250,12 +254,13 @@ class SplitCheck:
         The check of the labels (or `None` without `label=`): the counts of the labels in each
         split, the labels of the first split that each other split doesn't have (`missing`),
         those of each other split that the first doesn't have (`unseen`), and the PSI of the
-        shares of the labels of each other split, compared with the first.
+        shares of the labels of each other split, compared with the first (`psi`), with the level
+        of the change (`level`, as in `drift`).
     drift
         A dictionary for each column of `drift_columns=` and each split after the first, with the
         PSI and (for a numeric column) the KS statistic and its p-value, compared with the first
         split, and the level of the change (`"stable"`, `"moderate"`, `"major"`, or `None` when
-        there are too few values).
+        there are too few values to tell).
     issues
         The problems found, as messages: overlapping rows, missing or unseen labels, and major
         changes in distribution (a PSI of at least 0.2). A moderate change isn't an issue, but
@@ -368,7 +373,7 @@ class SplitCheck:
         return "categorical"
 
     def _check_labels(self) -> dict[str, Any]:
-        from pointblank.datascan import _compute_psi_categorical
+        from pointblank.datascan import _aligned_counts
 
         names = list(self._values)
         kind = self._label_kind()
@@ -382,6 +387,7 @@ class SplitCheck:
                 "missing": {},
                 "unseen": {},
                 "psi": {},
+                "level": {},
                 "drift": [self._check_drift(cast(str, self.label), name) for name in names[1:]],
             }
         counts = {name: _counts(self._values[name][cast(str, self.label)]) for name in names}
@@ -389,10 +395,12 @@ class SplitCheck:
         missing = {}
         unseen = {}
         psi = {}
+        level = {}
         for name in names[1:]:
             missing[name] = [v for v in reference if v not in counts[name]]
             unseen[name] = [v for v in counts[name] if v not in reference]
-            psi[name] = _round(_compute_psi_categorical(reference, counts[name]))
+            change, level[name] = _psi_and_level(_aligned_counts(reference, counts[name]))
+            psi[name] = _round(change)
         return {
             "column": self.label,
             "kind": "categorical",
@@ -400,6 +408,7 @@ class SplitCheck:
             "missing": missing,
             "unseen": unseen,
             "psi": psi,
+            "level": level,
         }
 
     def _check_drift(self, column: str, name: str) -> dict[str, Any]:
@@ -444,7 +453,7 @@ class SplitCheck:
                         f"{_listed(values)}, which {first!r} doesn't have."
                     )
             for name, psi in self.labels["psi"].items():
-                if psi is not None and psi >= PSI_MAJOR:
+                if self.labels["level"][name] == "major":
                     issues.append(
                         f"The shares of the labels of {name!r} differ from those of {first!r} "
                         f"(PSI {psi:.3g})."
@@ -697,11 +706,13 @@ class SplitCheck:
                         problems.append(
                             ctx.t("split_unseen_labels", labels=_esc(_listed(unseen, ctx)))
                         )
-                    level = _psi_level(psi)
+                    level = self.labels["level"][name]
                     if problems or level == "major":
                         status, badge = "issue", "issue"
                     elif level == "moderate":
                         status, badge = "moderate", "shift"
+                    elif psi is not None and level is None:
+                        status, badge = "n/a", "na"
                     else:
                         status, badge = "ok", "ok"
                     detail = ctx.clause_sep.join(problems + [_psi_text(psi, ctx)])
@@ -898,12 +909,24 @@ def _round(value: float | None) -> float | None:
     return None if value is None else round(value, 6)
 
 
-def _psi_level(psi: float | None) -> str | None:
-    if psi is None:
-        return None
+def _psi_and_level(
+    counts: tuple[list[int], list[int]] | None, check_chance: bool = True
+) -> tuple[float | None, str | None]:
+    """
+    Get the PSI of the counts of two samples, and the level of the change. There's no level when
+    there are too few values to tell: the PSI of two samples of the same distribution gets larger
+    as they get smaller, so in a small split it can be large from chance alone.
+    """
+    from pointblank.datascan import _homogeneity_p_value, _psi_of_counts
+
+    psi = None if counts is None else _psi_of_counts(*counts)
+    if counts is None or psi is None:
+        return None, None
+    if check_chance and psi >= PSI_MODERATE and _homogeneity_p_value(*counts) >= MAX_CHANCE:
+        return psi, None
     if psi >= PSI_MAJOR:
-        return "major"
-    return "moderate" if psi >= PSI_MODERATE else "stable"
+        return psi, "major"
+    return psi, "moderate" if psi >= PSI_MODERATE else "stable"
 
 
 def _psi_text(psi: float | None, ctx: Localizer = ENGLISH) -> str:
@@ -974,32 +997,31 @@ def _overlapping_rows(
 
 def _distribution_change(base: list[Any], current: list[Any], numeric: bool) -> dict[str, Any]:
     """The PSI (and, for numeric values, the KS statistic) of `current` compared with `base`."""
-    from pointblank.datascan import (
-        _compute_ks_statistic,
-        _compute_psi_categorical,
-        _compute_psi_numeric,
-    )
+    from pointblank.datascan import _aligned_counts, _compute_ks_statistic, _numeric_bin_counts
 
     base = [v for v in base if v is not None]
     current = [v for v in current if v is not None]
     ks = None
+    same_kind = True
     if numeric:
         try:
             base, current = [float(v) for v in base], [float(v) for v in current]
         except (TypeError, ValueError, OverflowError):
             # Text, dates, or integers too large for a float: compare the values as categories
-            numeric = False
+            # (values of another kind are a change for any number of rows, never chance)
+            numeric = same_kind = False
     if numeric:
-        psi = _compute_psi_numeric(base, current)
+        psi, level = _psi_and_level(_numeric_bin_counts(base, current))
         ks = _compute_ks_statistic(base, current)
     else:
-        psi = _compute_psi_categorical(_counts(base), _counts(current))
+        counts = _aligned_counts(_counts(base), _counts(current))
+        psi, level = _psi_and_level(counts, check_chance=same_kind)
     return {
         "kind": "numeric" if numeric else "categorical",
         "psi": _round(psi),
         "ks": _round(float(ks["statistic"])) if ks else None,
         "ks_p_value": float(ks["p_value"]) if ks else None,
-        "level": _psi_level(psi),
+        "level": level,
     }
 
 

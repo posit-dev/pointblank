@@ -10,6 +10,7 @@ from pointblank.datascan import (
     _compute_ks_statistic,
     _compute_psi_categorical,
     _compute_psi_numeric,
+    _homogeneity_p_value,
 )
 
 
@@ -528,3 +529,24 @@ def test_mixed_column_types():
 
     flag_diff = next(d for d in diff.column_diffs if d.colname == "flag")
     assert "psi" in flag_diff.drift_scores
+
+
+@pytest.mark.parametrize(
+    "base, cur, p_value",
+    [
+        # (the p-values of `scipy.stats.chi2_contingency(correction=False)`)
+        ([50, 50], [63, 37], 0.0637),
+        ([20, 30, 50], [35, 30, 35], 0.0344),
+        ([20, 30, 50, 0], [35, 30, 35, 0], 0.0344),
+    ],
+)
+def test_homogeneity_p_value(base, cur, p_value):
+    assert _homogeneity_p_value(base, cur) == pytest.approx(p_value, abs=0.005)
+    assert _homogeneity_p_value(cur, base) == pytest.approx(p_value, abs=0.005)
+
+
+def test_homogeneity_p_value_with_nothing_to_compare():
+    assert _homogeneity_p_value([], []) == 1.0
+    assert _homogeneity_p_value([10], [20]) == 1.0
+    assert _homogeneity_p_value([1, 2], [0, 0]) == 1.0
+    assert _homogeneity_p_value([500, 500], [500, 500]) > 0.9

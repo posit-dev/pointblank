@@ -1,5 +1,6 @@
 import datetime
 import json
+import random
 from decimal import Decimal
 
 import pandas as pd
@@ -494,3 +495,59 @@ def test_report_label_shares_dont_round_to_zero():
     html = pb.check_splits(train=train, test=test, label="topic").get_tabular_report().as_raw_html()
 
     assert "a &gt;99% · b &lt;1%" in html
+
+
+def _random_split(rng, n, shift=0.0, labels="abcd"):
+    return pl.DataFrame(
+        {
+            "id": [rng.getrandbits(60) for _ in range(n)],
+            "x": [rng.gauss(shift, 1) for _ in range(n)],
+            "label": rng.choices(labels, k=n),
+        }
+    )
+
+
+def _check_random_splits(rng, **test):
+    return pb.check_splits(
+        train=_random_split(rng, 500),
+        test=_random_split(rng, 50, **test),
+        columns="id",
+        label="label",
+        drift_columns="x",
+    )
+
+
+def test_check_splits_small_split_with_the_same_distribution():
+    rng = random.Random(0)
+    checks = [_check_random_splits(rng) for _ in range(100)]
+
+    # The PSI of a small split is often large from chance alone...
+    assert sum(check.drift[0]["psi"] >= 0.2 for check in checks) > 20
+    # ...but that's rarely an issue
+    assert sum(not check.ok for check in checks) <= 5
+
+    unsure = next(check for check in checks if check.drift[0]["psi"] >= 0.2 and check.ok)
+    assert unsure.drift[0]["level"] is None
+    assert "N/A" in unsure._repr_html_()
+
+
+def test_check_splits_small_split_with_another_distribution():
+    rng = random.Random(0)
+    checks = [_check_random_splits(rng, shift=1.5, labels="aaaaabcd") for _ in range(20)]
+
+    assert all(check.drift[0]["level"] == "major" for check in checks)
+    assert sum(check.labels["level"]["test"] == "major" for check in checks) > 15
+
+
+def test_check_splits_labels_that_may_differ_by_chance():
+    train = pl.DataFrame({"id": range(100), "label": ["a", "b"] * 50})
+    test = pl.DataFrame({"id": range(100, 110), "label": ["a"] * 8 + ["b"] * 2})
+
+    check = pb.check_splits(
+        train=train, test=test, columns="id", label="label", drift_columns=False
+    )
+
+    assert check.labels["psi"]["test"] > 0.2 and check.labels["level"]["test"] is None
+    assert check.ok
+    assert "N/A" in check._repr_html_()
+    assert json.loads(json.dumps(check.to_dict()))["labels"]["level"] == {"test": None}
