@@ -27518,6 +27518,23 @@ def test_json_report_has_eval_error():
     assert [step["eval_error"] for step in report] == [True, False, False]
 
 
+def test_polish_failure_text_reports_the_failures():
+    tbl = pl.DataFrame({"a": [1, None]})
+    validation = (
+        Validate(tbl, lang="pl", thresholds=1)
+        .col_vals_gt("a", 5)
+        .col_vals_in_set("a", [5])
+        .col_vals_not_in_set("a", [1])
+        .col_vals_null("a")
+        .col_vals_not_null("a")
+        .interrogate()
+    )
+
+    # "Nie było" means "there was no"
+    for info in validation.validation_info:
+        assert info.failure_text.startswith("Przekroczenie nieudanych jednostek testowych")
+
+
 def test_within_spec_autobrief_and_failure_text():
     tbl = pl.DataFrame({"code": ["K1A 0B1", "x"]})
 
