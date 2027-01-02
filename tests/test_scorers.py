@@ -3,6 +3,7 @@ import datetime
 import decimal
 import os
 import sqlite3
+import subprocess
 import sys
 import types
 
@@ -462,9 +463,211 @@ def test_memory_cache_by_name_and_version():
     # No version is a version of its own
     _scored()
     assert sum(_CALLS) == 9
-    # Two functions with the same name share their scores (so a name must be stable)
-    _scored(scorer=pb.scorers.from_function(_length_v2, name="tests.test_scorers._length"))
-    assert sum(_CALLS) == 9
+    # Two functions that are given the same name share their scores (so a name must be stable)
+    _scored(scorer=pb.scorers.from_function(_length, name="length"))
+    _scored(scorer=pb.scorers.from_function(_length_v2, name="length"))
+    assert sum(_CALLS) == 12
+
+
+_NOTEBOOK = """
+import functools
+
+calls = []
+SCALE = 10
+WORDS = ("a", "b")
+
+def helper(text):
+    return len(text)
+
+PENALTY = 1
+
+def score(batch, bonus=0, *, offset=0):
+    calls.append(len(batch))
+
+    def total(row):
+        return bonus + offset - PENALTY
+
+    return [
+        helper(row["t"].strip()) / SCALE + (row["t"] in WORDS) + total(row) for row in batch
+    ]
+
+def score_text(text):
+    calls.append(1)
+    return helper(text) / SCALE
+
+def tokenize(text):
+    return list(text[: helper(text)])
+
+def decorate(fn):
+    @functools.wraps(fn)
+    def wrapper(batch):
+        return fn(batch)
+    return wrapper
+
+@decorate
+def decorated(batch):
+    calls.append(len(batch))
+    return [len(row["t"]) * 2 for row in batch]
+"""
+
+
+def _notebook(*changes, name="notebook"):
+    """Run the code of a notebook, with some changes to it, as a new session would."""
+    code = _NOTEBOOK
+    for old, new in changes:
+        assert old in code
+        code = code.replace(old, new)
+    namespace = {"__name__": name}
+    exec(code, namespace)
+    return namespace
+
+
+@pytest.mark.parametrize("on_disk", [False, True])
+@pytest.mark.parametrize(
+    "scorer, change",
+    [
+        (lambda nb: nb["score"], ("helper(row", "2 * helper(row")),
+        (lambda nb: nb["score"], ("return len(text)", "return 2 * len(text)")),
+        (lambda nb: nb["score"], ("SCALE = 10", "SCALE = 5")),
+        (lambda nb: nb["score"], ('("a", "b")', '("a", "c")')),
+        (lambda nb: nb["score"], ("bonus=0", "bonus=1")),
+        (lambda nb: nb["score"], ("offset=0", "offset=1")),
+        (lambda nb: nb["score"], (".strip()", ".lstrip()")),
+        (lambda nb: nb["score"], ("PENALTY = 1", "PENALTY = 2")),
+        (lambda nb: nb["decorated"], ("* 2", "* 3")),
+        (lambda nb: pb.scorers.from_function(nb["score"]), ("SCALE = 10", "SCALE = 5")),
+        (lambda nb: pb.scorers.perplexity(nb["score_text"]), ("SCALE = 10", "SCALE = 5")),
+        (lambda nb: pb.scorers.token_count(nb["tokenize"]), ("return len(text)", "return 1")),
+    ],
+    ids=[
+        "code",
+        "helper",
+        "constant",
+        "tuple",
+        "default",
+        "keyword default",
+        "method",
+        "constant in an inner function",
+        "decorated",
+        "from_function",
+        "fn",
+        "tokenizer",
+    ],
+)
+def test_cache_of_a_function_that_is_defined_again(scorer, change, on_disk, tmp_path):
+    cache = tmp_path if on_disk else True
+
+    def run(notebook):
+        if on_disk:
+            pb.scorers.clear_cache()
+        vi = _scored(scorer=scorer(notebook), cache=cache, min_val=-1).validation_info[0]
+        assert not vi.eval_error
+        return vi.val_info["n_cached"]
+
+    assert run(_notebook()) == 0
+    # The same code has the same scores, also as another function object
+    assert run(_notebook()) == 3
+    # ...but not once it's changed
+    assert run(_notebook(change)) == 0
+    assert run(_notebook(change)) == 3
+    assert run(_notebook()) == 3
+
+
+def test_cache_of_a_changed_function_gives_the_new_scores():
+    def n_failed(notebook):
+        return _scored(scorer=notebook["score"], min_val=1).n_failed(i=1, scalar=True)
+
+    expected = n_failed(_notebook(("SCALE = 10", "SCALE = 0.1")))
+    scorers.clear_cache()
+    assert n_failed(_notebook()) != expected
+    assert n_failed(_notebook(("SCALE = 10", "SCALE = 0.1"))) == expected
+
+
+def test_cache_of_a_changed_function_with_a_version():
+    def scorer(notebook):
+        return pb.scorers.from_function(notebook["score"], version="1")
+
+    _scored(scorer=scorer(_notebook()))
+    # The version says whether the scores have changed
+    vi = _scored(scorer=scorer(_notebook(("SCALE = 10", "SCALE = 5")))).validation_info[0]
+    assert vi.val_info["n_cached"] == 3
+
+
+def test_scorer_code_is_stable():
+    code = """
+import functools
+from pointblank import scorers
+
+total = inner_total = 0
+state = {"n": 0}
+
+def count(fn):
+    n = 0
+    calls = []
+    unset = 0
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        nonlocal n
+        n += 1
+        calls[:] = [n]
+        return fn(*args, **kwargs)
+        unset
+
+    del unset
+    return wrapper
+
+@count
+def score(batch, memo={}, *, words={"x": 1}):
+    global total
+    total += 1
+    state["n"] += 1
+    memo["n"] = words["x"] = total
+
+    def inner():
+        global inner_total
+        inner_total += 1
+
+    inner()
+    if batch:
+        return [row["t"] in {"alpha", "beta", "gamma", "delta"} for row in batch]
+    return score(batch) + [lambda x: (yield x), ..., 1.5, b"x"]
+
+before = scorers._scorer_code(score)
+for _ in range(5000):
+    score([{"t": "alpha"}])
+assert scorers._scorer_code(score) == before
+print(before)
+"""
+    digests = {
+        subprocess.run(
+            [sys.executable, "-c", code],
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        for seed in ("1", "2", "3")
+    }
+    assert len(digests) == 1 and len(digests.pop().strip()) == 16
+
+
+def test_scorer_code_with_a_function_of_another_module():
+    first, second = _notebook(), _notebook(("return len(text)", "return 7"))
+    digest = scorers._scorer_code(first["score"])
+    assert scorers._scorer_code(second["score"]) != digest
+
+    # The code of other modules isn't part of it, only the name of the function
+    first["helper"].__module__ = second["helper"].__module__ = "helpers"
+    digest = scorers._scorer_code(first["score"])
+    assert scorers._scorer_code(second["score"]) == digest
+
+
+def test_scorer_code_of_scorers_without_functions():
+    assert scorers._scorer_code(len) == ""
+    assert scorers._scorer_code(pb.scorers.token_count("whitespace")) == ""
+    assert scorers._scorer_code(pb.scorers.from_function(_length, name="length")) == ""
+    assert scorers._scorer_code(pb.scorers.from_function(_length, version="1")) == ""
 
 
 def test_memory_cache_of_unnamed_scorers():

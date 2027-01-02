@@ -18300,7 +18300,9 @@ class Validate:
         a scorer with a stable name, which the adapters of `pb.scorers` have (unless they're given
         a model object), as does a function defined at the top level of a module. A lambda can be
         given a name with [`pb.scorers.from_function()`](`pointblank.scorers.from_function`).
-        Change the version of a scorer when its model changes, so that older scores aren't used.
+        Change the version of a scorer when its model changes, so that older scores aren't used. A
+        function without a version or a name of its own is scored again when its code changes, or
+        that of a function or constant of the same module that it uses.
 
         Examples
         --------

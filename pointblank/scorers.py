@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime
 import decimal
+import dis
 import functools
 import hashlib
 import inspect
@@ -22,6 +23,7 @@ import math
 import os
 import sqlite3
 import threading
+import types
 import weakref
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -166,6 +168,67 @@ def _digest(text: str, size: int = 4) -> str:
     return hashlib.blake2b(text.encode("utf-8"), digest_size=size).hexdigest()
 
 
+def _code_parts(value: Any, module: str | None, seen: set[int]) -> Any:
+    """
+    Describe what a function does: its code, and the constants and the other functions of its
+    module that it uses. Only the type of any other value is described: a list, for example, can
+    change each time that the function is called.
+    """
+    if isinstance(value, types.CodeType):
+        constants = [_code_parts(c, module, seen) for c in value.co_consts]
+        return [value.co_code.hex(), constants, value.co_names]
+    if isinstance(value, tuple):
+        return [_code_parts(v, module, seen) for v in value]
+    if isinstance(value, frozenset):
+        # (the order of a set of strings isn't the same in every session)
+        return sorted(repr(_code_parts(v, module, seen)) for v in value)
+    if value is None or value is ... or isinstance(value, (str, bytes, int, float, complex)):
+        return repr(value)
+    if not inspect.isfunction(value):
+        return type(value).__qualname__
+    if id(value) in seen or (module is not None and value.__module__ != module):
+        return value.__qualname__
+    seen.add(id(value))
+
+    code = value.__code__
+    used: dict[str, Any] = dict(value.__kwdefaults__ or {})
+    for name, cell in zip(code.co_freevars, value.__closure__ or ()):
+        try:
+            used[name] = cell.cell_contents
+        except ValueError:  # (a variable that isn't set yet)
+            pass
+    read, written = _outer_names(code)
+    used |= {name: value.__globals__[name] for name in read if name in value.__globals__}
+    return [
+        _code_parts(v, value.__module__, seen)
+        for v in (
+            code,
+            value.__defaults__,
+            *(item for item in sorted(used.items()) if item[0] not in written),
+        )
+    ]
+
+
+def _outer_names(code: types.CodeType) -> tuple[set[str], set[str]]:
+    """Get the global variables that some code reads, and the outer variables that it sets."""
+    read: set[str] = set()
+    written: set[str] = set()
+    for instruction in dis.get_instructions(code):
+        if instruction.opname in ("LOAD_GLOBAL", "LOAD_NAME"):
+            read.add(instruction.argval)
+        elif instruction.opname in ("STORE_GLOBAL", "DELETE_GLOBAL") or (
+            instruction.opname in ("STORE_DEREF", "DELETE_DEREF")
+            and instruction.argval in code.co_freevars
+        ):
+            written.add(instruction.argval)
+    for constant in code.co_consts:
+        if isinstance(constant, types.CodeType):
+            inner_read, inner_written = _outer_names(constant)
+            read |= inner_read
+            written |= inner_written
+    return read, written
+
+
 def _literal_code(value: Any) -> str:
     """Write a literal as Python code, with strings in double quotes (as in `Validate.to_code()`)."""
     if isinstance(value, str):
@@ -222,6 +285,10 @@ class _Adapter:
             if value is not None:
                 self._params[key] = value
         self.name = name if name is not None else self._settings_name(settings)
+        # The functions that the scorer is named after
+        self._named_after = (
+            [v for v in settings.values() if inspect.isfunction(v)] if name is None else []
+        )
         self.version = None if version is None else str(version)
         self.batch_size = batch_size if batch_size is not None else self._default_batch_size
 
@@ -313,6 +380,7 @@ class _FunctionScorer(_Adapter):
         super().__init__(params, {}, name, version, batch_size)
         if name is None:
             self.name = _stable_name(fn)
+            self._named_after = [fn] if inspect.isfunction(fn) else []
         self._label = name or getattr(fn, "__name__", None) or type(fn).__name__
 
     def __call__(self, batch):
@@ -1685,6 +1753,25 @@ def scorer_identity(scorer: Any) -> tuple[str | None, str | None]:
     )
 
 
+def _scorer_code(scorer: Any) -> str:
+    """
+    Get a digest of the code of the functions that a scorer without a version is named after.
+
+    A function that's defined again (in a notebook, say) has the same name, but it can score
+    differently, so its older scores shouldn't be used. It's empty for a scorer with a version, or
+    with a name of its own, since these say which scores to use.
+    """
+    if getattr(scorer, "version", None) is not None:
+        return ""
+    if isinstance(scorer, _Adapter):
+        functions = scorer._named_after
+    elif inspect.isfunction(scorer) and getattr(scorer, "name", None) is None:
+        functions = [scorer]
+    else:
+        functions = []
+    return _digest(repr([_code_parts(fn, None, set()) for fn in functions]), 8) if functions else ""
+
+
 def scorer_label(scorer: Any) -> str:
     """Get a short label of a scorer for the report."""
     from pointblank._results_file import StoredValue
@@ -1723,6 +1810,24 @@ def check_cache(scorer: Any, cache: Any) -> None:
             "found again in another session; give it one with "
             "`pb.scorers.from_function(fn, name=...)` (or the `name=` of an adapter)."
         )
+
+
+class _CodeStore:
+    """Scores of a function with a certain code: the keys of the rows end with its digest."""
+
+    def __init__(self, store: _MemoryStore | _DiskStore, code: str):
+        self._store = store
+        self._suffix = f"-{code}"
+
+    def get_many(self, keys: list[str]) -> dict[str, float | None]:
+        found = self._store.get_many([k + self._suffix for k in keys])
+        return {k.removesuffix(self._suffix): v for k, v in found.items()}
+
+    def put_many(self, items: dict[str, float | None]) -> None:
+        self._store.put_many({k + self._suffix: v for k, v in items.items()})
+
+    def close(self) -> None:
+        self._store.close()
 
 
 class _MemoryStore:
@@ -1785,10 +1890,12 @@ def _store(scorer: Any, cache: Any):
     if cache is False or cache is None:
         return None
     name, version = scorer_identity(scorer)
+    code = _scorer_code(scorer) if name is not None else ""
     if cache is True:
         with _lock:
             if name is not None:
-                return _MemoryStore(_named_scores.setdefault((name, version), {}))
+                store = _MemoryStore(_named_scores.setdefault((name, version), {}))
+                return _CodeStore(store, code) if code else store
             try:
                 return _MemoryStore(_unnamed_scores.setdefault(scorer, {}))
             except TypeError:
@@ -1796,7 +1903,8 @@ def _store(scorer: Any, cache: Any):
                 return None
     check_cache(scorer, cache)
     # `check_cache()` above requires a scorer with a stable name for an on-disk cache
-    return _DiskStore(cache, cast(str, name), version)
+    store = _DiskStore(cache, cast(str, name), version)
+    return _CodeStore(store, code) if code else store
 
 
 # ---------------------------------------------------------------------------------------------
