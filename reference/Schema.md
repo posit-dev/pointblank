@@ -4,7 +4,7 @@ Definition of a schema object.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L20-L788)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L20-L804)
 
 ```python
 Schema(
@@ -44,8 +44,9 @@ then there shouldn't be any other inputs provided through either `columns=` or `
     provided here, it will take precedence over any column arguments provided via `**kwargs`.
 * `tbl: Any | None = None`
   - A DataFrame (Polars or Pandas), a PyArrow table, or an Ibis table object from which the
-    schema will be collected. Read the *Supported Input Table Types* section for details on
-    the supported table types.
+    schema will be collected. This can also be the path of a CSV or Parquet file, a GitHub URL
+    of one, or a database connection string. Read the *Supported Input Table Types* section for
+    details on the supported table types.
 * `**kwargs`
   - Individual column arguments that are in the form of `column=dtype` or
     `column=[dtype1, dtype2, ...]`. These will be ignored if the `columns=` parameter is not
@@ -79,6 +80,14 @@ The `tbl=` parameter, if used, can be given any of the following table types:
 * Databricks table (`"databricks"`)\*
 * BigQuery table (`"bigquery"`)\*
 * Parquet table (`"parquet"`)\*
+* CSV files (string path or `pathlib.Path` object with `.csv` extension)
+* Parquet files (string path, `pathlib.Path` object, glob pattern, directory with `.parquet`
+  extension, or partitioned dataset)
+* GitHub URLs of CSV or Parquet files
+* Database connection strings (e.g., `"duckdb:///path/to/file.ddb::table_name"`)
+
+Files are read in the same way as in [`Validate`](Validate.md#pointblank.Validate), so a file's dtypes
+are those of the DataFrame it's read into (Polars if available, otherwise Pandas).
 
 The table types marked with an asterisk need to be prepared as Ibis tables (with type of
 `ibis.expr.types.relations.Table`). Furthermore, using `Schema(tbl=)` with these types of tables
